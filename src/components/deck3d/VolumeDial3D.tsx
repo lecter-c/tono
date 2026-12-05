@@ -13,6 +13,8 @@ interface VolumeDial3DProps {
 const tmpColor = new THREE.Color();
 const tmpGlow = new THREE.Color();
 const tmpGold = new THREE.Color('#d4af37');
+const tmpLiftKnob = new THREE.Color('#384154');
+const tmpLiftCollar = new THREE.Color('#1d2433');
 
 export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3DProps) {
   const knobRef = useRef<THREE.Group>(null);
@@ -47,12 +49,15 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
       tmpColor.set(colors.buttonBase);
       if (materialPreset === 'gold') {
         tmpColor.lerp(tmpGold, 0.72);
+      } else {
+        tmpColor.lerp(tmpLiftKnob, 0.26);
       }
       bodyMatRef.current.color.lerp(tmpColor, lerp);
     }
 
     if (baseMatRef.current) {
       tmpColor.set(colors.buttonHousing);
+      tmpColor.lerp(tmpLiftCollar, 0.24);
       baseMatRef.current.color.lerp(tmpColor, lerp);
     }
 

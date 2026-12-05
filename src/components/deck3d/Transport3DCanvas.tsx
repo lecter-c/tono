@@ -15,14 +15,14 @@ const deckPointer = { x: 0, y: 0 };
 function getChassisMatProps(style: ChassisStyle) {
   switch (style) {
     case 'carbon':
-      return { roughness: 0.68, metalness: 0.32, clearcoat: 0.08, opacity: 1, transparent: false };
+      return { roughness: 0.65, metalness: 0.28, clearcoat: 0.06, opacity: 1, transparent: false };
     case 'minimal':
-      return { roughness: 0.62, metalness: 0.4, clearcoat: 0.05, opacity: 1, transparent: false };
+      return { roughness: 0.58, metalness: 0.35, clearcoat: 0.05, opacity: 1, transparent: false };
     case 'glass':
-      return { roughness: 0.24, metalness: 0.06, clearcoat: 0.22, opacity: 0.56, transparent: true };
+      return { roughness: 0.28, metalness: 0.08, clearcoat: 0.2, opacity: 0.62, transparent: true };
     case 'matte':
     default:
-      return { roughness: 0.84, metalness: 0.18, clearcoat: 0, opacity: 1, transparent: false };
+      return { roughness: 0.78, metalness: 0.16, clearcoat: 0, opacity: 1, transparent: false };
   }
 }
 
@@ -106,11 +106,14 @@ function DeckRig() {
       keyLightRef.current.position.x += (targetX - keyLightRef.current.position.x) * lerp;
       keyLightRef.current.position.y += (targetY - keyLightRef.current.position.y) * lerp;
       const pulse = controls3D.idlePulse && playingNow ? 1 + Math.sin(t * 2.6) * 0.04 : 1;
-      keyLightRef.current.intensity = 0.85 * controls3D.lightIntensity * pulse;
+      keyLightRef.current.intensity = 1.45 * controls3D.lightIntensity * pulse;
     }
 
     if (chassisMatRef.current) {
       tmpHousing.current.set(colors.buttonHousing);
+      // Keep chassis visibly distinct from pure black void
+      tmpColor.current.set('#1e2433');
+      tmpHousing.current.lerp(tmpColor.current, 0.24);
       chassisMatRef.current.color.lerp(tmpHousing.current, lerp);
     }
 
@@ -133,28 +136,38 @@ function DeckRig() {
 
   return (
     <>
-      {/* Clean glare-free grazing studio lighting: angled high so flat keycaps never mirror-flash white */}
-      <hemisphereLight args={['#e2e8f0', '#0a0e17', 0.72]} />
-      <directionalLight ref={keyLightRef} position={[0, 7.2, 2.2]} intensity={0.85} color="#ffffff" />
-      <directionalLight position={[-5, -2.5, 2.8]} intensity={0.28} color="#94a3b8" />
+      {/* Balanced glare-free studio lighting: crisp 3D bevels & legible forms with zero harsh white hotspot */}
+      <ambientLight intensity={1.05} color="#e2e8f0" />
+      <hemisphereLight args={['#f8fafc', '#334155', 1.25]} />
+      <directionalLight ref={keyLightRef} position={[0, 6.8, 3.6]} intensity={1.45} color="#ffffff" />
+      <directionalLight position={[-5.5, 2.8, 5.0]} intensity={0.95} color="#e2e8f0" />
+      <directionalLight position={[5.5, -1.8, 4.5]} intensity={0.65} color="#cbd5e1" />
 
-      {/* Whisper-soft low-glare side fill ONLY for chrome/glass/metal depth */}
+      {/* Broad diffused softbox dome for rich smooth bevel shading (angled off-axis so flat tops never flash white) */}
       <Environment resolution={64}>
         <Lightformer
-          form="ring"
-          intensity={0.18}
-          position={[-9, 3, -1]}
-          rotation={[0, Math.PI / 2, 0]}
-          scale={[4, 4, 1]}
-          color="#94a3b8"
+          form="rect"
+          intensity={0.65}
+          position={[-8, 4, 2]}
+          rotation={[0, Math.PI / 2.3, 0]}
+          scale={[8, 6, 1]}
+          color="#e2e8f0"
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.65}
+          position={[8, 4, 2]}
+          rotation={[0, -Math.PI / 2.3, 0]}
+          scale={[8, 6, 1]}
+          color="#f1f5f9"
         />
         <Lightformer
           form="ring"
-          intensity={0.18}
-          position={[9, 3, -1]}
-          rotation={[0, -Math.PI / 2, 0]}
-          scale={[4, 4, 1]}
-          color="#cbd5e1"
+          intensity={0.5}
+          position={[0, -6, 4]}
+          rotation={[-Math.PI / 3, 0, 0]}
+          scale={[10, 4, 1]}
+          color="#94a3b8"
         />
       </Environment>
 
@@ -265,7 +278,7 @@ export function Transport3DCanvas() {
           powerPreference: 'high-performance',
           alpha: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.02,
+          toneMappingExposure: 1.24,
         }}
       >
         <DeckRig />

@@ -30,6 +30,8 @@ const tmpColorB = new THREE.Color();
 const tmpColorC = new THREE.Color();
 const tmpGold = new THREE.Color('#d4af37');
 const tmpDarkEtch = new THREE.Color('#090b10');
+const tmpLiftCap = new THREE.Color('#333c4f');
+const tmpLiftSocket = new THREE.Color('#1a202e');
 
 function getMaterialConfig(materialPreset: ButtonMaterial) {
   switch (materialPreset) {
@@ -228,9 +230,13 @@ export function PhysicalButton3D({
       tmpColorA.set(colors.buttonBase);
       if (materialPreset === 'gold') {
         tmpColorA.lerp(tmpGold, 0.72);
-      } else if (isActive && materialPreset === 'neon') {
-        tmpColorB.set(colors.accent);
-        tmpColorA.lerp(tmpColorB, 0.24);
+      } else {
+        // Gentle architectural lift so very dark themes still show crisp 3D keycap walls & bevels
+        tmpColorA.lerp(tmpLiftCap, 0.22);
+        if (isActive && materialPreset === 'neon') {
+          tmpColorB.set(colors.accent);
+          tmpColorA.lerp(tmpColorB, 0.24);
+        }
       }
       capMatRef.current.color.lerp(tmpColorA, lerpFactor);
 
@@ -245,6 +251,7 @@ export function PhysicalButton3D({
 
     if (socketMatRef.current) {
       tmpColorC.set(colors.buttonHousing);
+      tmpColorC.lerp(tmpLiftSocket, 0.2);
       socketMatRef.current.color.lerp(tmpColorC, lerpFactor);
     }
 
