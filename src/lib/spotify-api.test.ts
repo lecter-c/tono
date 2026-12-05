@@ -124,4 +124,36 @@ describe('spotify-auth & spotify-api', () => {
     await api.removeTrack('tr1');
     expect(fetchMock.mock.calls[2][0]).toContain('/me/library?uris=spotify%3Atrack%3Atr1');
   });
+
+  it('uses limit<=10 on /search to comply with Spotify 2026 search API', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            tracks: {
+              items: [
+                {
+                  id: 's1',
+                  uri: 'spotify:track:s1',
+                  name: 'Skal',
+                  duration_ms: 180000,
+                  artists: [{ name: 'Artist' }],
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const tracks = await api.searchTracks('skal');
+    expect(tracks[0].name).toBe('Skal');
+    for (const [url] of fetchMock.mock.calls) {
+      const parsed = new URL(url as string);
+      expect(Number(parsed.searchParams.get('limit'))).toBeLessThanOrEqual(10);
+    }
+  });
 });

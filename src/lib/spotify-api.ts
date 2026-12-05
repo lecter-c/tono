@@ -111,12 +111,29 @@ export class SpotifyApiClient {
   async searchTracks(query: string, signal?: AbortSignal): Promise<Track[]> {
     const trimmed = query.trim();
     if (!trimmed) return [];
-    const params = new URLSearchParams({ q: trimmed, type: 'track', limit: '30' });
-    const data = await this.request<{ tracks: { items: RawTrack[] } }>(
-      `/search?${params.toString()}`,
-      { signal }
-    );
-    return (data.tracks?.items ?? []).filter(Boolean).map(mapTrack);
+    const fetchPage = async (offset: number): Promise<Track[]> => {
+      const params = new URLSearchParams({
+        q: trimmed,
+        type: 'track',
+        limit: '10',
+        offset: String(offset),
+      });
+      const data = await this.request<{ tracks?: { items?: RawTrack[] } }>(
+        `/search?${params.toString()}`,
+        { signal }
+      );
+      return (data.tracks?.items ?? []).filter(Boolean).map(mapTrack);
+    };
+
+    const [p1, p2] = await Promise.allSettled([fetchPage(0), fetchPage(10)]);
+    if (p1.status === 'rejected') throw p1.reason;
+    const combined = p2.status === 'fulfilled' ? [...p1.value, ...p2.value] : p1.value;
+    const seen = new Set<string>();
+    return combined.filter((t) => {
+      if (seen.has(t.id)) return false;
+      seen.add(t.id);
+      return true;
+    });
   }
 
   async getLikedTracks(offset = 0, limit = 50): Promise<{ items: Track[]; total: number }> {
