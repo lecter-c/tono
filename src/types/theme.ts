@@ -5,6 +5,8 @@ export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
 export type BackgroundMode =
+  | 'silkShader'
+  | 'plasmaShader'
   | 'threads'
   | 'magnetGrid'
   | 'constellation'
@@ -34,6 +36,7 @@ export interface ColorsConfig {
   text: string;
   muted: string;
   accent: string;
+  accentSecondary: string;
   buttonBase: string;
   buttonHousing: string;
   buttonGlyph: string;
@@ -103,6 +106,9 @@ export interface SurfaceConfig {
   uiButtonStyle: UiButtonStyle;
   uiToggleStyle: UiToggleStyle;
   uiInputStyle: UiInputStyle;
+  cursorGlint: boolean;
+  filmGrain: number; // 0 .. 0.18
+  vignette: number; // 0 .. 0.85
 }
 
 export interface ThemeConfig {

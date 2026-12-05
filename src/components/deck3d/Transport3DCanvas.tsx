@@ -98,7 +98,10 @@ function DeckRig() {
 
     if (ledBarMatRef.current) {
       const rhythm = sampleRhythmFrame(t, playingNow, pb.currentTrack?.id ?? null);
+      const blend = 0.5 + 0.5 * Math.sin(t * 1.1);
       tmpColor.current.set(glow.enabled ? glow.color : colors.accent);
+      tmpHousing.current.set(colors.accentSecondary);
+      tmpColor.current.lerp(tmpHousing.current, blend * 0.65);
       ledBarMatRef.current.color.lerp(tmpColor.current, lerp);
       ledBarMatRef.current.emissive.lerp(tmpColor.current, lerp);
       ledBarMatRef.current.emissiveIntensity = glow.enabled

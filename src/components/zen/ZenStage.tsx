@@ -106,9 +106,9 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
 
       {/* Centerpiece: Oversized Photo-Free Typography + Live 120fps Visualizer */}
       <div className="flex w-full max-w-3xl flex-col items-center gap-6 text-center">
-        <div className="space-y-2">
+        <div key={currentTrack?.id ?? 'zen-idle'} className="deck-kinetic-reveal space-y-2">
           <h1
-            className="deck-glow-text text-4xl tracking-tight text-[var(--color-text)] sm:text-5xl md:text-6xl"
+            className="deck-dual-text deck-glow-text text-4xl tracking-tight sm:text-5xl md:text-6xl"
             style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
           >
             {currentTrack ? currentTrack.name : 'Sessizlik'}

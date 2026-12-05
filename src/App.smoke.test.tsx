@@ -10,6 +10,10 @@ vi.mock('./components/layout/Ambient3DCanvas', () => ({
   Ambient3DCanvas: () => <div data-testid="ambient-3d-canvas" />,
 }));
 
+vi.mock('./components/layout/ShaderBackground', () => ({
+  ShaderBackground: () => <div data-testid="shader-background" />,
+}));
+
 describe('App smoke test', () => {
   it('renders the Müzik shell without images', () => {
     const { container } = render(<App />);

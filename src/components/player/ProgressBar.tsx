@@ -108,7 +108,7 @@ export function ProgressBar() {
         >
           <div
             ref={fillRef}
-            className={`h-full w-full origin-left bg-[var(--color-accent)] will-change-transform ${
+            className={`deck-dual-gradient h-full w-full origin-left will-change-transform ${
               progressStyle === 'neon' || progressStyle === 'segmented' ? 'deck-glow-box' : ''
             }`}
             style={{ transform: 'scaleX(0)' }}

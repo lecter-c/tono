@@ -74,4 +74,27 @@ describe('themeStore & theme-css', () => {
     expect(theme.layout.sidebarPosition).toBe('right');
     expect(document.getElementById('deck-custom-css')?.textContent).toContain('.deck-test');
   });
+
+  it('syncs Muzik 2.0 visual tokens (accentSecondary, cursorGlint, filmGrain, vignette, GLSL shader modes)', () => {
+    const el = document.createElement('div');
+    useThemeStore.getState().setColor('accentSecondary', '#38bdf8');
+    useThemeStore.getState().setSurface({
+      backgroundMode: 'silkShader',
+      cursorGlint: true,
+      filmGrain: 0.06,
+      vignette: 0.55,
+    });
+    const theme = useThemeStore.getState().theme;
+    applyThemeToDocument(theme, el);
+    expect(el.style.getPropertyValue('--color-accent-2')).toBe('#38bdf8');
+    expect(el.style.getPropertyValue('--film-grain')).toBe('0.06');
+    expect(el.style.getPropertyValue('--vignette-opacity')).toBe('0.55');
+    expect(el.dataset.glint).toBe('on');
+    expect(theme.surface.backgroundMode).toBe('silkShader');
+
+    useThemeStore.getState().setSurface({ backgroundMode: 'plasmaShader', cursorGlint: false });
+    applyThemeToDocument(useThemeStore.getState().theme, el);
+    expect(el.dataset.glint).toBe('off');
+    expect(useThemeStore.getState().theme.surface.backgroundMode).toBe('plasmaShader');
+  });
 });

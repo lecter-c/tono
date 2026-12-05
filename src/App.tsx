@@ -66,7 +66,22 @@ export default function App() {
     };
     syncAutoTheme();
     const timer = setInterval(syncAutoTheme, 60_000);
-    return () => clearInterval(timer);
+
+    // Zero-re-render VisionOS specular cursor glint tracker on hovered .deck-panel
+    const onPointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const panel = target?.closest?.('.deck-panel') as HTMLElement | null;
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+      panel.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('pointermove', onPointerMove);
+    };
   }, []);
 
   useEffect(() => {

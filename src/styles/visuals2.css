@@ -1,0 +1,204 @@
+/* ============================================================================
+   MÜZİK 2.0 — Visual Craft Layer
+   1. VisionOS Cursor Specular Glint
+   2. Dual-Tone Liquid Gradients
+   3. Kinetic Track Title Reveal
+   4. Live Active-Track 3-Bar Micro-Equalizer & Shimmer Row
+   5. 3D Carousel 2.0 Rotating Conic Neon Beam & Floor Reflection
+   6. Analog OLED Film Grain & Cinematic Vignette
+   ============================================================================ */
+
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* 1. VisionOS Cursor Specular Glint across every .deck-panel */
+.deck-panel {
+  position: relative;
+}
+
+[data-glint="on"] .deck-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 16%, rgba(255, 255, 255, 0.12)) 0%,
+    color-mix(in srgb, var(--color-accent-2, var(--color-accent)) 6%, transparent) 42%,
+    transparent 74%
+  );
+}
+
+[data-glint="on"] .deck-panel:hover::after {
+  opacity: 1;
+}
+
+/* 2. Dual-Tone Liquid Gradient Fill & Text */
+.deck-dual-gradient {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-accent) 0%,
+    var(--color-accent-2, var(--color-accent)) 55%,
+    var(--color-accent) 100%
+  );
+  background-size: 200% 100%;
+  animation: deck-dual-flow 6s linear infinite;
+}
+
+@keyframes deck-dual-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.deck-dual-text {
+  background-image: linear-gradient(
+    110deg,
+    var(--color-text) 15%,
+    var(--color-accent) 55%,
+    var(--color-accent-2, var(--color-accent)) 92%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* 3. Kinetic Track Reveal on track change */
+@keyframes kinetic-track-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    filter: blur(7px);
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+    letter-spacing: inherit;
+  }
+}
+
+.deck-kinetic-reveal {
+  animation: kinetic-track-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+/* 4. Live 3-Bar Micro-Equalizer + Active Row Shimmer */
+.deck-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+
+.deck-eq-bar {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--color-accent-2, var(--color-accent)), var(--color-accent));
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.deck-eq-bar:nth-child(1) {
+  animation: deck-eq-bounce 620ms ease-in-out infinite;
+}
+
+.deck-eq-bar:nth-child(2) {
+  animation: deck-eq-bounce 480ms ease-in-out 140ms infinite;
+}
+
+.deck-eq-bar:nth-child(3) {
+  animation: deck-eq-bounce 560ms ease-in-out 260ms infinite;
+}
+
+@keyframes deck-eq-bounce {
+  0%, 100% { transform: scaleY(0.24); }
+  50% { transform: scaleY(1); }
+}
+
+.deck-row-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.deck-row-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 25%,
+    color-mix(in srgb, var(--color-accent) 12%, transparent) 48%,
+    color-mix(in srgb, var(--color-accent-2, var(--color-accent)) 10%, transparent) 54%,
+    transparent 76%
+  );
+  transform: translateX(-100%);
+  animation: deck-shimmer-pass 4.8s ease-in-out infinite;
+}
+
+@keyframes deck-shimmer-pass {
+  0% { transform: translateX(-100%); }
+  45%, 100% { transform: translateX(100%); }
+}
+
+/* 5. 3D Carousel 2.0 — Rotating Conic Neon Beam & Floating Floor Reflection */
+@keyframes deck-beam-spin {
+  to { --beam-angle: 360deg; }
+}
+
+.carousel-beam-card {
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-surface-elevated) 92%, #000),
+      color-mix(in srgb, var(--color-surface) 92%, #000)
+    ),
+    conic-gradient(
+      from var(--beam-angle),
+      transparent 0deg,
+      var(--color-accent) 70deg,
+      var(--color-accent-2, var(--color-accent)) 145deg,
+      transparent 230deg,
+      transparent 360deg
+    );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  animation: deck-beam-spin 4.4s linear infinite;
+}
+
+.carousel-floor-reflection {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--glow-color) calc(var(--glow-intensity) * 38%), transparent) 0%,
+    color-mix(in srgb, var(--color-accent-2, var(--glow-color)) calc(var(--glow-intensity) * 16%), transparent) 42%,
+    transparent 74%
+  );
+  filter: blur(12px);
+}
+
+/* 6. Analog OLED Film Grain + Cinematic Vignette */
+.deck-film-grain {
+  opacity: var(--film-grain, 0.04);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+.deck-vignette {
+  opacity: var(--vignette-opacity, 0.42);
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+}

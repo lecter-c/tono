@@ -1,6 +1,7 @@
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { Ambient3DCanvas } from './Ambient3DCanvas';
+import { ShaderBackground, type ShaderBgMode } from './ShaderBackground';
 import {
   InteractiveCanvasBackground,
   type InteractiveBgMode,
@@ -13,24 +14,28 @@ const INTERACTIVE_MODES = new Set<InteractiveBgMode>([
   'fluidTrail',
 ]);
 
+const SHADER_MODES = new Set<ShaderBgMode>(['silkShader', 'plasmaShader']);
+
 export function AmbientBackground() {
   const mode = useThemeStore((s) => s.theme.surface.backgroundMode);
   const intensity = useThemeStore((s) => s.theme.surface.backgroundIntensity);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
 
-  if (mode === 'solid' || intensity <= 0.01) return null;
-
   const is3D = mode === 'orbs3d' || mode === 'wave3d' || mode === 'particles3d';
   const isInteractive = INTERACTIVE_MODES.has(mode as InteractiveBgMode);
+  const isShader = SHADER_MODES.has(mode as ShaderBgMode);
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      style={{ opacity: intensity }}
-    >
-      {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} />}
-      {is3D && <Ambient3DCanvas mode={mode} />}
+    <>
+      {mode !== 'solid' && intensity > 0.01 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          style={{ opacity: intensity }}
+        >
+          {isShader && <ShaderBackground mode={mode as ShaderBgMode} />}
+          {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} />}
+          {is3D && <Ambient3DCanvas mode={mode} />}
       {mode === 'aurora' && (
         <>
           <div
@@ -85,6 +90,12 @@ export function AmbientBackground() {
           }}
         />
       )}
-    </div>
+        </div>
+      )}
+
+      {/* Analog OLED Film Grain & Cinematic Vignette */}
+      <div aria-hidden="true" className="deck-film-grain pointer-events-none fixed inset-0 z-[1]" />
+      <div aria-hidden="true" className="deck-vignette pointer-events-none fixed inset-0 z-[1]" />
+    </>
   );
 }

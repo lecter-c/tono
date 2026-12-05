@@ -191,6 +191,11 @@ export function SpatialPlaylistBar() {
         className="relative flex h-full w-full items-center justify-center"
         style={{ transformStyle: 'preserve-3d' }}
       >
+        {/* Floating floor light reflection beneath the 3D carousel */}
+        <div
+          aria-hidden="true"
+          className="carousel-floor-reflection pointer-events-none absolute bottom-0 left-1/2 h-8 w-[340px] -translate-x-1/2 rounded-full"
+        />
         {playlists.map((pl, itemIdx) => {
           const offset = getCircularOffset(itemIdx, focusedIndex, count);
           const s = getCardStyle(offset, carouselAnimation);
@@ -224,7 +229,7 @@ export function SpatialPlaylistBar() {
                 animatedBorder && isCenter ? 'deck-panel-animated' : ''
               } ${
                 isCenter
-                  ? 'deck-glow-border text-[var(--color-text)]'
+                  ? 'carousel-beam-card deck-glow-border text-[var(--color-text)]'
                   : isOpened
                     ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
                     : 'text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-text)]'

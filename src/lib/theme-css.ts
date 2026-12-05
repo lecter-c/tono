@@ -32,6 +32,8 @@ const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
 const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
 const VALID_BG = new Set<BackgroundMode>([
+  'silkShader',
+  'plasmaShader',
   'threads',
   'magnetGrid',
   'constellation',
@@ -68,6 +70,7 @@ export function applyThemeToDocument(
   s.setProperty('--color-text', theme.colors.text);
   s.setProperty('--color-muted', theme.colors.muted);
   s.setProperty('--color-accent', theme.colors.accent);
+  s.setProperty('--color-accent-2', theme.colors.accentSecondary);
 
   s.setProperty('--glow-enabled', theme.glow.enabled ? '1' : '0');
   s.setProperty('--glow-color', theme.glow.color);
@@ -87,12 +90,15 @@ export function applyThemeToDocument(
   s.setProperty('--sidebar-width', `${theme.layout.sidebarWidth}px`);
   s.setProperty('--panel-opacity', `${Math.round(theme.surface.panelOpacity * 100)}%`);
   s.setProperty('--panel-blur', `${theme.surface.panelBlur}px`);
+  s.setProperty('--film-grain', String(theme.surface.filmGrain));
+  s.setProperty('--vignette-opacity', String(theme.surface.vignette));
 
-  // Uiverse.io-inspired component style attributes (zero React re-renders)
+  // Uiverse.io & Müzik 2.0 style attributes (zero React re-renders)
   root.dataset.uiBtn = theme.surface.uiButtonStyle;
   root.dataset.uiToggle = theme.surface.uiToggleStyle;
   root.dataset.uiInput = theme.surface.uiInputStyle;
   root.dataset.shell = theme.layout.shellDesign;
+  root.dataset.glint = theme.surface.cursorGlint ? 'on' : 'off';
 
   // Live Custom CSS Injection (Spicetify-style)
   if (typeof document !== 'undefined') {
@@ -184,6 +190,9 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       text: colors.text as string,
       muted: colors.muted as string,
       accent: colors.accent as string,
+      accentSecondary: isNonEmptyString(colors.accentSecondary)
+        ? (colors.accentSecondary as string)
+        : (colors.accent as string),
       buttonBase: colors.buttonBase as string,
       buttonHousing: colors.buttonHousing as string,
       buttonGlyph: colors.buttonGlyph as string,
@@ -318,6 +327,16 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       uiInputStyle: VALID_UI_INPUT.has(rawSurface.uiInputStyle as UiInputStyle)
         ? (rawSurface.uiInputStyle as UiInputStyle)
         : DEFAULT_SURFACE.uiInputStyle,
+      cursorGlint:
+        typeof rawSurface.cursorGlint === 'boolean'
+          ? rawSurface.cursorGlint
+          : DEFAULT_SURFACE.cursorGlint,
+      filmGrain: isFiniteNumber(rawSurface.filmGrain)
+        ? rawSurface.filmGrain
+        : DEFAULT_SURFACE.filmGrain,
+      vignette: isFiniteNumber(rawSurface.vignette)
+        ? rawSurface.vignette
+        : DEFAULT_SURFACE.vignette,
     },
     customCss: typeof candidate.customCss === 'string' ? candidate.customCss : '',
   };

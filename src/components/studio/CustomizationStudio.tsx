@@ -36,7 +36,8 @@ const COLOR_FIELDS: Array<{ key: keyof ColorsConfig; label: string }> = [
   { key: 'border', label: 'Kenarlık' },
   { key: 'text', label: 'Ana Metin' },
   { key: 'muted', label: 'İkincil Metin' },
-  { key: 'accent', label: 'Vurgu Rengi' },
+  { key: 'accent', label: 'Vurgu Rengi 1' },
+  { key: 'accentSecondary', label: 'Vurgu Rengi 2' },
   { key: 'buttonBase', label: '3D Tuş Gövdesi' },
   { key: 'buttonHousing', label: '3D Tuş Yuvası' },
   { key: 'buttonGlyph', label: '3D Sembol Rengi' },
@@ -60,6 +61,8 @@ const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
 ];
 
 const BG_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
+  { value: 'silkShader', label: '✦ GLSL Sıvı İpek' },
+  { value: 'plasmaShader', label: '✦ GLSL Plazma' },
   { value: 'threads', label: '✦ İplik Dalgaları' },
   { value: 'magnetGrid', label: '✦ Manyetik Alan' },
   { value: 'constellation', label: '✦ Etkileşimli Ağ' },
@@ -561,6 +564,29 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     label="Nefes Alan Glow Kenarlık"
                     checked={theme.surface.animatedBorder}
                     onChange={(v) => setSurface({ animatedBorder: v })}
+                  />
+                  <ToggleRow
+                    label="VisionOS Cam Parlaması (Glint)"
+                    checked={theme.surface.cursorGlint}
+                    onChange={(v) => setSurface({ cursorGlint: v })}
+                  />
+                  <SliderRow
+                    label="Analog Film Greni"
+                    valueText={`${Math.round(theme.surface.filmGrain * 100)}%`}
+                    value={theme.surface.filmGrain}
+                    min={0}
+                    max={0.18}
+                    step={0.01}
+                    onChange={(v) => setSurface({ filmGrain: v })}
+                  />
+                  <SliderRow
+                    label="Sinematik Vinyet Derinliği"
+                    valueText={`${Math.round(theme.surface.vignette * 100)}%`}
+                    value={theme.surface.vignette}
+                    min={0}
+                    max={0.85}
+                    step={0.05}
+                    onChange={(v) => setSurface({ vignette: v })}
                   />
                 </section>
 

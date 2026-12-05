@@ -111,7 +111,7 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
                 }}
                 className={`deck-track-row group grid cursor-pointer items-center gap-3 rounded-md px-2 text-sm transition-colors ${
                   active
-                    ? 'deck-track-row-active deck-glow-border border bg-[var(--color-surface-elevated)]'
+                    ? 'deck-track-row-active deck-row-shimmer deck-glow-border border bg-[var(--color-surface-elevated)]'
                     : 'border border-transparent hover:bg-[var(--color-surface-elevated)]'
                 }`}
               >
@@ -122,6 +122,12 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
                     } ${active ? 'deck-glow-text text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
                   >
                     {active && isPlaying ? (
+                      <span className="deck-eq" aria-label="Çalıyor">
+                        <span className="deck-eq-bar" />
+                        <span className="deck-eq-bar" />
+                        <span className="deck-eq-bar" />
+                      </span>
+                    ) : active ? (
                       <Play className="h-3.5 w-3.5 fill-current" />
                     ) : (
                       String(vRow.index + 1).padStart(2, '0')

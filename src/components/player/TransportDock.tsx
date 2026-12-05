@@ -55,7 +55,7 @@ export function TransportDock({ onOpenStudio, sideBySide = false }: TransportDoc
             sideBySide ? 'w-full' : 'md:w-72 md:shrink-0'
           }`}
         >
-          <div className="min-w-0">
+          <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0">
             <div className="deck-glow-text truncate text-sm font-medium text-[var(--color-text)]">
               {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
             </div>
