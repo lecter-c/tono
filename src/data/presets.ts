@@ -22,6 +22,9 @@ export const DEFAULT_SURFACE: SurfaceConfig = {
   panelOpacity: 0.92,
   panelBlur: 10,
   animatedBorder: false,
+  uiButtonStyle: 'pushable3d',
+  uiToggleStyle: 'neonPill',
+  uiInputStyle: 'glowFocus',
 };
 
 export const BUILT_IN_PRESETS: ThemePreset[] = [
@@ -125,6 +128,9 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         panelOpacity: 0.68,
         panelBlur: 20,
         animatedBorder: true,
+        uiButtonStyle: 'liquidGlass',
+        uiToggleStyle: 'neonPill',
+        uiInputStyle: 'glowFocus',
       },
       customCss: '',
     },

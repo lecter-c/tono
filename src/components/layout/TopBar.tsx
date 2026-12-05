@@ -36,7 +36,7 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenConnect}
-          className={`flex items-center gap-2 rounded-md border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] ${
+          className={`uiverse-btn flex items-center gap-2 rounded-md border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] ${
             needsReconnect ? 'border-rose-500/70 text-rose-300' : 'border-[var(--color-border)]'
           }`}
         >
@@ -85,7 +85,7 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenStudio}
-          className="deck-glow-border flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--color-text)] transition-transform active:scale-95"
+          className="uiverse-btn deck-glow-border flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--color-text)]"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
           <span>Özelleştir</span>

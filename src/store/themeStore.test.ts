@@ -44,7 +44,14 @@ describe('themeStore & theme-css', () => {
   it('applies Hyprland layout, glass surface CSS vars, and live custom CSS', () => {
     const el = document.createElement('div');
     useThemeStore.getState().setLayout({ gap: 14, radius: 16, sidebarPosition: 'right', floatingDock: true });
-    useThemeStore.getState().setSurface({ backgroundMode: 'aurora', panelBlur: 16, panelOpacity: 0.82 });
+    useThemeStore.getState().setSurface({
+      backgroundMode: 'aurora',
+      panelBlur: 16,
+      panelOpacity: 0.82,
+      uiButtonStyle: 'neonBeam',
+      uiToggleStyle: 'tactile3d',
+      uiInputStyle: 'cyber',
+    });
     useThemeStore.getState().setCustomCss('.deck-test { opacity: 0.9; }');
 
     const theme = useThemeStore.getState().theme;
@@ -52,6 +59,9 @@ describe('themeStore & theme-css', () => {
     expect(el.style.getPropertyValue('--deck-gap')).toBe('14px');
     expect(el.style.getPropertyValue('--deck-radius')).toBe('16px');
     expect(el.style.getPropertyValue('--panel-blur')).toBe('16px');
+    expect(el.dataset.uiBtn).toBe('neonBeam');
+    expect(el.dataset.uiToggle).toBe('tactile3d');
+    expect(el.dataset.uiInput).toBe('cyber');
     expect(theme.layout.sidebarPosition).toBe('right');
     expect(document.getElementById('deck-custom-css')?.textContent).toContain('.deck-test');
   });

@@ -22,7 +22,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setActiveView('search')}
-          className={`flex items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
             activeView === 'search'
               ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
@@ -38,7 +38,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setActiveView('liked')}
-          className={`flex items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
             activeView === 'liked'
               ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'

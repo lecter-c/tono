@@ -60,7 +60,7 @@ export function LibraryView() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Parça veya sanatçı ara..."
-              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none transition-colors focus:border-[var(--color-accent)]"
+              className="uiverse-input w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
             />
             {searchQuery && (
               <button
@@ -120,7 +120,7 @@ export function LibraryView() {
             value={localFilter}
             onChange={(e) => setLocalFilter(e.target.value)}
             placeholder="Liste içinde filtrele..."
-            className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none focus:border-[var(--color-accent)]"
+            className="uiverse-input w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
           />
         )}
       </div>

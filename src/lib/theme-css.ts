@@ -7,6 +7,9 @@ import type {
   SecondaryControlMode,
   SidebarPosition,
   ThemeConfig,
+  UiButtonStyle,
+  UiInputStyle,
+  UiToggleStyle,
   VolumeControlMode,
 } from '../types/theme';
 
@@ -17,6 +20,9 @@ const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
 const VALID_BG = new Set<BackgroundMode>(['solid', 'aurora', 'dots', 'grid', 'scanlines']);
 const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
+const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
+const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
+const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
 
 export function applyThemeToDocument(
   theme: ThemeConfig,
@@ -50,6 +56,11 @@ export function applyThemeToDocument(
   s.setProperty('--sidebar-width', `${theme.layout.sidebarWidth}px`);
   s.setProperty('--panel-opacity', `${Math.round(theme.surface.panelOpacity * 100)}%`);
   s.setProperty('--panel-blur', `${theme.surface.panelBlur}px`);
+
+  // Uiverse.io-inspired component style attributes (zero React re-renders)
+  root.dataset.uiBtn = theme.surface.uiButtonStyle;
+  root.dataset.uiToggle = theme.surface.uiToggleStyle;
+  root.dataset.uiInput = theme.surface.uiInputStyle;
 
   // Live Custom CSS Injection (Spicetify-style)
   if (typeof document !== 'undefined') {
@@ -238,6 +249,15 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         typeof rawSurface.animatedBorder === 'boolean'
           ? rawSurface.animatedBorder
           : DEFAULT_SURFACE.animatedBorder,
+      uiButtonStyle: VALID_UI_BTN.has(rawSurface.uiButtonStyle as UiButtonStyle)
+        ? (rawSurface.uiButtonStyle as UiButtonStyle)
+        : DEFAULT_SURFACE.uiButtonStyle,
+      uiToggleStyle: VALID_UI_TOGGLE.has(rawSurface.uiToggleStyle as UiToggleStyle)
+        ? (rawSurface.uiToggleStyle as UiToggleStyle)
+        : DEFAULT_SURFACE.uiToggleStyle,
+      uiInputStyle: VALID_UI_INPUT.has(rawSurface.uiInputStyle as UiInputStyle)
+        ? (rawSurface.uiInputStyle as UiInputStyle)
+        : DEFAULT_SURFACE.uiInputStyle,
     },
     customCss: typeof candidate.customCss === 'string' ? candidate.customCss : '',
   };

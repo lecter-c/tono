@@ -14,6 +14,9 @@ import {
   type ColorsConfig,
   type ProgressBarStyle,
   type SidebarPosition,
+  type UiButtonStyle,
+  type UiInputStyle,
+  type UiToggleStyle,
   type VolumeControlMode,
 } from '../../types/theme';
 
@@ -76,6 +79,28 @@ const VOLUME_OPTIONS: Array<{ value: VolumeControlMode; label: string }> = [
   { value: 'both', label: 'İkisi Birden' },
 ];
 
+const UI_BTN_OPTIONS: Array<{ value: UiButtonStyle; label: string }> = [
+  { value: 'pushable3d', label: '3D Basmalı' },
+  { value: 'neonBeam', label: 'Neon Işın' },
+  { value: 'cyberClip', label: 'Cyber Kesim' },
+  { value: 'liquidGlass', label: 'Sıvı Cam' },
+  { value: 'neumorph', label: 'Neumorph' },
+  { value: 'minimal', label: 'Minimal' },
+];
+
+const UI_TOGGLE_OPTIONS: Array<{ value: UiToggleStyle; label: string }> = [
+  { value: 'neonPill', label: 'Neon Kapsül' },
+  { value: 'tactile3d', label: '3D Yuvalı' },
+  { value: 'cyber', label: 'Cyber' },
+  { value: 'minimal', label: 'Minimal' },
+];
+
+const UI_INPUT_OPTIONS: Array<{ value: UiInputStyle; label: string }> = [
+  { value: 'glowFocus', label: 'Glow Odak' },
+  { value: 'recessed', label: 'Gömülü' },
+  { value: 'cyber', label: 'Cyber' },
+];
+
 function SliderRow({
   label,
   valueText,
@@ -132,7 +157,7 @@ function ToggleRow({
         checked={checked}
         onCheckedChange={onChange}
         aria-label={label}
-        className="relative h-5 w-9 rounded-full bg-[var(--color-border)] transition-colors data-[state=checked]:bg-[var(--color-accent)]"
+        className="uiverse-toggle relative h-5 w-9 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
       >
         <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
       </Switch.Root>
@@ -427,6 +452,68 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     checked={theme.surface.animatedBorder}
                     onChange={(v) => setSurface({ animatedBorder: v })}
                   />
+                </section>
+
+                <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Uiverse Arayüz Tuş Stili
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {UI_BTN_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSurface({ uiButtonStyle: opt.value })}
+                        className={`uiverse-btn rounded-md border px-2.5 py-2 text-xs ${
+                          theme.surface.uiButtonStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <h3 className="pt-1 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Uiverse Anahtar (Toggle) Stili
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {UI_TOGGLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSurface({ uiToggleStyle: opt.value })}
+                        className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
+                          theme.surface.uiToggleStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <h3 className="pt-1 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Uiverse Arama / Giriş Stili
+                  </h3>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {UI_INPUT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSurface({ uiInputStyle: opt.value })}
+                        className={`uiverse-btn rounded-md border py-1.5 text-xs ${
+                          theme.surface.uiInputStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </section>
               </Tabs.Content>
 

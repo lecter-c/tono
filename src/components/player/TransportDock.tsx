@@ -79,7 +79,7 @@ export function TransportDock({ onOpenStudio }: TransportDockProps) {
             aria-label="Karıştır"
             title="Karıştır (S)"
             onClick={() => void toggleShuffle()}
-            className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+            className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
               shuffle
                 ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
                 : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -97,7 +97,7 @@ export function TransportDock({ onOpenStudio }: TransportDockProps) {
             aria-label="Tekrarla"
             title="Tekrarla (R)"
             onClick={() => void cycleRepeat()}
-            className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+            className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
               repeatMode !== 'off'
                 ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
                 : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
@@ -117,7 +117,7 @@ export function TransportDock({ onOpenStudio }: TransportDockProps) {
             aria-label="Ses"
             title="Sessize al (M)"
             onClick={() => void toggleMute()}
-            className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
+            className="uiverse-btn flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
           >
             {muted || volume === 0 ? (
               <VolumeX className="h-3.5 w-3.5" />

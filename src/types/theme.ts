@@ -5,6 +5,9 @@ export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
 export type BackgroundMode = 'solid' | 'aurora' | 'dots' | 'grid' | 'scanlines';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
+export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
+export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';
+export type UiInputStyle = 'glowFocus' | 'recessed' | 'cyber';
 
 export interface ColorsConfig {
   bg: string;
@@ -71,6 +74,9 @@ export interface SurfaceConfig {
   panelOpacity: number; // 0.5 .. 1
   panelBlur: number; // 0 .. 24 px
   animatedBorder: boolean;
+  uiButtonStyle: UiButtonStyle;
+  uiToggleStyle: UiToggleStyle;
+  uiInputStyle: UiInputStyle;
 }
 
 export interface ThemeConfig {
