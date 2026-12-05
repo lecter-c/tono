@@ -97,17 +97,18 @@ function getCardStyle(offset: number, mode: CarouselAnimation): CardStyle {
   }
 
   if (mode === 'fan') {
+    // Dramatic V-drop hanging curve from user's sketch combined with 3D fan tilt
     const x =
-      abs === 0 ? 0 : sign * (abs === 1 ? 154 : abs === 2 ? 282 : abs === 3 ? 386 : 466);
-    const y = abs === 0 ? 6 : abs * abs * 2.5 - abs * 9;
-    const z = abs === 0 ? 46 : -abs * 28;
+      abs === 0 ? 0 : sign * (abs === 1 ? 158 : abs === 2 ? 290 : abs === 3 ? 398 : 482);
+    const y = abs === 0 ? 18 : abs === 1 ? -4 : abs === 2 ? -24 : abs === 3 ? -42 : -58;
+    const z = abs === 0 ? 50 : -abs * 28;
     const rotZ = sign * abs * 5.5;
     const rotY = -sign * abs * 10;
     return {
       transform: `translate3d(${x}px, ${y}px, ${z}px) rotateZ(${rotZ}deg) rotateY(${rotY}deg)`,
-      width: abs === 0 ? 156 : Math.max(68, 128 - abs * 15),
-      height: abs === 0 ? 104 : Math.max(54, 92 - abs * 9),
-      opacity: Math.max(0.28, 1 - abs * 0.18),
+      width: abs === 0 ? 154 : Math.max(66, 128 - abs * 15),
+      height: abs === 0 ? 110 : Math.max(54, 94 - abs * 9),
+      opacity: Math.max(0.28, 1 - abs * 0.17),
       zIndex: 50 - abs * 10,
       visible: true,
     };
@@ -180,7 +181,7 @@ export function SpatialPlaylistBar() {
       data-animation={carouselAnimation}
       aria-label="3D Çalma Listesi Çarkı"
       onWheel={handleWheel}
-      className="relative z-20 mx-auto flex h-[156px] w-full max-w-5xl shrink-0 items-center justify-center overflow-hidden py-3 select-none"
+      className="relative z-20 mx-auto flex h-[172px] w-full max-w-5xl shrink-0 items-center justify-center overflow-hidden py-3 select-none"
       style={{ perspective: '1150px' }}
     >
       <div

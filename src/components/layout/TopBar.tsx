@@ -107,16 +107,16 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
 
         <button
           type="button"
+          aria-label="Beğendiklerim"
+          title={`Beğendiklerim (${likedTotal})`}
           onClick={() => setActiveView('liked')}
-          className={`uiverse-btn flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+          className={`uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border ${
             activeView === 'liked'
               ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
           }`}
         >
-          <Heart className="h-3.5 w-3.5" />
-          <span>Beğendiklerim</span>
-          <span className="tabular-nums text-[10px] text-[var(--color-muted)]">{likedTotal}</span>
+          <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
         </button>
       </nav>
 
