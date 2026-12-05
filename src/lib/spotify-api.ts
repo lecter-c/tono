@@ -52,9 +52,10 @@ export class SpotifyApiClient {
   private async request<T>(
     path: string,
     init: RequestInit = {},
-    allowRetry = true
+    allowRetry = true,
+    overrideToken?: string
   ): Promise<T> {
-    const token = this.getToken();
+    const token = overrideToken ?? this.getToken();
     const res = await fetch(`${API_BASE}${path}`, {
       ...init,
       headers: {
@@ -69,7 +70,7 @@ export class SpotifyApiClient {
       if (!nextToken) {
         throw new SpotifyAuthError();
       }
-      return this.request<T>(path, init, false);
+      return this.request<T>(path, init, false, nextToken);
     }
 
     if (res.status === 401) {

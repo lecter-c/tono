@@ -39,6 +39,7 @@ export function PhysicalButton3D({
   const glyphMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
+  const hoverCountRef = useRef(0);
   const hoveredRef = useRef(false);
   const pressedRef = useRef(false);
   const clickImpulseRef = useRef(0);
@@ -133,20 +134,41 @@ export function PhysicalButton3D({
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    hoverCountRef.current += 1;
     hoveredRef.current = true;
     document.body.style.cursor = 'pointer';
   };
 
   const handlePointerOut = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    hoveredRef.current = false;
-    pressedRef.current = false;
-    document.body.style.cursor = 'auto';
+    hoverCountRef.current = Math.max(0, hoverCountRef.current - 1);
+    if (hoverCountRef.current === 0) {
+      hoveredRef.current = false;
+      document.body.style.cursor = 'auto';
+    }
   };
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     pressedRef.current = true;
+    const onWindowUp = () => {
+      if (pressedRef.current) {
+        pressedRef.current = false;
+        if (hoveredRef.current) {
+          clickImpulseRef.current = 1;
+          onPress();
+        }
+      }
+      window.removeEventListener('pointerup', onWindowUp);
+      window.removeEventListener('pointercancel', onWindowCancel);
+    };
+    const onWindowCancel = () => {
+      pressedRef.current = false;
+      window.removeEventListener('pointerup', onWindowUp);
+      window.removeEventListener('pointercancel', onWindowCancel);
+    };
+    window.addEventListener('pointerup', onWindowUp);
+    window.addEventListener('pointercancel', onWindowCancel);
   };
 
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
@@ -174,10 +196,14 @@ export function PhysicalButton3D({
         <meshStandardMaterial ref={socketMatRef} roughness={0.75} metalness={0.35} />
       </mesh>
 
-      {/* Subtle under-glow LED rim inside socket */}
-      <mesh position={[0, 0, -0.02]}>
-        <ringGeometry args={[isHero ? 0.46 : 0.36, isHero ? 0.56 : 0.44, 32]} />
-        <meshBasicMaterial ref={ringMatRef} transparent opacity={0.25} />
+      {/* Recessed socket floor plate + visible glowing LED rim inside cavity */}
+      <mesh position={[0, 0, -0.22]}>
+        <circleGeometry args={[isHero ? 0.56 : 0.45, 24]} />
+        <meshStandardMaterial color="#05070b" roughness={0.95} metalness={0.2} />
+      </mesh>
+      <mesh position={[0, 0, 0.005]}>
+        <ringGeometry args={[isHero ? 0.44 : 0.35, isHero ? 0.52 : 0.42, 32]} />
+        <meshBasicMaterial ref={ringMatRef} transparent opacity={0.35} />
       </mesh>
 
       {/* Moving 3D physical button cap + extruded 3D glyph */}

@@ -69,7 +69,7 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
 
             return (
               <div
-                key={track.id}
+                key={`${track.id}-${vRow.index}`}
                 role="row"
                 onClick={() => void playTrack(track, tracks, contextUri)}
                 style={{

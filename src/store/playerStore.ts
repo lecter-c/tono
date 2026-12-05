@@ -24,6 +24,8 @@ const REPEAT_ORDER: RepeatMode[] = ['off', 'context', 'track'];
 let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let searchAbortController: AbortController | null = null;
 let searchRequestCounter = 0;
+let connectionAttemptCounter = 0;
+let playlistLoadCounter = 0;
 
 function createDemoState() {
   const demoPlaylistMap: Record<string, Track[]> = {};
@@ -60,6 +62,7 @@ function createDemoState() {
     tokens: null as SpotifyTokenSet | null,
     deviceId: null as string | null,
     sdkReady: false,
+    needsReconnect: false,
     apiClient: null as SpotifyApiClient | null,
     sdkController: null as SpotifyWebPlayerController | null,
     toasts: [] as ToastItem[],
@@ -85,6 +88,7 @@ export interface PlayerStoreState {
   tokens: SpotifyTokenSet | null;
   deviceId: string | null;
   sdkReady: boolean;
+  needsReconnect: boolean;
   apiClient: SpotifyApiClient | null;
   sdkController: SpotifyWebPlayerController | null;
   toasts: ToastItem[];
@@ -106,7 +110,7 @@ export interface PlayerStoreState {
   toggleLike: (track: Track) => Promise<void>;
   addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
   connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
-  disconnectSpotify: () => void;
+  disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: string) => void;
@@ -123,8 +127,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
   const handleApiError = (err: unknown, fallbackMessage: string) => {
     if (err instanceof SpotifyAuthError) {
-      pushToast(err.message, 'error');
-      get().disconnectSpotify();
+      get().disconnectSpotify({ message: err.message, tone: 'error' }, true);
       return;
     }
     const msg = err instanceof Error && err.message ? err.message : fallbackMessage;
@@ -145,6 +148,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     setActiveView: (view) => set({ activeView: view }),
 
     selectPlaylist: async (playlistId) => {
+      const reqId = ++playlistLoadCounter;
       set({ activeView: 'playlist', selectedPlaylistId: playlistId });
       const { mode, demoPlaylistTracks, apiClient } = get();
       if (mode === 'demo') {
@@ -152,11 +156,22 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         return;
       }
       if (!apiClient) return;
-      set({ isLoadingLibrary: true });
+      set({ isLoadingLibrary: true, activePlaylistTracks: [] });
       try {
-        const res = await apiClient.getPlaylistTracks(playlistId, 0, 100);
-        const ids = res.items.map((t) => t.id);
-        const flags = await apiClient.checkSavedTracks(ids);
+        const allItems: Track[] = [];
+        let offset = 0;
+        let total = 1;
+        while (offset < total) {
+          const res = await apiClient.getPlaylistTracks(playlistId, offset, 100);
+          if (reqId !== playlistLoadCounter) return;
+          allItems.push(...res.items);
+          total = res.total;
+          if (res.items.length === 0) break;
+          offset += 100;
+        }
+        const ids = allItems.map((t) => t.id);
+        const flags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        if (reqId !== playlistLoadCounter) return;
         set((s) => {
           const nextSaved = new Set(s.savedTrackIds);
           ids.forEach((id, i) => {
@@ -164,14 +179,16 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
             else nextSaved.delete(id);
           });
           return {
-            activePlaylistTracks: res.items,
+            activePlaylistTracks: allItems,
             savedTrackIds: nextSaved,
             isLoadingLibrary: false,
           };
         });
       } catch (err) {
-        set({ isLoadingLibrary: false });
-        handleApiError(err, 'Çalma listesi yüklenemedi.');
+        if (reqId === playlistLoadCounter) {
+          set({ isLoadingLibrary: false });
+          handleApiError(err, 'Çalma listesi yüklenemedi.');
+        }
       }
     },
 
@@ -264,10 +281,11 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         if (contextUri && contextUri.startsWith('spotify:playlist:')) {
           await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
         } else if (contextTracks && contextTracks.length > 0) {
-          const uris = contextTracks.slice(0, 50).map((t) => t.uri);
-          const hasTrack = uris.includes(track.uri);
+          const idx = contextTracks.findIndex((t) => t.id === track.id);
+          const slice =
+            idx >= 0 ? contextTracks.slice(idx, idx + 50) : [track, ...contextTracks.slice(0, 49)];
           await apiClient.play(deviceId, {
-            uris: hasTrack ? uris : [track.uri, ...uris.slice(0, 49)],
+            uris: slice.map((t) => t.uri),
             offset: { uri: track.uri },
           });
         } else {
@@ -452,18 +470,19 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleLike: async (track) => {
-      const { mode, savedTrackIds, likedTracks, likedTotal, apiClient } = get();
+      const { mode, savedTrackIds, apiClient } = get();
       const wasSaved = savedTrackIds.has(track.id);
-      const nextSaved = new Set(savedTrackIds);
-      if (wasSaved) nextSaved.delete(track.id);
-      else nextSaved.add(track.id);
 
-      const nextLiked = wasSaved
-        ? likedTracks.filter((t) => t.id !== track.id)
-        : [track, ...likedTracks.filter((t) => t.id !== track.id)];
-      const nextTotal = Math.max(0, likedTotal + (wasSaved ? -1 : 1));
-
-      set({ savedTrackIds: nextSaved, likedTracks: nextLiked, likedTotal: nextTotal });
+      set((s) => {
+        const nextSaved = new Set(s.savedTrackIds);
+        if (wasSaved) nextSaved.delete(track.id);
+        else nextSaved.add(track.id);
+        const nextLiked = wasSaved
+          ? s.likedTracks.filter((t) => t.id !== track.id)
+          : [track, ...s.likedTracks.filter((t) => t.id !== track.id)];
+        const nextTotal = Math.max(0, s.likedTotal + (wasSaved ? -1 : 1));
+        return { savedTrackIds: nextSaved, likedTracks: nextLiked, likedTotal: nextTotal };
+      });
 
       if (mode === 'demo') {
         pushToast(wasSaved ? 'Beğenilenlerden kaldırıldı.' : 'Beğenilenlere eklendi.', 'success');
@@ -476,117 +495,199 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         else await apiClient.saveTrack(track.id);
         pushToast(wasSaved ? 'Beğenilenlerden kaldırıldı.' : 'Beğenilenlere eklendi.', 'success');
       } catch (err) {
-        set({ savedTrackIds, likedTracks, likedTotal });
+        set((s) => {
+          const rolledSaved = new Set(s.savedTrackIds);
+          if (wasSaved) rolledSaved.add(track.id);
+          else rolledSaved.delete(track.id);
+          const rolledLiked = wasSaved
+            ? [track, ...s.likedTracks.filter((t) => t.id !== track.id)]
+            : s.likedTracks.filter((t) => t.id !== track.id);
+          const rolledTotal = Math.max(0, s.likedTotal + (wasSaved ? 1 : -1));
+          return { savedTrackIds: rolledSaved, likedTracks: rolledLiked, likedTotal: rolledTotal };
+        });
         handleApiError(err, 'Beğenme işlemi başarısız oldu.');
       }
     },
 
     addTrackToPlaylist: async (playlistId, track) => {
-      const { mode, playlists, demoPlaylistTracks, selectedPlaylistId, activePlaylistTracks, apiClient } = get();
+      const { mode, playlists, apiClient } = get();
       const target = playlists.find((p) => p.id === playlistId);
       if (!target) return;
 
-      const prevPlaylists = playlists;
-      const prevDemoMap = demoPlaylistTracks;
-      const prevActiveTracks = activePlaylistTracks;
-
-      const nextPlaylists = playlists.map((p) =>
-        p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
-      );
-
       if (mode === 'demo') {
-        const nextList = [...(demoPlaylistTracks[playlistId] ?? []), track];
-        set({
-          playlists: nextPlaylists,
-          demoPlaylistTracks: { ...demoPlaylistTracks, [playlistId]: nextList },
-          activePlaylistTracks: selectedPlaylistId === playlistId ? nextList : activePlaylistTracks,
+        set((s) => {
+          const nextList = [...(s.demoPlaylistTracks[playlistId] ?? []), track];
+          return {
+            playlists: s.playlists.map((p) =>
+              p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
+            ),
+            demoPlaylistTracks: { ...s.demoPlaylistTracks, [playlistId]: nextList },
+            activePlaylistTracks:
+              s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+                ? nextList
+                : s.activePlaylistTracks,
+          };
         });
         pushToast(`"${target.name}" listesine eklendi.`, 'success');
         return;
       }
 
       if (!apiClient) return;
-      set({
-        playlists: nextPlaylists,
+      set((s) => ({
+        playlists: s.playlists.map((p) =>
+          p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
+        ),
         activePlaylistTracks:
-          selectedPlaylistId === playlistId ? [...activePlaylistTracks, track] : activePlaylistTracks,
-      });
+          s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+            ? [...s.activePlaylistTracks, track]
+            : s.activePlaylistTracks,
+      }));
       try {
         await apiClient.addTrackToPlaylist(playlistId, track.uri);
         pushToast(`"${target.name}" listesine eklendi.`, 'success');
       } catch (err) {
-        set({
-          playlists: prevPlaylists,
-          demoPlaylistTracks: prevDemoMap,
-          activePlaylistTracks: prevActiveTracks,
+        set((s) => {
+          let removed = false;
+          const nextActive =
+            s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+              ? s.activePlaylistTracks.filter((t, idx, arr) => {
+                  if (!removed && t.id === track.id && idx === arr.map((x) => x.id).lastIndexOf(track.id)) {
+                    removed = true;
+                    return false;
+                  }
+                  return true;
+                })
+              : s.activePlaylistTracks;
+          return {
+            playlists: s.playlists.map((p) =>
+              p.id === playlistId ? { ...p, trackCount: Math.max(0, p.trackCount - 1) } : p
+            ),
+            activePlaylistTracks: nextActive,
+          };
         });
         handleApiError(err, 'Listeye eklenemedi.');
       }
     },
 
     connectSpotifyWithTokens: async (initialTokens) => {
+      const attemptId = ++connectionAttemptCounter;
       get().sdkController?.disconnect();
 
       let activeTokens = initialTokens;
       saveTokens(activeTokens);
 
-      const ensureFreshToken = async (): Promise<string | null> => {
-        if (Date.now() < activeTokens.expiresAt) return activeTokens.accessToken;
-        try {
-          activeTokens = await refreshAccessToken(activeTokens.clientId, activeTokens.refreshToken);
-          set({ tokens: activeTokens });
-          return activeTokens.accessToken;
-        } catch {
-          return null;
+      let inFlightRefresh: Promise<string | null> | null = null;
+      const runSharedRefresh = (): Promise<string | null> => {
+        if (!inFlightRefresh) {
+          inFlightRefresh = refreshAccessToken(activeTokens.clientId, activeTokens.refreshToken)
+            .then((next) => {
+              activeTokens = next;
+              if (attemptId === connectionAttemptCounter) {
+                set({ tokens: next });
+              }
+              return next.accessToken;
+            })
+            .catch(() => null)
+            .finally(() => {
+              inFlightRefresh = null;
+            });
         }
+        return inFlightRefresh;
       };
 
-      const apiClient = new SpotifyApiClient(
-        () => activeTokens.accessToken,
-        async () => {
-          try {
-            activeTokens = await refreshAccessToken(activeTokens.clientId, activeTokens.refreshToken);
-            set({ tokens: activeTokens });
-            return activeTokens.accessToken;
-          } catch {
-            return null;
-          }
-        }
-      );
+      const ensureFreshToken = async (): Promise<string | null> => {
+        if (Date.now() < activeTokens.expiresAt) return activeTokens.accessToken;
+        return runSharedRefresh();
+      };
 
+      const apiClient = new SpotifyApiClient(() => activeTokens.accessToken, runSharedRefresh);
       const sdkController = new SpotifyWebPlayerController();
-      set({
+
+      set((s) => ({
         mode: 'spotify',
+        needsReconnect: false,
         tokens: activeTokens,
         apiClient,
         sdkController,
         isLoadingLibrary: true,
         sdkReady: false,
-      });
+        searchQuery: '',
+        searchResults: [],
+        likedTracks: [],
+        likedTotal: 0,
+        playlists: [],
+        activePlaylistTracks: [],
+        savedTrackIds: new Set<string>(),
+        playback: {
+          ...s.playback,
+          currentTrack: null,
+          isPlaying: false,
+          positionMs: 0,
+          durationMs: 0,
+        },
+      }));
 
       try {
         await apiClient.getCurrentUserId();
-        const [likedRes, playlistsRes] = await Promise.all([
+        if (attemptId !== connectionAttemptCounter) return;
+
+        // Fetch first pages immediately, then paginate remaining items
+        const [firstLiked, firstPlaylists] = await Promise.all([
           apiClient.getLikedTracks(0, 50),
           apiClient.getUserPlaylists(0, 50),
         ]);
+        if (attemptId !== connectionAttemptCounter) return;
+
+        const likedAll = [...firstLiked.items];
+        const playlistsAll = [...firstPlaylists.items];
+
         set({
-          likedTracks: likedRes.items,
-          likedTotal: likedRes.total,
-          savedTrackIds: new Set(likedRes.items.map((t) => t.id)),
-          playlists: playlistsRes.items,
-          selectedPlaylistId: playlistsRes.items[0]?.id ?? null,
+          likedTracks: likedAll,
+          likedTotal: firstLiked.total,
+          savedTrackIds: new Set(likedAll.map((t) => t.id)),
+          playlists: playlistsAll,
+          selectedPlaylistId: playlistsAll[0]?.id ?? null,
           isLoadingLibrary: false,
         });
+
+        // Background-paginate remaining playlists and liked songs
+        void (async () => {
+          try {
+            let pOff = 50;
+            while (pOff < firstPlaylists.total && attemptId === connectionAttemptCounter) {
+              const page = await apiClient.getUserPlaylists(pOff, 50);
+              if (attemptId !== connectionAttemptCounter || page.items.length === 0) break;
+              playlistsAll.push(...page.items);
+              set({ playlists: [...playlistsAll] });
+              pOff += 50;
+            }
+            let lOff = 50;
+            while (lOff < firstLiked.total && attemptId === connectionAttemptCounter) {
+              const page = await apiClient.getLikedTracks(lOff, 50);
+              if (attemptId !== connectionAttemptCounter || page.items.length === 0) break;
+              likedAll.push(...page.items);
+              set((st) => {
+                const nextSaved = new Set(st.savedTrackIds);
+                page.items.forEach((t) => nextSaved.add(t.id));
+                return { likedTracks: [...likedAll], savedTrackIds: nextSaved };
+              });
+              lOff += 50;
+            }
+          } catch {
+            // Non-fatal background pagination error
+          }
+        })();
 
         await sdkController.init({
           getAccessToken: async () => (await ensureFreshToken()) ?? '',
           onReady: (deviceId) => {
+            if (attemptId !== connectionAttemptCounter) return;
             set({ deviceId, sdkReady: true });
             void apiClient.transferPlayback(deviceId).catch(() => {});
             pushToast('Spotify oynatıcı bağlandı.', 'success');
           },
           onStateChange: (update) => {
+            if (attemptId !== connectionAttemptCounter) return;
             set((s) => ({
               playback: {
                 ...s.playback,
@@ -595,19 +696,39 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
               },
             }));
           },
-          onError: (msg) => pushToast(msg, 'error'),
+          onError: (msg) => {
+            if (attemptId !== connectionAttemptCounter) return;
+            if (/auth|token|expired/i.test(msg)) {
+              get().disconnectSpotify(
+                { message: 'Spotify oturumu sona erdi. Lütfen tekrar bağlanın.', tone: 'error' },
+                true
+              );
+            } else {
+              pushToast(msg, 'error');
+            }
+          },
         });
       } catch (err) {
-        set({ isLoadingLibrary: false });
-        handleApiError(err, 'Spotify kütüphanesi yüklenemedi.');
+        if (attemptId !== connectionAttemptCounter) return;
+        const msg =
+          err instanceof Error && err.message ? err.message : 'Spotify bağlantısı kurulamadı.';
+        get().disconnectSpotify({ message: msg, tone: 'error' }, true);
       }
     },
 
-    disconnectSpotify: () => {
+    disconnectSpotify: (reasonToast, markReconnect = false) => {
+      connectionAttemptCounter++;
       get().sdkController?.disconnect();
       clearSavedTokens();
-      set(createDemoState());
-      pushToast('Spotify bağlantısı kapatıldı. Demo moduna geçildi.', 'info');
+      set({
+        ...createDemoState(),
+        needsReconnect: markReconnect,
+      });
+      if (reasonToast) {
+        pushToast(reasonToast.message, reasonToast.tone);
+      } else {
+        pushToast('Spotify bağlantısı kapatıldı. Demo moduna geçildi.', 'info');
+      }
     },
 
     resetToDemo: () => {

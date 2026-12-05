@@ -11,6 +11,7 @@ interface TopBarProps {
 export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
+  const needsReconnect = usePlayerStore((s) => s.needsReconnect);
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const customPresets = useThemeStore((s) => s.customPresets);
   const applyPreset = useThemeStore((s) => s.applyPreset);
@@ -30,20 +31,28 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenConnect}
-          className="flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)]"
+          className={`flex items-center gap-2 rounded-md border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] ${
+            needsReconnect ? 'border-rose-500/70 text-rose-300' : 'border-[var(--color-border)]'
+          }`}
         >
           <Radio
             className="h-3.5 w-3.5"
             style={{
-              color: mode === 'spotify' && sdkReady ? '#22c55e' : 'var(--color-accent)',
+              color: needsReconnect
+                ? '#fb7185'
+                : mode === 'spotify' && sdkReady
+                  ? '#22c55e'
+                  : 'var(--color-accent)',
             }}
           />
           <span>
-            {mode === 'spotify'
-              ? sdkReady
-                ? 'Spotify Canlı'
-                : 'Spotify Bağlanıyor...'
-              : 'Demo Modu · Spotify Bağla'}
+            {needsReconnect
+              ? 'Oturum Süresi Doldu · Tekrar Bağlan'
+              : mode === 'spotify'
+                ? sdkReady
+                  ? 'Spotify Canlı'
+                  : 'Spotify Bağlanıyor...'
+                : 'Demo Modu · Spotify Bağla'}
           </span>
         </button>
       </div>

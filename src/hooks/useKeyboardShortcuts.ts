@@ -10,14 +10,23 @@ function isEditableElement(target: EventTarget | null): boolean {
   const tag = target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
   if (target.isContentEditable) return true;
-  return Boolean(target.closest('[contenteditable="true"]'));
+  if (target.closest('[contenteditable]:not([contenteditable="false"])')) return true;
+  if (target.closest('[role="slider"], [role="switch"], [role="tab"], [role="combobox"], [role="listbox"]')) {
+    return true;
+  }
+  return false;
 }
 
 export function useKeyboardShortcuts({ onToggleStudio }: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (e.key === ' ' && (activeTag === 'BUTTON' || activeTag === 'A')) return;
 
       const store = usePlayerStore.getState();
       const key = e.key.toLowerCase();

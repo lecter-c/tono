@@ -16,6 +16,8 @@ import {
 import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
 
+let spotifyBootstrapped = false;
+
 export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -28,8 +30,11 @@ export default function App() {
     applyThemeToDocument(useThemeStore.getState().theme);
   }, []);
 
-  // Handle Spotify PKCE /callback or restore saved Spotify session
+  // Handle Spotify PKCE /callback or restore saved Spotify session (StrictMode-safe)
   useEffect(() => {
+    if (spotifyBootstrapped) return;
+    spotifyBootstrapped = true;
+
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
     const error = url.searchParams.get('error');

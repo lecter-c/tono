@@ -101,29 +101,39 @@ export function createCapGeometry(shape: ButtonShape, isHero = false): THREE.Buf
 export function createSocketGeometry(shape: ButtonShape, isHero = false): THREE.BufferGeometry {
   const scale = isHero ? 1.24 : 1;
   let outer: THREE.Shape;
+  let inner: THREE.Path;
+
   if (shape === 'disc') {
     outer = circleShape(0.54 * scale);
+    inner = new THREE.Path().absarc(0, 0, 0.44 * scale, 0, Math.PI * 2, true);
   } else if (shape === 'capsule') {
-    const w = (isHero ? 1.38 : 1.14);
+    const w = isHero ? 1.38 : 1.14;
     const h = 0.84 * scale;
     outer = roundedRectShape(w, h, h / 2);
+    const iw = w - 0.18;
+    const ih = h - 0.18;
+    inner = new THREE.Path(roundedRectShape(iw, ih, ih / 2).getPoints(24));
   } else if (shape === 'block') {
     const s = 0.96 * scale;
     outer = roundedRectShape(s, s, 0.06);
+    inner = new THREE.Path(roundedRectShape(s - 0.16, s - 0.16, 0.04).getPoints(12));
   } else {
     const s = 1.0 * scale;
     outer = roundedRectShape(s, s, 0.18 * scale);
+    inner = new THREE.Path(roundedRectShape(s - 0.18, s - 0.18, 0.12 * scale).getPoints(20));
   }
 
+  outer.holes.push(inner);
+
   const geo = new THREE.ExtrudeGeometry(outer, {
-    depth: 0.22,
+    depth: 0.24,
     bevelEnabled: true,
     bevelThickness: 0.04,
-    bevelSize: 0.04,
+    bevelSize: 0.035,
     bevelSegments: 3,
     curveSegments: 18,
   });
-  geo.translate(0, 0, -0.26);
+  geo.translate(0, 0, -0.24);
   geo.computeVertexNormals();
   return geo;
 }
