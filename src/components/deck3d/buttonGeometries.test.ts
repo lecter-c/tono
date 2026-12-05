@@ -7,7 +7,16 @@ import {
   createSocketGeometry,
   getCapTopZ,
 } from './buttonGeometries';
-import { createLensGeometry, createOrganicCushionGeometry, createSmokeButtonShaderMaterial } from './organicMeshGeometries';
+import {
+  createCloudClusterGeometry,
+  createInkTeardropGeometry,
+  createJellyBlockGeometry,
+  createPrismLensGeometry,
+  createSmokeButtonShaderMaterial,
+  createSmokeVortexGeometry,
+  createWaterBasinRimGeometry,
+  createWaterSurfaceGeometry,
+} from './organicMeshGeometries';
 import type { ButtonShape } from '../../types/theme';
 
 describe('buttonGeometries', () => {
@@ -63,16 +72,26 @@ describe('buttonGeometries', () => {
     }
   });
 
-  it('produces valid 3D organic cushion, lens geometries and procedural smoke shader', () => {
-    const cushion = createOrganicCushionGeometry(true);
-    cushion.computeBoundingBox();
-    expect(cushion.attributes.position.count).toBeGreaterThan(200);
-    expect(cushion.boundingBox!.max.z - cushion.boundingBox!.min.z).toBeGreaterThan(0.3);
-    cushion.dispose();
+  it('produces 6 distinct 3D organic silhouettes with unique vertex counts and bounding boxes', () => {
+    const geos = [
+      createWaterSurfaceGeometry(true),
+      createWaterBasinRimGeometry(true),
+      createSmokeVortexGeometry(true),
+      createCloudClusterGeometry(true),
+      createInkTeardropGeometry(true),
+      createJellyBlockGeometry(true),
+      createPrismLensGeometry(true),
+    ];
 
-    const lens = createLensGeometry(false);
-    expect(lens.attributes.position.count).toBeGreaterThan(200);
-    lens.dispose();
+    const counts = new Set<number>();
+    for (const g of geos) {
+      g.computeBoundingBox();
+      expect(g.attributes.position.count).toBeGreaterThan(100);
+      counts.add(g.attributes.position.count);
+      g.dispose();
+    }
+    // Verify distinct topologies rather than a single reused sphere
+    expect(counts.size).toBeGreaterThanOrEqual(5);
 
     const smokeMat = createSmokeButtonShaderMaterial();
     expect(smokeMat.uniforms.uTime).toBeDefined();

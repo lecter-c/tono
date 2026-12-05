@@ -6,7 +6,16 @@ import { useThemeStore } from '../../store/themeStore';
 import type { PlayerEngineStyle } from '../../types/theme';
 import { createGlyphGeometry, type GlyphType } from './buttonGeometries';
 import { OrganicButtonBody } from './OrganicButtonBody';
-import { createLensGeometry, createOrganicCushionGeometry, createSmokeButtonShaderMaterial } from './organicMeshGeometries';
+import {
+  createCloudClusterGeometry,
+  createInkTeardropGeometry,
+  createJellyBlockGeometry,
+  createPrismLensGeometry,
+  createSmokeButtonShaderMaterial,
+  createSmokeVortexGeometry,
+  createWaterBasinRimGeometry,
+  createWaterSurfaceGeometry,
+} from './organicMeshGeometries';
 
 interface OrganicButton3DProps {
   position: [number, number, number];
@@ -32,11 +41,25 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
   const springVelRef = useRef(0);
   const reducedMotionRef = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-  const { bodyGeo, basePos, glyphGeo, smokeMat } = useMemo(() => {
-    const g = family === 'liquidGlass' ? createLensGeometry(isHero) : createOrganicCushionGeometry(isHero);
+  const { bodyGeo, basePos, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat } = useMemo(() => {
+    let g: THREE.BufferGeometry;
+    if (family === 'water') g = createWaterSurfaceGeometry(isHero);
+    else if (family === 'smoke') g = createSmokeVortexGeometry(isHero);
+    else if (family === 'cloud') g = createCloudClusterGeometry(isHero);
+    else if (family === 'ink') g = createInkTeardropGeometry(isHero);
+    else if (family === 'jelly') g = createJellyBlockGeometry(isHero);
+    else g = createPrismLensGeometry(isHero);
+
     const bp = new Float32Array(g.attributes.position.array.length);
     bp.set(g.attributes.position.array);
-    return { bodyGeo: g, basePos: bp, glyphGeo: createGlyphGeometry(glyph), smokeMat: family === 'smoke' ? createSmokeButtonShaderMaterial() : null };
+    return {
+      bodyGeo: g,
+      basePos: bp,
+      waterBasinGeo: family === 'water' ? createWaterBasinRimGeometry(isHero) : null,
+      jellyEdgesGeo: family === 'jelly' ? new THREE.EdgesGeometry(g, 24) : null,
+      glyphGeo: createGlyphGeometry(glyph),
+      smokeMat: family === 'smoke' ? createSmokeButtonShaderMaterial() : null,
+    };
   }, [family, isHero, glyph]);
 
   useEffect(() => {
@@ -51,7 +74,13 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
     return () => window.removeEventListener('deck:key-press', onDeckKey);
   }, [glyph]);
 
-  useEffect(() => () => { bodyGeo.dispose(); glyphGeo.dispose(); smokeMat?.dispose(); }, [bodyGeo, glyphGeo, smokeMat]);
+  useEffect(() => () => {
+    bodyGeo.dispose();
+    waterBasinGeo?.dispose();
+    jellyEdgesGeo?.dispose();
+    glyphGeo.dispose();
+    smokeMat?.dispose();
+  }, [bodyGeo, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -68,14 +97,18 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
 
     if (bodyRef.current) {
       bodyRef.current.position.z = springPosRef.current;
-      const squish = Math.max(-0.22, Math.min(0.15, -springPosRef.current * 1.4));
-      bodyRef.current.scale.set(1 + squish * 0.65, 1 + squish * 0.65, Math.max(0.65, 1 - squish * 1.1));
+      if (family === 'jelly' || family === 'cloud' || family === 'ink') {
+        const squish = Math.max(-0.24, Math.min(0.18, -springPosRef.current * (family === 'jelly' ? 1.8 : 1.2)));
+        bodyRef.current.scale.set(1 + squish * 0.7, 1 + squish * 0.7, Math.max(0.62, 1 - squish * 1.1));
+      } else {
+        bodyRef.current.scale.set(1, 1, 1);
+      }
     }
 
-    if (!reduced && (family === 'water' || family === 'ink' || family === 'jelly')) {
+    if (!reduced && (family === 'water' || family === 'ink')) {
       const pos = bodyGeo.attributes.position;
-      const amp = (family === 'water' ? 0.022 : family === 'ink' ? 0.03 : 0.018) * intensity;
-      const ripple = pressImpulseRef.current * 0.055;
+      const amp = (family === 'water' ? 0.024 : 0.026) * intensity;
+      const ripple = pressImpulseRef.current * (family === 'water' ? 0.065 : 0.045);
       for (let i = 0; i < pos.count; i++) {
         const bx = basePos[i * 3], by = basePos[i * 3 + 1], bz = basePos[i * 3 + 2];
         const wave = Math.sin(bx * 6.5 + t * 2.8) * Math.cos(by * 6.5 - t * 2.1) * amp + Math.sin(Math.hypot(bx, by) * 16 - t * 9) * ripple;
@@ -139,7 +172,16 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
         <meshBasicMaterial visible={false} />
       </mesh>
       <group ref={bodyRef}>
-        <OrganicButtonBody family={family} isHero={isHero} bodyGeo={bodyGeo} smokeMat={smokeMat} physMatRef={physMatRef} coreMatRef={coreMatRef} />
+        <OrganicButtonBody
+          family={family}
+          isHero={isHero}
+          bodyGeo={bodyGeo}
+          waterBasinGeo={waterBasinGeo}
+          jellyEdgesGeo={jellyEdgesGeo}
+          smokeMat={smokeMat}
+          physMatRef={physMatRef}
+          coreMatRef={coreMatRef}
+        />
         <mesh geometry={glyphGeo} position={[0, 0, glyphZ]} scale={isHero ? 1.15 : 0.95}>
           <meshStandardMaterial ref={glyphMatRef} roughness={0.3} metalness={0.1} />
         </mesh>

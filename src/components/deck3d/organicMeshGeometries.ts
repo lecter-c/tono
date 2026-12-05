@@ -1,22 +1,133 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-/**
- * High-subdivision rounded cushion geometry for vertex-animated 3D Water, Ink, and Jelly buttons.
- */
-export function createOrganicCushionGeometry(isHero = false): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(isHero ? 0.56 : 0.45, 36, 24);
-  geo.scale(1, 1, 0.52);
+/** 1. WATER: Open low circular basin rim (LatheGeometry) + separate ripple disc surface */
+export function createWaterBasinRimGeometry(isHero = false): THREE.BufferGeometry {
+  const s = isHero ? 1.2 : 0.98;
+  const pts = [
+    new THREE.Vector2(0.0, -0.14),
+    new THREE.Vector2(0.46 * s, -0.14),
+    new THREE.Vector2(0.5 * s, 0.08),
+    new THREE.Vector2(0.45 * s, 0.12),
+    new THREE.Vector2(0.42 * s, 0.02),
+    new THREE.Vector2(0.0, 0.01),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 48);
+  geo.rotateX(Math.PI / 2);
   geo.computeVertexNormals();
   return geo;
 }
 
-/**
- * Thick convex refractive lens geometry for 3D Liquid Glass buttons.
- */
-export function createLensGeometry(isHero = false): THREE.BufferGeometry {
-  const r = isHero ? 0.54 : 0.43;
-  const geo = new THREE.SphereGeometry(r, 40, 24);
-  geo.scale(1, 1, 0.42);
+export function createWaterSurfaceGeometry(isHero = false): THREE.BufferGeometry {
+  const r = isHero ? 0.51 : 0.41;
+  // Polar disc mesh with radial rings so ripple waves deform smoothly
+  const geo = new THREE.RingGeometry(0.001, r, 48, 16);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 2. SMOKE: Open-center 3D twisted vortex ring volume */
+export function createSmokeVortexGeometry(isHero = false): THREE.BufferGeometry {
+  const r = isHero ? 0.44 : 0.35;
+  const tube = isHero ? 0.19 : 0.15;
+  const geo = new THREE.TorusGeometry(r, tube, 24, 56);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 3. CLOUD: Single unified asymmetric metaball-like cloud cushion (flat bottom, billowy top) */
+export function createCloudClusterGeometry(isHero = false): THREE.BufferGeometry {
+  const scale = isHero ? 1.18 : 0.96;
+  const geo = new THREE.IcosahedronGeometry(0.48 * scale, 4);
+  const pos = geo.attributes.position;
+  const lobes: Array<[number, number, number, number]> = [
+    [-0.24, -0.04, 0.02, 0.28],
+    [-0.08, 0.14, 0.06, 0.34],
+    [0.14, 0.11, 0.03, 0.31],
+    [0.27, -0.05, -0.01, 0.25],
+    [0.02, -0.06, 0.08, 0.32],
+  ];
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const len = Math.hypot(vx, vy, vz) || 1;
+    const dx = vx / len;
+    const dy = vy / len;
+    const dz = vz / len;
+
+    let influence = 0.45;
+    for (const [lx, ly, lz, lr] of lobes) {
+      const dist = Math.hypot(dx * 0.42 - lx, dy * 0.42 - ly, dz * 0.42 - lz);
+      influence += Math.max(0, 1 - dist / (lr * 1.45)) * 0.36;
+    }
+    const nx = dx * influence * 0.62 * scale;
+    let ny = dy * influence * 0.46 * scale;
+    // Flatten underside so it reads as a true cloud silhouette
+    if (ny < -0.14 * scale) ny = -0.14 * scale + (ny + 0.14 * scale) * 0.25;
+    const nz = dz * influence * 0.38 * scale;
+    pos.setXYZ(i, nx, ny, nz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 4. INK: Asymmetric tilted teardrop with tapered tail */
+export function createInkTeardropGeometry(isHero = false): THREE.BufferGeometry {
+  const s = isHero ? 1.18 : 0.96;
+  const geo = new THREE.SphereGeometry(0.42 * s, 40, 28);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i) * 0.65;
+    const t = (y / (0.42 * s) + 1) * 0.5; // 0 bottom, 1 top
+    // Taper top into an asymmetric tilted ink tail
+    const taper = 1 - Math.pow(t, 1.8) * 0.72;
+    x = x * taper + Math.pow(t, 2.1) * 0.16 * s;
+    y = y * (1 + t * 0.42) - 0.05 * s;
+    z = z * (0.95 - t * 0.35);
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 5. JELLY: Thick beveled rounded cube block (not a sphere!) */
+export function createJellyBlockGeometry(isHero = false): THREE.BufferGeometry {
+  const w = isHero ? 0.96 : 0.78;
+  const d = isHero ? 0.42 : 0.36;
+  const geo = new RoundedBoxGeometry(w, w, d, 6, 0.14);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** 6. LIQUID GLASS: Chamfered octagonal/rectangular optical prism lens */
+export function createPrismLensGeometry(isHero = false): THREE.BufferGeometry {
+  const w = isHero ? 0.98 : 0.8;
+  const h = isHero ? 0.82 : 0.68;
+  const c = 0.16;
+  const hw = w / 2;
+  const hh = h / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + c, -hh);
+  shape.lineTo(hw - c, -hh);
+  shape.lineTo(hw, -hh + c);
+  shape.lineTo(hw, hh - c);
+  shape.lineTo(hw - c, hh);
+  shape.lineTo(-hw + c, hh);
+  shape.lineTo(-hw, hh - c);
+  shape.lineTo(-hw, -hh + c);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.06,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.12);
   geo.computeVertexNormals();
   return geo;
 }

@@ -16,51 +16,47 @@ function SystemPreview({ id }: { id: PlayerEngineStyle }) {
   if (id === 'water') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <path d="M 4 14 Q 22 6 40 14 T 76 14" fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-        <circle cx="40" cy="14" r="7" fill="none" stroke="var(--color-accent)" strokeWidth="1" opacity="0.6" />
+        <path d="M 18 14 C 18 22, 62 22, 62 14" fill="none" stroke="var(--color-muted)" strokeWidth="2.5" />
+        <ellipse cx="40" cy="13" rx="20" ry="5" fill="var(--color-accent)" opacity="0.28" stroke="var(--color-accent)" strokeWidth="1.2" />
+        <ellipse cx="40" cy="13" rx="9" ry="2.2" fill="none" stroke="white" strokeWidth="0.9" opacity="0.7" />
       </svg>
     );
   }
   if (id === 'smoke') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <ellipse cx="40" cy="14" rx="20" ry="9" fill="none" stroke="var(--color-accent)" strokeWidth="4" opacity="0.45" />
-        <ellipse cx="40" cy="14" rx="16" ry="7" fill="none" stroke="var(--color-accent-2, var(--color-accent))" strokeWidth="2" opacity="0.8" />
+        <ellipse cx="40" cy="14" rx="18" ry="9" fill="none" stroke="var(--color-accent)" strokeWidth="5" opacity="0.38" />
+        <ellipse cx="40" cy="14" rx="14" ry="7" fill="none" stroke="var(--color-accent-2, var(--color-accent))" strokeWidth="2" strokeDasharray="8 3" opacity="0.85" />
       </svg>
     );
   }
   if (id === 'cloud') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <circle cx="28" cy="16" r="7" fill="var(--color-accent)" opacity="0.38" />
-        <circle cx="40" cy="12" r="10" fill="var(--color-text)" opacity="0.4" />
-        <circle cx="52" cy="16" r="7" fill="var(--color-accent-2, var(--color-accent))" opacity="0.38" />
+        <path d="M 22 20 Q 18 14 25 12 Q 28 5 38 7 Q 45 3 52 10 Q 61 11 58 20 Z" fill="var(--color-text)" opacity="0.45" stroke="var(--color-accent)" strokeWidth="1" />
       </svg>
     );
   }
   if (id === 'ink') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <path d="M 4 10 C 24 2, 56 22, 76 10" fill="none" stroke="var(--color-accent)" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
-        <path d="M 4 18 C 24 26, 56 6, 76 18" fill="none" stroke="var(--color-accent-2, var(--color-accent))" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
+        <path d="M 46 4 C 38 11, 27 14, 30 21 C 32 26, 48 26, 51 20 C 53 15, 45 10, 46 4 Z" fill="var(--color-bg)" stroke="var(--color-accent)" strokeWidth="1.8" />
       </svg>
     );
   }
   if (id === 'jelly') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <line x1="20" y1="14" x2="60" y2="14" stroke="var(--color-accent)" strokeWidth="4" strokeLinecap="round" opacity="0.4" />
-        <circle cx="20" cy="14" r="5" fill="var(--color-accent-2, var(--color-accent))" opacity="0.8" />
-        <circle cx="40" cy="14" r="8" fill="var(--color-accent)" opacity="0.85" />
-        <circle cx="60" cy="14" r="5" fill="var(--color-accent-2, var(--color-accent))" opacity="0.8" />
+        <rect x="26" y="4" width="28" height="20" rx="6" fill="var(--color-accent)" opacity="0.35" stroke="var(--color-accent)" strokeWidth="1.5" />
+        <rect x="32" y="8" width="16" height="12" rx="3" fill="none" stroke="white" strokeWidth="1" opacity="0.55" />
       </svg>
     );
   }
   if (id === 'liquidGlass') {
     return (
       <svg viewBox="0 0 80 28" className="h-7 w-full">
-        <rect x="14" y="4" width="52" height="20" rx="10" fill="rgba(255,255,255,0.08)" stroke="var(--color-accent)" strokeWidth="1.5" />
-        <line x1="24" y1="9" x2="46" y2="9" stroke="white" strokeWidth="1.2" opacity="0.45" strokeLinecap="round" />
+        <polygon points="26,4 54,4 62,10 62,18 54,24 26,24 18,18 18,10" fill="rgba(255,255,255,0.08)" stroke="var(--color-accent)" strokeWidth="1.5" />
+        <polygon points="31,8 49,8 54,12 54,16 49,20 31,20 26,16 26,12" fill="none" stroke="white" strokeWidth="0.9" opacity="0.5" />
       </svg>
     );
   }
