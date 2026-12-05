@@ -1,6 +1,25 @@
 export type RepeatMode = 'off' | 'context' | 'track';
-export type ConnectionMode = 'demo' | 'spotify';
-export type LibraryTab = 'search' | 'liked' | 'playlist';
+export type ConnectionMode = 'demo' | 'spotify' | 'local';
+export type LibraryTab = 'search' | 'liked' | 'playlist' | 'local';
+export type PlaybackConnectionStatus =
+  | 'idle'
+  | 'connecting'
+  | 'ready'
+  | 'starting'
+  | 'playing'
+  | 'paused'
+  | 'reconnecting'
+  | 'disconnected';
+
+export interface SpotifyDevice {
+  id: string;
+  name: string;
+  type: string;
+  isActive: boolean;
+  isRestricted: boolean;
+  supportsVolume: boolean;
+  volumePercent: number | null;
+}
 
 export interface Track {
   id: string;
@@ -8,6 +27,7 @@ export interface Track {
   name: string;
   artist: string;
   durationMs: number;
+  localUrl?: string;
 }
 
 export interface Playlist {

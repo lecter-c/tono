@@ -62,6 +62,10 @@ export function DitherOledCanvas({
     const start = performance.now();
 
     const renderFrame = (now: number) => {
+      if (document.hidden) {
+        raf = 0;
+        return;
+      }
       const t = reduced ? 0.5 : (now - start) / 1000;
       const pb = usePlayerStore.getState().playback;
       const { colors, glow } = useThemeStore.getState().theme;
@@ -101,10 +105,17 @@ export function DitherOledCanvas({
       }
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && !raf && !reduced) {
+        raf = requestAnimationFrame(renderFrame);
+      }
+    };
     raf = requestAnimationFrame(renderFrame);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', resize, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
   }, [height, pixelSize]);

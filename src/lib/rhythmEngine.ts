@@ -1,3 +1,5 @@
+import { localAudioEngine } from './localAudioEngine';
+
 export interface RhythmFrame {
   bass: number; // 0 .. 1
   mid: number; // 0 .. 1
@@ -21,6 +23,11 @@ export function sampleRhythmFrame(
   isPlaying: boolean,
   trackId: string | null
 ): RhythmFrame {
+  if (isPlaying && trackId?.startsWith('local-')) {
+    const realFft = localAudioEngine.sampleFftFrame();
+    if (realFft) return realFft;
+  }
+
   const bands = new Array<number>(32);
 
   if (!isPlaying) {

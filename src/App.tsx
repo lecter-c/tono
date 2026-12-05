@@ -13,6 +13,8 @@ import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { ShortcutGuide } from './components/ui/ShortcutGuide';
 import { ToastStack } from './components/ui/Toast';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { initMediaSessionHandlers, syncMediaSessionState } from './lib/mediaSessionBridge';
+import { acquirePlaybackOwnerLock } from './lib/tabCoordinator';
 import { applyThemeToDocument } from './lib/theme-css';
 import {
   exchangeCodeForToken,
@@ -82,9 +84,39 @@ export default function App() {
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
+    const unsubMedia = usePlayerStore.subscribe((st) => {
+      syncMediaSessionState(
+        st.playback.currentTrack,
+        st.playback.isPlaying,
+        st.playback.positionMs,
+        st.playback.durationMs
+      );
+    });
+    const cleanMediaHandlers = initMediaSessionHandlers({
+      onPlay: () => {
+        if (!usePlayerStore.getState().playback.isPlaying) void usePlayerStore.getState().togglePlay();
+      },
+      onPause: () => {
+        if (usePlayerStore.getState().playback.isPlaying) void usePlayerStore.getState().togglePlay();
+      },
+      onNext: () => void usePlayerStore.getState().nextTrack(),
+      onPrev: () => void usePlayerStore.getState().prevTrack(),
+      onSeekTo: (ms) => void usePlayerStore.getState().seekTo(ms),
+    });
+    const releaseTabLock = acquirePlaybackOwnerLock((isOwner) => {
+      if (!isOwner) {
+        usePlayerStore
+          .getState()
+          .pushToast('Müzik başka bir pencerede aktif; bu pencere kumanda modunda.', 'info');
+      }
+    });
+
     return () => {
       clearInterval(timer);
       window.removeEventListener('pointermove', onPointerMove);
+      unsubMedia();
+      cleanMediaHandlers();
+      releaseTabLock();
     };
   }, []);
 

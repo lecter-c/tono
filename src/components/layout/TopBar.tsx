@@ -1,7 +1,9 @@
-import { Command, Heart, Maximize2, Search, SlidersHorizontal } from 'lucide-react';
+import { Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
+import { DevicePickerPopover } from '../spotify/DevicePickerPopover';
 
 interface TopBarProps {
   onOpenStudio: () => void;
@@ -152,10 +154,37 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
         )}
+
+        <button
+          type="button"
+          aria-label="Yerel Ses Dosyaları"
+          title="Yerel Ses Dosyaları (Gerçek FFT)"
+          onClick={() => setActiveView('local')}
+          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
+            activeView === 'local'
+              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
+          }`}
+        >
+          <FileAudio className="h-3.5 w-3.5" />
+        </button>
       </nav>
 
-      {/* Right: Clean theme selector + minimal Studio trigger */}
+      {/* Right: Device picker, PiP Mini Deck, theme selector + minimal Studio trigger */}
       <div className="flex items-center gap-2">
+        <DevicePickerPopover />
+
+        {isDocumentPipSupported() && (
+          <button
+            type="button"
+            onClick={() => void openMiniPipDeck()}
+            title="Her Zaman Üstte Mini Deck"
+            aria-label="Her Zaman Üstte Mini Deck"
+            className="uiverse-btn deck-dock-icon hidden h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[var(--color-muted)] hover:text-[var(--color-accent)] sm:flex"
+          >
+            <PictureInPicture2 className="h-3.5 w-3.5" />
+          </button>
+        )}
         <select
           aria-label="Hızlı Tema Seçimi"
           value={activePresetId ?? ''}

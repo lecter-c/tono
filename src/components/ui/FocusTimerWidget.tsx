@@ -5,72 +5,46 @@ import { usePlayerStore } from '../../store/playerStore';
 export function FocusTimerWidget() {
   const sessionTracksPlayed = usePlayerStore((s) => s.sessionTracksPlayed);
   const sessionStartedAt = usePlayerStore((s) => s.sessionStartedAt);
+  const focusTimer = usePlayerStore((s) => s.focusTimer);
+  const toggleFocusTimer = usePlayerStore((s) => s.toggleFocusTimer);
+  const cycleFocusPreset = usePlayerStore((s) => s.cycleFocusPreset);
+  const resetFocusTimer = usePlayerStore((s) => s.resetFocusTimer);
   const pushToast = usePlayerStore((s) => s.pushToast);
 
-  const [presetMin, setPresetMin] = useState<25 | 50>(25);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const [running, setRunning] = useState(false);
-  const [sessionMinutes, setSessionMinutes] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    const updateSession = () => {
-      setSessionMinutes(Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 60_000)));
-    };
-    updateSession();
-    const id = setInterval(updateSession, 30_000);
-    return () => clearInterval(id);
-  }, [sessionStartedAt]);
-
-  useEffect(() => {
-    if (!running || secondsLeft === null) return;
     const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev === null) return null;
-        if (prev <= 1) {
-          setRunning(false);
-          pushToast(`Odak seansı tamamlandı (${presetMin} dk)!`, 'success');
-          return 0;
-        }
-        return prev - 1;
-      });
+      const now = Date.now();
+      setNowMs(now);
+      const ft = usePlayerStore.getState().focusTimer;
+      if (ft.running && ft.endsAt && now >= ft.endsAt) {
+        usePlayerStore.getState().resetFocusTimer();
+        pushToast(`Odak seansı tamamlandı (${ft.presetMin} dk)!`, 'success');
+      }
     }, 1000);
     return () => clearInterval(id);
-  }, [running, secondsLeft, presetMin, pushToast]);
+  }, [pushToast]);
 
-  const toggleStart = () => {
-    if (secondsLeft === null || secondsLeft === 0) {
-      setSecondsLeft(presetMin * 60);
-      setRunning(true);
-    } else {
-      setRunning((v) => !v);
-    }
-  };
+  const sessionMinutes = Math.max(0, Math.floor((nowMs - sessionStartedAt) / 60_000));
+  const displaySec =
+    focusTimer.running && focusTimer.endsAt
+      ? Math.max(0, Math.ceil((focusTimer.endsAt - nowMs) / 1000))
+      : focusTimer.pausedRemainingSec ?? focusTimer.presetMin * 60;
 
-  const cyclePreset = () => {
-    const next = presetMin === 25 ? 50 : 25;
-    setPresetMin(next);
-    setSecondsLeft(next * 60);
-    setRunning(false);
-  };
-
-  const reset = () => {
-    setRunning(false);
-    setSecondsLeft(null);
-  };
-
-  const displaySec = secondsLeft ?? presetMin * 60;
   const mm = String(Math.floor(displaySec / 60)).padStart(2, '0');
   const ss = String(displaySec % 60).padStart(2, '0');
+  const hasProgress = focusTimer.running || focusTimer.pausedRemainingSec !== null;
 
   return (
     <div className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-[11px] text-[var(--color-muted)]">
       <button
         type="button"
-        onClick={toggleStart}
+        onClick={toggleFocusTimer}
         title="Odak sayacını başlat / duraklat"
         className="flex items-center gap-1.5 text-[var(--color-text)] hover:text-[var(--color-accent)]"
       >
-        <Timer className={`h-3.5 w-3.5 ${running ? 'text-[var(--color-accent)]' : ''}`} />
+        <Timer className={`h-3.5 w-3.5 ${focusTimer.running ? 'text-[var(--color-accent)]' : ''}`} />
         <span className="tabular-nums font-mono">
           {mm}:{ss}
         </span>
@@ -78,17 +52,17 @@ export function FocusTimerWidget() {
 
       <button
         type="button"
-        onClick={cyclePreset}
+        onClick={cycleFocusPreset}
         title="25 / 50 dk değiştir"
         className="font-mono text-[10px] hover:text-[var(--color-accent)]"
       >
-        {presetMin}m
+        {focusTimer.presetMin}m
       </button>
 
-      {secondsLeft !== null && (
+      {hasProgress && (
         <button
           type="button"
-          onClick={reset}
+          onClick={resetFocusTimer}
           aria-label="Sayacı sıfırla"
           className="hover:text-[var(--color-text)]"
         >

@@ -1,4 +1,4 @@
-import type { Playlist, RepeatMode, Track } from '../types/spotify';
+import type { Playlist, RepeatMode, SpotifyDevice, Track } from '../types/spotify';
 
 const API_BASE = 'https://api.spotify.com/v1';
 
@@ -54,7 +54,8 @@ export class SpotifyApiClient {
     path: string,
     init: RequestInit = {},
     allowRetry = true,
-    overrideToken?: string
+    overrideToken?: string,
+    allowRateRetry = true
   ): Promise<T> {
     const token = overrideToken ?? this.getToken();
     const res = await fetch(`${API_BASE}${path}`, {
@@ -71,7 +72,7 @@ export class SpotifyApiClient {
       if (!nextToken) {
         throw new SpotifyAuthError();
       }
-      return this.request<T>(path, init, false, nextToken);
+      return this.request<T>(path, init, false, nextToken, allowRateRetry);
     }
 
     if (res.status === 401) {
@@ -79,8 +80,13 @@ export class SpotifyApiClient {
     }
 
     if (res.status === 429) {
-      const retryAfter = res.headers.get('Retry-After') ?? '2';
-      throw new Error(`Spotify hız sınırı aşıldı (${retryAfter} sn sonra tekrar deneyin).`);
+      const rawAfter = Number(res.headers.get('Retry-After') ?? '2');
+      const waitSec = Number.isFinite(rawAfter) ? Math.max(1, Math.min(rawAfter, 4)) : 2;
+      if (allowRateRetry) {
+        await new Promise((r) => setTimeout(r, waitSec * 1000));
+        return this.request<T>(path, init, allowRetry, overrideToken, false);
+      }
+      throw new Error(`Spotify hız sınırı aşıldı (${rawAfter || waitSec} sn sonra tekrar deneyin).`);
     }
 
     if (res.status === 403) {
@@ -261,11 +267,67 @@ export class SpotifyApiClient {
     });
   }
 
-  async transferPlayback(deviceId: string): Promise<void> {
+  async transferPlayback(deviceId: string, play = false): Promise<void> {
     await this.request<void>('/me/player', {
       method: 'PUT',
-      body: JSON.stringify({ device_ids: [deviceId], play: false }),
+      body: JSON.stringify({ device_ids: [deviceId], play }),
     });
+  }
+
+  async getAvailableDevices(): Promise<SpotifyDevice[]> {
+    const data = await this.request<{
+      devices?: Array<{
+        id: string | null;
+        name: string;
+        type: string;
+        is_active: boolean;
+        is_restricted: boolean;
+        supports_volume: boolean;
+        volume_percent: number | null;
+      }>;
+    }>('/me/player/devices');
+    return (data.devices ?? [])
+      .filter((d): d is typeof d & { id: string } => Boolean(d.id))
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        type: d.type,
+        isActive: Boolean(d.is_active),
+        isRestricted: Boolean(d.is_restricted),
+        supportsVolume: Boolean(d.supports_volume),
+        volumePercent: d.volume_percent ?? null,
+      }));
+  }
+
+  async getQueue(): Promise<{ current: Track | null; queue: Track[] }> {
+    const data = await this.request<{
+      currently_playing?: RawTrack | null;
+      queue?: RawTrack[];
+    }>('/me/player/queue');
+    const current = data.currently_playing && data.currently_playing.id ? mapTrack(data.currently_playing) : null;
+    const queue = (data.queue ?? []).filter((t): t is RawTrack => Boolean(t && t.id && Array.isArray(t.artists))).map(mapTrack);
+    return { current, queue };
+  }
+
+  async pausePlayback(deviceId?: string | null): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.request<void>(`/me/player/pause${q}`, { method: 'PUT' });
+  }
+
+  async nextTrackRemote(deviceId?: string | null): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.request<void>(`/me/player/next${q}`, { method: 'POST' });
+  }
+
+  async prevTrackRemote(deviceId?: string | null): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.request<void>(`/me/player/previous${q}`, { method: 'POST' });
+  }
+
+  async seekToRemote(positionMs: number, deviceId?: string | null): Promise<void> {
+    const params = new URLSearchParams({ position_ms: String(Math.max(0, Math.round(positionMs))) });
+    if (deviceId) params.set('device_id', deviceId);
+    await this.request<void>(`/me/player/seek?${params.toString()}`, { method: 'PUT' });
   }
 
   async setShuffle(state: boolean, deviceId?: string | null): Promise<void> {

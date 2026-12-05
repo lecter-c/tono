@@ -5,15 +5,18 @@ import {
   DEMO_PLAYLISTS,
   DEMO_PLAYLIST_TRACKS,
 } from '../data/demoData';
+import { localAudioEngine } from '../lib/localAudioEngine';
 import { SpotifyApiClient, SpotifyAuthError } from '../lib/spotify-api';
 import { clearSavedTokens, refreshAccessToken, saveTokens } from '../lib/spotify-auth';
 import { SpotifyWebPlayerController } from '../lib/spotify-sdk';
 import type {
   ConnectionMode,
   LibraryTab,
+  PlaybackConnectionStatus,
   PlaybackState,
   Playlist,
   RepeatMode,
+  SpotifyDevice,
   SpotifyTokenSet,
   ToastItem,
   Track,
@@ -26,6 +29,7 @@ let searchAbortController: AbortController | null = null;
 let searchRequestCounter = 0;
 let connectionAttemptCounter = 0;
 let playlistLoadCounter = 0;
+let playbackActionCounter = 0;
 let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
 
 function createDemoState() {
@@ -62,10 +66,21 @@ function createDemoState() {
     } satisfies PlaybackState,
     tokens: null as SpotifyTokenSet | null,
     deviceId: null as string | null,
+    localDeviceId: null as string | null,
+    devices: [] as SpotifyDevice[],
+    connectionStatus: 'idle' as PlaybackConnectionStatus,
     sdkReady: false,
     needsReconnect: false,
     sleepTimerEndsAt: null as number | null,
+    focusTimer: {
+      presetMin: 25 as 25 | 50,
+      endsAt: null as number | null,
+      pausedRemainingSec: null as number | null,
+      running: false,
+    },
     queueTracks: [] as Track[],
+    spotifyQueue: [] as Track[],
+    localTracks: [] as Track[],
     sessionTracksPlayed: 0,
     sessionStartedAt: Date.now(),
     apiClient: null as SpotifyApiClient | null,
@@ -92,10 +107,21 @@ export interface PlayerStoreState {
   playback: PlaybackState;
   tokens: SpotifyTokenSet | null;
   deviceId: string | null;
+  localDeviceId: string | null;
+  devices: SpotifyDevice[];
+  connectionStatus: PlaybackConnectionStatus;
   sdkReady: boolean;
   needsReconnect: boolean;
   sleepTimerEndsAt: number | null;
+  focusTimer: {
+    presetMin: 25 | 50;
+    endsAt: number | null;
+    pausedRemainingSec: number | null;
+    running: boolean;
+  };
   queueTracks: Track[];
+  spotifyQueue: Track[];
+  localTracks: Track[];
   sessionTracksPlayed: number;
   sessionStartedAt: number;
   apiClient: SpotifyApiClient | null;
@@ -122,6 +148,14 @@ export interface PlayerStoreState {
   createPlaylist: (name: string) => Promise<Playlist | null>;
   addToQueue: (track: Track) => Promise<void>;
   clearQueue: () => void;
+  refreshDevices: () => Promise<void>;
+  selectDevice: (targetDeviceId: string) => Promise<void>;
+  refreshSpotifyQueue: () => Promise<void>;
+  addLocalFiles: (files: FileList | File[]) => Promise<void>;
+  clearLocalTracks: () => void;
+  toggleFocusTimer: () => void;
+  cycleFocusPreset: () => void;
+  resetFocusTimer: () => void;
   connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
   disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
@@ -287,9 +321,37 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     playTrack: async (track, contextTracks, contextUri = null) => {
-      const { mode, apiClient, deviceId } = get();
-      if (mode === 'demo') {
+      const actionId = ++playbackActionCounter;
+      const { mode, apiClient, deviceId, playback } = get();
+      if (track.localUrl) {
+        try {
+          const dur = await localAudioEngine.play(track, playback.muted ? 0 : playback.volume);
+          if (actionId !== playbackActionCounter) return;
+          set((s) => ({
+            mode: 'local',
+            connectionStatus: 'playing',
+            sessionTracksPlayed: s.sessionTracksPlayed + 1,
+            playback: {
+              ...s.playback,
+              currentTrack: { ...track, durationMs: dur || track.durationMs },
+              isPlaying: true,
+              positionMs: 0,
+              positionUpdatedAt: Date.now(),
+              durationMs: dur || track.durationMs,
+              contextUri: 'local:files',
+            },
+          }));
+        } catch {
+          pushToast('Yerel ses dosyası oynatılamadı (format desteklenmiyor olabilir).', 'error');
+        }
+        return;
+      }
+
+      if (mode === 'demo' || mode === 'local') {
+        localAudioEngine.pause();
         set((s) => ({
+          mode: 'demo',
+          connectionStatus: 'playing',
           demoQueue: contextTracks && contextTracks.length > 0 ? [...contextTracks] : s.demoQueue,
           sessionTracksPlayed: s.sessionTracksPlayed + 1,
           playback: {
@@ -306,59 +368,73 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       }
 
       if (!apiClient) return;
+      set({ connectionStatus: 'starting' });
       try {
         if (contextUri && contextUri.startsWith('spotify:playlist:')) {
           await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
         } else if (contextTracks && contextTracks.length > 0) {
           const idx = contextTracks.findIndex((t) => t.id === track.id);
-          const slice =
-            idx >= 0 ? contextTracks.slice(idx, idx + 50) : [track, ...contextTracks.slice(0, 49)];
-          await apiClient.play(deviceId, {
-            uris: slice.map((t) => t.uri),
-            offset: { uri: track.uri },
-          });
+          const slice = idx >= 0 ? contextTracks.slice(idx, idx + 50) : [track, ...contextTracks.slice(0, 49)];
+          await apiClient.play(deviceId, { uris: slice.map((t) => t.uri), offset: { uri: track.uri } });
         } else {
           await apiClient.play(deviceId, { uris: [track.uri] });
         }
+        if (actionId !== playbackActionCounter) return;
         set((s) => ({
+          connectionStatus: 'playing',
           sessionTracksPlayed: s.sessionTracksPlayed + 1,
-          playback: {
-            ...s.playback,
-            currentTrack: track,
-            isPlaying: true,
-            positionMs: 0,
-            positionUpdatedAt: Date.now(),
-            durationMs: track.durationMs,
-          },
+          playback: { ...s.playback, currentTrack: track, isPlaying: true, positionMs: 0, positionUpdatedAt: Date.now(), durationMs: track.durationMs },
         }));
       } catch (err) {
+        if (actionId === playbackActionCounter) set({ connectionStatus: 'ready' });
         handleApiError(err, 'Parça başlatılamadı.');
       }
     },
 
     togglePlay: async () => {
-      const { mode, playback, sdkController } = get();
+      const { mode, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
+      if (mode === 'local' || playback.currentTrack?.localUrl) {
+        if (playback.isPlaying) {
+          localAudioEngine.pause();
+          set({ connectionStatus: 'paused', playback: { ...playback, isPlaying: false } });
+        } else {
+          await localAudioEngine.resume().catch(() => {});
+          set({ connectionStatus: 'playing', playback: { ...playback, isPlaying: true, positionUpdatedAt: Date.now() } });
+        }
+        return;
+      }
       if (mode === 'demo') {
         const pos = getCurrentDemoPosition(playback);
+        const nextPlaying = !playback.isPlaying;
         set({
-          playback: {
-            ...playback,
-            isPlaying: !playback.isPlaying,
-            positionMs: pos >= playback.durationMs ? 0 : pos,
-            positionUpdatedAt: Date.now(),
-          },
+          connectionStatus: nextPlaying ? 'playing' : 'paused',
+          playback: { ...playback, isPlaying: nextPlaying, positionMs: pos >= playback.durationMs ? 0 : pos, positionUpdatedAt: Date.now() },
         });
         return;
       }
       try {
-        await sdkController?.togglePlay();
+        if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) {
+          if (playback.isPlaying) await apiClient.pausePlayback(deviceId);
+          else await apiClient.play(deviceId, {});
+          set((s) => ({
+            connectionStatus: !s.playback.isPlaying ? 'playing' : 'paused',
+            playback: { ...s.playback, isPlaying: !s.playback.isPlaying, positionUpdatedAt: Date.now() },
+          }));
+        } else {
+          await sdkController?.togglePlay();
+        }
       } catch (err) {
         handleApiError(err, 'Oynatma durumu değiştirilemedi.');
       }
     },
 
     nextTrack: async () => {
-      const { mode, playback, demoQueue, sdkController } = get();
+      const { mode, playback, demoQueue, localTracks, sdkController, apiClient, deviceId, localDeviceId } = get();
+      if (mode === 'local' && localTracks.length > 0) {
+        const idx = localTracks.findIndex((t) => t.id === playback.currentTrack?.id);
+        await get().playTrack(localTracks[(idx + 1) % localTracks.length]);
+        return;
+      }
       if (mode === 'demo') {
         if (demoQueue.length === 0) return;
         const currentIdx = demoQueue.findIndex((t) => t.id === playback.currentTrack?.id);
@@ -368,66 +444,56 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         }
         const next = demoQueue[nextIdx];
         set({
-          playback: {
-            ...playback,
-            currentTrack: next,
-            isPlaying: true,
-            positionMs: 0,
-            positionUpdatedAt: Date.now(),
-            durationMs: next.durationMs,
-          },
+          playback: { ...playback, currentTrack: next, isPlaying: true, positionMs: 0, positionUpdatedAt: Date.now(), durationMs: next.durationMs },
         });
         return;
       }
       try {
-        await sdkController?.nextTrack();
+        if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.nextTrackRemote(deviceId);
+        else await sdkController?.nextTrack();
       } catch (err) {
         handleApiError(err, 'Sonraki parçaya geçilemedi.');
       }
     },
 
     prevTrack: async () => {
-      const { mode, playback, demoQueue, sdkController } = get();
+      const { mode, playback, demoQueue, localTracks, sdkController, apiClient, deviceId, localDeviceId } = get();
+      if (mode === 'local' && localTracks.length > 0) {
+        const idx = localTracks.findIndex((t) => t.id === playback.currentTrack?.id);
+        await get().playTrack(localTracks[(idx - 1 + localTracks.length) % localTracks.length]);
+        return;
+      }
       if (mode === 'demo') {
         if (demoQueue.length === 0) return;
         const pos = getCurrentDemoPosition(playback);
         if (pos > 3500) {
-          set({
-            playback: { ...playback, positionMs: 0, positionUpdatedAt: Date.now() },
-          });
+          set({ playback: { ...playback, positionMs: 0, positionUpdatedAt: Date.now() } });
           return;
         }
         const currentIdx = demoQueue.findIndex((t) => t.id === playback.currentTrack?.id);
-        const prevIdx = (currentIdx - 1 + demoQueue.length) % demoQueue.length;
-        const prev = demoQueue[prevIdx];
+        const prev = demoQueue[(currentIdx - 1 + demoQueue.length) % demoQueue.length];
         set({
-          playback: {
-            ...playback,
-            currentTrack: prev,
-            isPlaying: true,
-            positionMs: 0,
-            positionUpdatedAt: Date.now(),
-            durationMs: prev.durationMs,
-          },
+          playback: { ...playback, currentTrack: prev, isPlaying: true, positionMs: 0, positionUpdatedAt: Date.now(), durationMs: prev.durationMs },
         });
         return;
       }
       try {
-        await sdkController?.previousTrack();
+        if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.prevTrackRemote(deviceId);
+        else await sdkController?.previousTrack();
       } catch (err) {
         handleApiError(err, 'Önceki parçaya geçilemedi.');
       }
     },
 
     seekTo: async (positionMs) => {
-      const { mode, playback, sdkController } = get();
+      const { mode, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
       const clamped = Math.max(0, Math.min(playback.durationMs, Math.round(positionMs)));
-      set({
-        playback: { ...playback, positionMs: clamped, positionUpdatedAt: Date.now() },
-      });
+      set({ playback: { ...playback, positionMs: clamped, positionUpdatedAt: Date.now() } });
+      if (mode === 'local') { localAudioEngine.seek(clamped); return; }
       if (mode === 'spotify') {
         try {
-          await sdkController?.seek(clamped);
+          if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.seekToRemote(clamped, deviceId);
+          else await sdkController?.seek(clamped);
         } catch (err) {
           handleApiError(err, 'Konum değiştirilemedi.');
         }
@@ -436,13 +502,13 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
     setVolume: async (volume) => {
       const clamped = Math.max(0, Math.min(1, volume));
-      const { mode, sdkController } = get();
-      set((s) => ({
-        playback: { ...s.playback, volume: clamped, muted: clamped === 0 },
-      }));
+      const { mode, sdkController, apiClient, deviceId, localDeviceId } = get();
+      set((s) => ({ playback: { ...s.playback, volume: clamped, muted: clamped === 0 } }));
+      if (mode === 'local') { localAudioEngine.setVolume(clamped); return; }
       if (mode === 'spotify') {
         try {
-          await sdkController?.setVolume(clamped);
+          if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.setVolume(clamped * 100, deviceId);
+          else await sdkController?.setVolume(clamped);
         } catch {
           // Non-fatal volume sync error
         }
@@ -817,13 +883,15 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           getAccessToken: async () => (await ensureFreshToken()) ?? '',
           onReady: (deviceId) => {
             if (attemptId !== connectionAttemptCounter) return;
-            set({ deviceId, sdkReady: true });
+            set({ deviceId, localDeviceId: deviceId, sdkReady: true, connectionStatus: 'ready' });
             void apiClient.transferPlayback(deviceId).catch(() => {});
+            void get().refreshDevices();
             pushToast('Spotify oynatıcı bağlandı.', 'success');
           },
           onStateChange: (update) => {
             if (attemptId !== connectionAttemptCounter) return;
             set((s) => ({
+              connectionStatus: update.isPlaying ? 'playing' : 'paused',
               playback: {
                 ...s.playback,
                 ...update,
@@ -897,6 +965,93 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         }
         pushToast('Uyku zamanlayıcısı doldu · Müzik duraklatıldı.', 'info');
       }, ms);
+    },
+
+    refreshDevices: async () => {
+      const { mode, apiClient } = get();
+      if (mode !== 'spotify' || !apiClient) return;
+      try {
+        const devices = await apiClient.getAvailableDevices();
+        set({ devices });
+      } catch {
+        // Non-fatal
+      }
+    },
+
+    selectDevice: async (targetDeviceId) => {
+      const { apiClient, devices, playback } = get();
+      const target = devices.find((d) => d.id === targetDeviceId);
+      if (target?.isRestricted) {
+        pushToast('Bu cihaz uzaktan kontrole izin vermiyor (salt okunur).', 'info');
+        return;
+      }
+      if (!apiClient) return;
+      try {
+        await apiClient.transferPlayback(targetDeviceId, playback.isPlaying);
+        set({ deviceId: targetDeviceId });
+        void get().refreshDevices();
+        pushToast(`Oynatma "${target?.name ?? 'seçili cihaz'}" üzerine aktarıldı.`, 'success');
+      } catch (err) {
+        handleApiError(err, 'Cihaz değiştirilemedi.');
+      }
+    },
+
+    refreshSpotifyQueue: async () => {
+      const { mode, apiClient } = get();
+      if (mode !== 'spotify' || !apiClient) return;
+      try {
+        const res = await apiClient.getQueue();
+        set({ spotifyQueue: res.queue });
+      } catch {
+        // Non-fatal
+      }
+    },
+
+    addLocalFiles: async (files) => {
+      const { tracks, skipped } = await localAudioEngine.createTracksFromFiles(files);
+      if (tracks.length > 0) {
+        set((s) => ({
+          localTracks: [...s.localTracks, ...tracks],
+          activeView: 'local',
+        }));
+        pushToast(`${tracks.length} yerel ses dosyası eklendi (yalnızca bu cihazda).`, 'success');
+      }
+      if (skipped > 0) {
+        pushToast(`${skipped} dosya desteklenen ses formatında değil, atlandı.`, 'info');
+      }
+    },
+
+    clearLocalTracks: () => {
+      const { localTracks, mode } = get();
+      if (mode === 'local') localAudioEngine.pause();
+      localAudioEngine.revokeTracks(localTracks);
+      set({ localTracks: [] });
+    },
+
+    toggleFocusTimer: () => {
+      const ft = get().focusTimer;
+      if (ft.running && ft.endsAt) {
+        const rem = Math.max(0, Math.ceil((ft.endsAt - Date.now()) / 1000));
+        set({ focusTimer: { ...ft, running: false, endsAt: null, pausedRemainingSec: rem } });
+      } else {
+        const sec = ft.pausedRemainingSec && ft.pausedRemainingSec > 0 ? ft.pausedRemainingSec : ft.presetMin * 60;
+        set({ focusTimer: { ...ft, running: true, endsAt: Date.now() + sec * 1000, pausedRemainingSec: null } });
+      }
+    },
+
+    cycleFocusPreset: () => {
+      const ft = get().focusTimer;
+      const nextPreset: 25 | 50 = ft.presetMin === 25 ? 50 : 25;
+      set({
+        focusTimer: { presetMin: nextPreset, endsAt: null, pausedRemainingSec: null, running: false },
+      });
+    },
+
+    resetFocusTimer: () => {
+      const ft = get().focusTimer;
+      set({
+        focusTimer: { ...ft, endsAt: null, pausedRemainingSec: null, running: false },
+      });
     },
   };
 });

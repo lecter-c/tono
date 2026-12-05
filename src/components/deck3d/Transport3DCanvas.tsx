@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
@@ -71,6 +71,17 @@ function DeckRig({ onScrubPreview }: { onScrubPreview?: (ms: number | null) => v
     () => createChassisPlateGeometry(chassisWidth, chassisHeight, chassisDepth, 0.22),
     [chassisWidth, chassisHeight, chassisDepth]
   );
+
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.height > 0 ? size.width / size.height : 5.5;
+    const halfW = (chassisWidth / 2 + 0.35) * 1.12;
+    const vHalf = THREE.MathUtils.degToRad(30 / 2);
+    const hHalf = Math.atan(Math.tan(vHalf) * Math.max(1.2, aspect));
+    const neededZ = halfW / Math.tan(hHalf);
+    camera.position.z = Math.max(5.05, neededZ);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height, chassisWidth]);
 
   useEffect(() => {
     return () => {

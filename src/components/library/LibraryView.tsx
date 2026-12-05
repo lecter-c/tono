@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GripHorizontal, Search, X } from 'lucide-react';
+import { FileAudio, GripHorizontal, Search, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { TrackList } from './TrackList';
@@ -15,6 +15,9 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const likedTracks = usePlayerStore((s) => s.likedTracks);
   const likedTotal = usePlayerStore((s) => s.likedTotal);
   const activePlaylistTracks = usePlayerStore((s) => s.activePlaylistTracks);
+  const localTracks = usePlayerStore((s) => s.localTracks);
+  const addLocalFiles = usePlayerStore((s) => s.addLocalFiles);
+  const clearLocalTracks = usePlayerStore((s) => s.clearLocalTracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const searchResults = usePlayerStore((s) => s.searchResults);
   const isSearching = usePlayerStore((s) => s.isSearching);
@@ -37,7 +40,12 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
 
   const displayedTracks = useMemo(() => {
     if (activeView === 'search') return searchResults;
-    const base = activeView === 'liked' ? likedTracks : activePlaylistTracks;
+    const base =
+      activeView === 'liked'
+        ? likedTracks
+        : activeView === 'local'
+          ? localTracks
+          : activePlaylistTracks;
     const f = localFilter.trim().toLocaleLowerCase('tr');
     if (!f) return base;
     return base.filter(
@@ -45,7 +53,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
         t.name.toLocaleLowerCase('tr').includes(f) ||
         t.artist.toLocaleLowerCase('tr').includes(f)
     );
-  }, [activeView, searchResults, likedTracks, activePlaylistTracks, localFilter]);
+  }, [activeView, searchResults, likedTracks, localTracks, activePlaylistTracks, localFilter]);
 
   const viewTransitionKey = `${activeView}-${activeView === 'playlist' ? (selectedPlaylistId ?? 'none') : 'view'}`;
 
@@ -109,6 +117,64 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                 : 'Eşleşen parça bulunamadı.'
               : 'Aramak istediğin parça veya sanatçının adını yaz.'
           }
+        />
+      </main>
+    );
+  }
+
+  if (activeView === 'local') {
+    return (
+      <main
+        key={viewTransitionKey}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files);
+        }}
+        className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+          animatedBorder ? 'deck-panel-animated' : ''
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <FileAudio className="h-4 w-4 text-[var(--color-accent)]" />
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">Yerel Ses Dosyaları</h2>
+              <p className="text-[11px] text-[var(--color-muted)]">
+                Dosyalar yalnızca bu cihazda çalınır · Gerçek Web Audio FFT analizi aktif
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="uiverse-btn cursor-pointer rounded-lg border border-[var(--color-accent)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--color-accent)]">
+              <span>Dosya Seç</span>
+              <input
+                type="file"
+                accept="audio/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) void addLocalFiles(e.target.files);
+                }}
+              />
+            </label>
+            {localTracks.length > 0 && (
+              <button
+                type="button"
+                onClick={clearLocalTracks}
+                className="rounded-lg border border-[var(--color-border)] p-1.5 text-[var(--color-muted)] hover:text-rose-400"
+                title="Yerel listeyi temizle"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <TrackList
+          tracks={displayedTracks}
+          contextUri={null}
+          emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak ya da 'Dosya Seç' butonuna tıkla."
         />
       </main>
     );

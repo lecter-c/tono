@@ -51,6 +51,10 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
     const start = performance.now();
 
     const draw = (now: number) => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const t = (now - start) / 1000;
       const pb = usePlayerStore.getState().playback;
       const { glow, colors } = useThemeStore.getState().theme;
@@ -164,10 +168,17 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
       rafId = requestAnimationFrame(draw);
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && !rafId) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', resize, { passive: true });
     rafId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
   }, [activeMode, height]);

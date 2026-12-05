@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ParametricGeometry } from 'three/examples/jsm/geometries/ParametricGeometry.js';
 import { mobius3d } from 'three/examples/jsm/geometries/ParametricFunctions.js';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { computeSafeCameraDistance } from './cameraFit';
 
 function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -22,14 +23,24 @@ function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
+  const { camera, size } = useThree();
+
   // Genuine parametric 3D Möbius strip surface (Three r176 ParametricGeometry + mobius3d)
-  const { geo, edgesGeo } = useMemo(() => {
+  const { geo, edgesGeo, radius } = useMemo(() => {
     const g = new ParametricGeometry(mobius3d, 96, 20);
     g.scale(0.62, 0.62, 0.62);
     g.computeVertexNormals();
+    g.computeBoundingSphere();
+    const r = g.boundingSphere?.radius ?? 1.725;
     const e = new THREE.EdgesGeometry(g, 26);
-    return { geo: g, edgesGeo: e };
+    return { geo: g, edgesGeo: e, radius: r };
   }, []);
+
+  useEffect(() => {
+    const aspect = size.height > 0 ? size.width / size.height : 1;
+    camera.position.z = computeSafeCameraDistance(radius, 36, aspect, 1.09, 1.18);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height, radius]);
 
   useEffect(() => {
     return () => {
@@ -153,7 +164,7 @@ export function KineticRibbonCanvas({
     >
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0, 0, 4.6], fov: 36 }}
+        camera={{ position: [0, 0, 7.1], fov: 36 }}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
       >
         <ambientLight intensity={0.75} />

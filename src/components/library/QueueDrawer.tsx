@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ListOrdered, Trash2, X } from 'lucide-react';
+import { ListOrdered, RefreshCw, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { formatDuration } from './TrackList';
 
@@ -9,10 +10,19 @@ interface QueueDrawerProps {
 }
 
 export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
+  const mode = usePlayerStore((s) => s.mode);
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const queueTracks = usePlayerStore((s) => s.queueTracks);
+  const spotifyQueue = usePlayerStore((s) => s.spotifyQueue);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const clearQueue = usePlayerStore((s) => s.clearQueue);
+  const refreshSpotifyQueue = usePlayerStore((s) => s.refreshSpotifyQueue);
+
+  useEffect(() => {
+    if (open && mode === 'spotify') {
+      void refreshSpotifyQueue();
+    }
+  }, [open, mode, currentTrack?.id, refreshSpotifyQueue]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -29,6 +39,16 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               </Dialog.Title>
             </div>
             <div className="flex items-center gap-1">
+              {mode === 'spotify' && (
+                <button
+                  type="button"
+                  onClick={() => void refreshSpotifyQueue()}
+                  title="Spotify sırasını yenile"
+                  className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+              )}
               {queueTracks.length > 0 && (
                 <button
                   type="button"
@@ -70,9 +90,39 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               </div>
             )}
 
+            {mode === 'spotify' && spotifyQueue.length > 0 && (
+              <div className="mb-4">
+                <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
+                  Spotify&apos;da Sıradakiler
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {spotifyQueue.slice(0, 20).map((t, idx) => (
+                    <li key={`sp-${t.id}-${idx}`}>
+                      <button
+                        type="button"
+                        onClick={() => void playTrack(t)}
+                        className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--color-surface-elevated)]"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-[var(--color-text)]">{t.name}</div>
+                          <div className="truncate text-[10px] text-[var(--color-muted)]">{t.artist}</div>
+                        </div>
+                        <span className="tabular-nums shrink-0 text-[10px] text-[var(--color-muted)]">
+                          {formatDuration(t.durationMs)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+              Yerel Sıra Taslağı
+            </div>
             {queueTracks.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[var(--color-muted)]">
-                Sıraya eklenmiş parça yok. Herhangi bir parçanın yanındaki +Sıra ikonuna tıkla.
+              <p className="py-4 text-center text-xs text-[var(--color-muted)]">
+                Taslağa eklenmiş parça yok. Herhangi bir parçanın yanındaki +Sıra ikonuna tıkla.
               </p>
             ) : (
               <ul className="flex flex-col gap-1">

@@ -124,7 +124,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       data-testid="zen-stage"
       data-zen-scale={zenScale}
       aria-label="Zen Sahne Modu"
-      className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between px-6 py-4"
+      className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between overflow-y-auto px-4 py-3 sm:px-6 sm:py-4"
     >
       <div
         className={`flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 transition-opacity duration-500 ${

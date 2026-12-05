@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { computeSafeCameraDistance } from './cameraFit';
 
 function SculptureMesh() {
   const groupRef = useRef<THREE.Group>(null);
@@ -14,12 +15,19 @@ function SculptureMesh() {
   const dragRef = useRef({ active: false, vx: 0, vy: 0, lastX: 0, lastY: 0 });
   const tmpColor = useMemo(() => new THREE.Color(), []);
 
+  const { camera, size } = useThree();
   const { geo, basePos } = useMemo(() => {
     const g = new THREE.IcosahedronGeometry(1.18, 3);
     const bp = new Float32Array(g.attributes.position.array.length);
     bp.set(g.attributes.position.array);
     return { geo: g, basePos: bp };
   }, []);
+
+  useEffect(() => {
+    const aspect = size.height > 0 ? size.width / size.height : 1;
+    camera.position.z = computeSafeCameraDistance(1.28, 38, aspect, 1.38, 1.15);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
 
   useEffect(() => () => geo.dispose(), [geo]);
 
