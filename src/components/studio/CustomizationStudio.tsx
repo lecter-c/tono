@@ -8,9 +8,13 @@ import { BUILT_IN_PRESETS } from '../../data/presets';
 import { useThemeStore } from '../../store/themeStore';
 import {
   CURATED_FONTS,
+  type BackgroundMode,
   type ButtonMaterial,
   type ButtonShape,
   type ColorsConfig,
+  type ProgressBarStyle,
+  type SidebarPosition,
+  type VolumeControlMode,
 } from '../../types/theme';
 
 interface CustomizationStudioProps {
@@ -43,6 +47,33 @@ const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
   { value: 'metal', label: 'Metalik' },
   { value: 'glass', label: 'Cam' },
   { value: 'neon', label: 'Neon' },
+];
+
+const BG_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
+  { value: 'solid', label: 'Düz Renk' },
+  { value: 'aurora', label: 'Aurora Işık' },
+  { value: 'dots', label: 'Nokta Matris' },
+  { value: 'grid', label: 'Teknik Izgara' },
+  { value: 'scanlines', label: 'CRT Tarama' },
+];
+
+const PROGRESS_OPTIONS: Array<{ value: ProgressBarStyle; label: string }> = [
+  { value: 'neon', label: 'Neon Tüp' },
+  { value: 'segmented', label: 'LED Segment' },
+  { value: 'line', label: 'İnce Çizgi' },
+  { value: 'block', label: 'Kalın Blok' },
+];
+
+const SIDEBAR_OPTIONS: Array<{ value: SidebarPosition; label: string }> = [
+  { value: 'left', label: 'Sol' },
+  { value: 'right', label: 'Sağ' },
+  { value: 'hidden', label: 'Gizli' },
+];
+
+const VOLUME_OPTIONS: Array<{ value: VolumeControlMode; label: string }> = [
+  { value: '3d', label: 'Sadece 3D' },
+  { value: '2d', label: 'Sadece 2D' },
+  { value: 'both', label: 'İkisi Birden' },
 ];
 
 function SliderRow({
@@ -85,6 +116,30 @@ function SliderRow({
   );
 }
 
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between text-xs">
+      <span className="text-[var(--color-text)]">{label}</span>
+      <Switch.Root
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={label}
+        className="relative h-5 w-9 rounded-full bg-[var(--color-border)] transition-colors data-[state=checked]:bg-[var(--color-accent)]"
+      >
+        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
+      </Switch.Root>
+    </div>
+  );
+}
+
 export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioProps) {
   const theme = useThemeStore((s) => s.theme);
   const activePresetId = useThemeStore((s) => s.activePresetId);
@@ -93,6 +148,9 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const setGlow = useThemeStore((s) => s.setGlow);
   const setTypography = useThemeStore((s) => s.setTypography);
   const setControls3D = useThemeStore((s) => s.setControls3D);
+  const setLayout = useThemeStore((s) => s.setLayout);
+  const setSurface = useThemeStore((s) => s.setSurface);
+  const setCustomCss = useThemeStore((s) => s.setCustomCss);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const saveCustomPreset = useThemeStore((s) => s.saveCustomPreset);
   const deleteCustomPreset = useThemeStore((s) => s.deleteCustomPreset);
@@ -110,7 +168,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
       <Dialog.Portal>
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
-          className="fixed top-12 right-0 bottom-0 z-40 flex w-[340px] max-w-[92vw] flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl outline-none"
+          className="fixed top-0 right-0 bottom-0 z-40 flex w-[380px] max-w-[94vw] flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl outline-none"
         >
           <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
             <div>
@@ -118,7 +176,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 Özelleştirme Stüdyosu
               </Dialog.Title>
               <Dialog.Description className="text-[11px] text-[var(--color-muted)]">
-                Tüm değişiklikler anında uygulanır ve kaydedilir.
+                Hyprland düzen, cam yüzey, 3D donanım, font ve özel CSS.
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -132,8 +190,20 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             </Dialog.Close>
           </div>
 
-          <Tabs.Root defaultValue="colors" className="flex min-h-0 flex-1 flex-col">
-            <Tabs.List className="grid grid-cols-4 border-b border-[var(--color-border)] bg-[var(--color-bg)] p-1 text-[11px]">
+          <Tabs.Root defaultValue="layout" className="flex min-h-0 flex-1 flex-col">
+            <Tabs.List className="grid grid-cols-3 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)] p-1.5 text-[11px]">
+              <Tabs.Trigger
+                value="layout"
+                className="rounded py-1.5 text-[var(--color-muted)] data-[state=active]:bg-[var(--color-surface-elevated)] data-[state=active]:text-[var(--color-accent)]"
+              >
+                Düzen
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="surface"
+                className="rounded py-1.5 text-[var(--color-muted)] data-[state=active]:bg-[var(--color-surface-elevated)] data-[state=active]:text-[var(--color-accent)]"
+              >
+                Yüzey
+              </Tabs.Trigger>
               <Tabs.Trigger
                 value="colors"
                 className="rounded py-1.5 text-[var(--color-muted)] data-[state=active]:bg-[var(--color-surface-elevated)] data-[state=active]:text-[var(--color-accent)]"
@@ -156,12 +226,211 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 value="presets"
                 className="rounded py-1.5 text-[var(--color-muted)] data-[state=active]:bg-[var(--color-surface-elevated)] data-[state=active]:text-[var(--color-accent)]"
               >
-                Temalar
+                Temalar & CSS
               </Tabs.Trigger>
             </Tabs.List>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {/* TAB 1: COLORS & GLOW */}
+              {/* TAB 1: HYPRLAND LAYOUT */}
+              <Tabs.Content value="layout" className="space-y-4 outline-none">
+                <section className="space-y-3">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Pencere Geometrisi (Hyprland)
+                  </h3>
+                  <SliderRow
+                    label="Panel Boşluğu (Gap)"
+                    valueText={`${theme.layout.gap}px`}
+                    value={theme.layout.gap}
+                    min={0}
+                    max={20}
+                    step={2}
+                    onChange={(v) => setLayout({ gap: v })}
+                  />
+                  <SliderRow
+                    label="Köşe Yuvarlaklığı (Radius)"
+                    valueText={`${theme.layout.radius}px`}
+                    value={theme.layout.radius}
+                    min={0}
+                    max={24}
+                    step={2}
+                    onChange={(v) => setLayout({ radius: v })}
+                  />
+                  <SliderRow
+                    label="Kenarlık Kalınlığı"
+                    valueText={`${theme.layout.borderWidth}px`}
+                    value={theme.layout.borderWidth}
+                    min={0}
+                    max={3}
+                    step={1}
+                    onChange={(v) => setLayout({ borderWidth: v })}
+                  />
+                  <SliderRow
+                    label="Satır Yoğunluğu"
+                    valueText={`${theme.layout.rowHeight}px`}
+                    value={theme.layout.rowHeight}
+                    min={34}
+                    max={56}
+                    step={2}
+                    onChange={(v) => setLayout({ rowHeight: v })}
+                  />
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Kenar Çubuğu Konumu
+                  </h3>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {SIDEBAR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setLayout({ sidebarPosition: opt.value })}
+                        className={`rounded-md border py-1.5 text-xs transition-colors ${
+                          theme.layout.sidebarPosition === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  {theme.layout.sidebarPosition !== 'hidden' && (
+                    <SliderRow
+                      label="Kenar Çubuğu Genişliği"
+                      valueText={`${theme.layout.sidebarWidth}px`}
+                      value={theme.layout.sidebarWidth}
+                      min={180}
+                      max={320}
+                      step={8}
+                      onChange={(v) => setLayout({ sidebarWidth: v })}
+                    />
+                  )}
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    İlerleme Çubuğu Stili
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {PROGRESS_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setLayout({ progressStyle: opt.value })}
+                        className={`rounded-md border py-1.5 text-xs transition-colors ${
+                          theme.layout.progressStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-2.5 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Görünürlük
+                  </h3>
+                  <ToggleRow
+                    label="Yüzen Alt Dock"
+                    checked={theme.layout.floatingDock}
+                    onChange={(v) => setLayout({ floatingDock: v })}
+                  />
+                  <ToggleRow
+                    label="Üst Barı Göster"
+                    checked={theme.layout.showTopBar}
+                    onChange={(v) => setLayout({ showTopBar: v })}
+                  />
+                  <ToggleRow
+                    label="Sıra Numarası (#)"
+                    checked={theme.layout.showRowIndex}
+                    onChange={(v) => setLayout({ showRowIndex: v })}
+                  />
+                  <ToggleRow
+                    label="Sanatçı Sütunu"
+                    checked={theme.layout.showArtist}
+                    onChange={(v) => setLayout({ showArtist: v })}
+                  />
+                  <ToggleRow
+                    label="Süre Sütunu"
+                    checked={theme.layout.showDuration}
+                    onChange={(v) => setLayout({ showDuration: v })}
+                  />
+                  <ToggleRow
+                    label="Liste İçi Filtre Kutusu"
+                    checked={theme.layout.showFilterBar}
+                    onChange={(v) => setLayout({ showFilterBar: v })}
+                  />
+                </section>
+              </Tabs.Content>
+
+              {/* TAB 2: SURFACE & AMBIENT BACKGROUND */}
+              <Tabs.Content value="surface" className="space-y-5 outline-none">
+                <section className="space-y-2">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Arka Plan Efekti
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BG_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setSurface({ backgroundMode: opt.value })}
+                        className={`rounded-md border px-2.5 py-2 text-xs transition-colors ${
+                          theme.surface.backgroundMode === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Cam & Opaklık (Liquid Glass)
+                  </h3>
+                  <SliderRow
+                    label="Arka Plan Efekt Şiddeti"
+                    valueText={`${Math.round(theme.surface.backgroundIntensity * 100)}%`}
+                    value={theme.surface.backgroundIntensity}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    onChange={(v) => setSurface({ backgroundIntensity: v })}
+                  />
+                  <SliderRow
+                    label="Panel Opaklığı"
+                    valueText={`${Math.round(theme.surface.panelOpacity * 100)}%`}
+                    value={theme.surface.panelOpacity}
+                    min={0.5}
+                    max={1}
+                    step={0.02}
+                    onChange={(v) => setSurface({ panelOpacity: v })}
+                  />
+                  <SliderRow
+                    label="Cam Bulanıklığı (Blur)"
+                    valueText={`${theme.surface.panelBlur}px`}
+                    value={theme.surface.panelBlur}
+                    min={0}
+                    max={24}
+                    step={2}
+                    onChange={(v) => setSurface({ panelBlur: v })}
+                  />
+                  <ToggleRow
+                    label="Nefes Alan Glow Kenarlık"
+                    checked={theme.surface.animatedBorder}
+                    onChange={(v) => setSurface({ animatedBorder: v })}
+                  />
+                </section>
+              </Tabs.Content>
+
+              {/* TAB 3: COLORS & GLOW */}
               <Tabs.Content value="colors" className="space-y-5 outline-none">
                 <section className="space-y-2.5">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
@@ -186,19 +455,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 </section>
 
                 <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                      Glow (Parlama)
-                    </h3>
-                    <Switch.Root
-                      checked={theme.glow.enabled}
-                      onCheckedChange={(checked) => setGlow({ enabled: checked })}
-                      aria-label="Glow açık"
-                      className="relative h-5 w-9 rounded-full bg-[var(--color-border)] transition-colors data-[state=checked]:bg-[var(--color-accent)]"
-                    >
-                      <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
-                    </Switch.Root>
-                  </div>
+                  <ToggleRow
+                    label="Glow (Parlama) Açık"
+                    checked={theme.glow.enabled}
+                    onChange={(checked) => setGlow({ enabled: checked })}
+                  />
 
                   <label className="flex cursor-pointer items-center justify-between rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs">
                     <span>Glow Rengi</span>
@@ -242,7 +503,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 </section>
               </Tabs.Content>
 
-              {/* TAB 2: TYPOGRAPHY */}
+              {/* TAB 4: TYPOGRAPHY */}
               <Tabs.Content value="font" className="space-y-5 outline-none">
                 <section className="space-y-2">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
@@ -323,20 +584,15 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     onChange={(v) => setTypography({ letterSpacing: v })}
                   />
 
-                  <div className="flex items-center justify-between pt-1 text-xs">
-                    <span>Sabit Genişlikli Rakamlar (Süreler)</span>
-                    <Switch.Root
-                      checked={theme.typography.tabularNumbers}
-                      onCheckedChange={(checked) => setTypography({ tabularNumbers: checked })}
-                      className="relative h-5 w-9 rounded-full bg-[var(--color-border)] transition-colors data-[state=checked]:bg-[var(--color-accent)]"
-                    >
-                      <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
-                    </Switch.Root>
-                  </div>
+                  <ToggleRow
+                    label="Sabit Genişlikli Rakamlar (Süreler)"
+                    checked={theme.typography.tabularNumbers}
+                    onChange={(checked) => setTypography({ tabularNumbers: checked })}
+                  />
                 </section>
               </Tabs.Content>
 
-              {/* TAB 3: 3D CONTROLS */}
+              {/* TAB 5: 3D CONTROLS */}
               <Tabs.Content value="3d" className="space-y-5 outline-none">
                 <section className="space-y-2">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
@@ -410,9 +666,57 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                       2D Minimal İkon
                     </button>
                   </div>
+
+                  <h3 className="pt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Ses Kontrol Stili
+                  </h3>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {VOLUME_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setControls3D({ volumeControlMode: opt.value })}
+                        className={`rounded-md border py-1.5 text-xs transition-colors ${
+                          theme.controls3D.volumeControlMode === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </section>
 
                 <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
+                  <ToggleRow
+                    label="3D Donanım Alt Tablası (Chassis)"
+                    checked={theme.controls3D.showChassis}
+                    onChange={(v) => setControls3D({ showChassis: v })}
+                  />
+                  <ToggleRow
+                    label="Çalarken Işık Nabzı"
+                    checked={theme.controls3D.idlePulse}
+                    onChange={(v) => setControls3D({ idlePulse: v })}
+                  />
+                  <SliderRow
+                    label="Tuş Ölçeği"
+                    valueText={`${Math.round(theme.controls3D.buttonScale * 100)}%`}
+                    value={theme.controls3D.buttonScale}
+                    min={0.75}
+                    max={1.25}
+                    step={0.03}
+                    onChange={(v) => setControls3D({ buttonScale: v })}
+                  />
+                  <SliderRow
+                    label="Tuş Aralığı"
+                    valueText={`${Math.round(theme.controls3D.buttonSpacing * 100)}%`}
+                    value={theme.controls3D.buttonSpacing}
+                    min={0.85}
+                    max={1.25}
+                    step={0.03}
+                    onChange={(v) => setControls3D({ buttonSpacing: v })}
+                  />
                   <SliderRow
                     label="Basma Derinliği (Z Ekseni)"
                     valueText={theme.controls3D.pressDepth.toFixed(2)}
@@ -422,7 +726,6 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     step={0.01}
                     onChange={(v) => setControls3D({ pressDepth: v })}
                   />
-
                   <SliderRow
                     label="3D Perspektif Açısı"
                     valueText={`${theme.controls3D.cameraAngle}°`}
@@ -432,7 +735,6 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     step={1}
                     onChange={(v) => setControls3D({ cameraAngle: v })}
                   />
-
                   <SliderRow
                     label="Sahne Işık Şiddeti"
                     valueText={`${Math.round(theme.controls3D.lightIntensity * 100)}%`}
@@ -445,11 +747,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 </section>
               </Tabs.Content>
 
-              {/* TAB 4: PRESETS & JSON */}
+              {/* TAB 6: PRESETS, LIVE CUSTOM CSS & JSON */}
               <Tabs.Content value="presets" className="space-y-5 outline-none">
                 <section className="space-y-2">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                    Hazır Temalar
+                    Hazır Rice Temaları ({BUILT_IN_PRESETS.length})
                   </h3>
                   <div className="flex flex-col gap-1.5">
                     {BUILT_IN_PRESETS.map((p) => (
@@ -530,6 +832,19 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                       ))}
                     </div>
                   )}
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Canlı Özel CSS (Spicetify Tarzı)
+                  </h3>
+                  <textarea
+                    rows={5}
+                    value={theme.customCss}
+                    onChange={(e) => setCustomCss(e.target.value)}
+                    placeholder="/* İstediğin CSS kuralını anında uygula */\n.deck-panel { box-shadow: 0 8px 30px rgba(0,0,0,0.5); }"
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2 font-mono text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+                  />
                 </section>
 
                 <section className="space-y-2 border-t border-[var(--color-border)] pt-4">

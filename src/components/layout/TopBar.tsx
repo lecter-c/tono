@@ -17,9 +17,14 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
   const applyPreset = useThemeStore((s) => s.applyPreset);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
+  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4">
+    <header
+      className={`deck-panel flex h-12 shrink-0 items-center justify-between px-4 ${
+        animatedBorder ? 'deck-panel-animated' : ''
+      }`}
+    >
       <div className="flex items-center gap-3">
         <span
           className="deck-glow-text text-sm tracking-[0.22em] text-[var(--color-accent)]"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar } from './components/layout/Sidebar';
+import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { TransportDock } from './components/player/TransportDock';
 import { CustomizationStudio } from './components/studio/CustomizationStudio';
@@ -22,15 +23,16 @@ export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
 
+  const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
+  const sidebarPosition = useThemeStore((s) => s.theme.layout.sidebarPosition);
+
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
   useKeyboardShortcuts({ onToggleStudio: toggleStudio });
 
-  // Ensure initial persisted theme is applied to documentElement
   useEffect(() => {
     applyThemeToDocument(useThemeStore.getState().theme);
   }, []);
 
-  // Handle Spotify PKCE /callback or restore saved Spotify session (StrictMode-safe)
   useEffect(() => {
     if (spotifyBootstrapped) return;
     spotifyBootstrapped = true;
@@ -68,18 +70,33 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
-      <TopBar
-        onOpenStudio={() => setStudioOpen((v) => !v)}
-        onOpenConnect={() => setConnectOpen(true)}
-      />
+    <div className="relative flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      <AmbientBackground />
 
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <LibraryView />
+      <div
+        className="relative z-10 flex min-h-0 flex-1 flex-col"
+        style={{
+          padding: 'var(--deck-gap)',
+          gap: 'var(--deck-gap)',
+        }}
+      >
+        {showTopBar && (
+          <TopBar
+            onOpenStudio={() => setStudioOpen((v) => !v)}
+            onOpenConnect={() => setConnectOpen(true)}
+          />
+        )}
+
+        <div
+          className={`flex min-h-0 flex-1 ${sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
+          style={{ gap: 'var(--deck-gap)' }}
+        >
+          {sidebarPosition !== 'hidden' && <Sidebar />}
+          <LibraryView />
+        </div>
+
+        <TransportDock onOpenStudio={() => setStudioOpen((v) => !v)} />
       </div>
-
-      <TransportDock />
 
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />

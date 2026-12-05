@@ -1,11 +1,16 @@
-import { Heart, Repeat, Repeat1, Shuffle, Volume2, VolumeX } from 'lucide-react';
+import * as Slider from '@radix-ui/react-slider';
+import { Heart, Repeat, Repeat1, Shuffle, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
 
-export function TransportDock() {
+interface TransportDockProps {
+  onOpenStudio?: () => void;
+}
+
+export function TransportDock({ onOpenStudio }: TransportDockProps) {
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
   const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
@@ -16,12 +21,22 @@ export function TransportDock() {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const toggleMute = usePlayerStore((s) => s.toggleMute);
+  const setVolume = usePlayerStore((s) => s.setVolume);
 
   const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
+  const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
+  const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
+  const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
+  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
 
   return (
-    <footer className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 pt-2.5 pb-2">
+    <footer
+      className={`deck-panel shrink-0 px-5 pt-2.5 pb-2 ${
+        animatedBorder ? 'deck-panel-animated' : ''
+      } ${floatingDock ? 'mx-auto w-full max-w-5xl shadow-2xl' : 'w-full'}`}
+    >
       {/* Top strip: Photo-free Now Playing text + Like/Add + RAF ProgressBar */}
       <div className="mb-1 flex flex-col gap-1.5 md:flex-row md:items-center md:gap-6">
         <div className="flex min-w-0 items-center justify-between gap-3 md:w-72 md:shrink-0">
@@ -56,7 +71,7 @@ export function TransportDock() {
         </div>
       </div>
 
-      {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat */}
+      {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & 2D Volume */}
       <div className="flex items-center justify-center gap-4">
         {secondaryMode === '2d' && (
           <button
@@ -96,22 +111,52 @@ export function TransportDock() {
           </button>
         )}
 
-        <button
-          type="button"
-          aria-label="Ses"
-          title="Sessize al (M) · 3D düğmeyi sürükle veya tekerlekle çevir"
-          onClick={() => void toggleMute()}
-          className="hidden items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)] sm:flex"
-        >
-          {muted || volume === 0 ? (
-            <VolumeX className="h-3.5 w-3.5" />
-          ) : (
-            <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+        <div className="hidden items-center gap-2 sm:flex">
+          <button
+            type="button"
+            aria-label="Ses"
+            title="Sessize al (M)"
+            onClick={() => void toggleMute()}
+            className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
+          >
+            {muted || volume === 0 ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+            )}
+            <span className="tabular-nums w-8 text-right">
+              {muted ? '0%' : `${Math.round(volume * 100)}%`}
+            </span>
+          </button>
+
+          {(volumeMode === '2d' || volumeMode === 'both') && (
+            <Slider.Root
+              aria-label="Ses Seviyesi"
+              value={[muted ? 0 : Math.round(volume * 100)]}
+              min={0}
+              max={100}
+              step={1}
+              onValueChange={([v]) => void setVolume(v / 100)}
+              className="relative flex h-5 w-24 touch-none items-center select-none"
+            >
+              <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--color-surface-elevated)]">
+                <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
+              </Slider.Track>
+              <Slider.Thumb className="block h-3 w-3 rounded-full bg-[var(--color-accent)] shadow focus:outline-none" />
+            </Slider.Root>
           )}
-          <span className="tabular-nums w-8 text-right">
-            {muted ? '0%' : `${Math.round(volume * 100)}%`}
-          </span>
-        </button>
+
+          {!showTopBar && onOpenStudio && (
+            <button
+              type="button"
+              onClick={onOpenStudio}
+              title="Özelleştir (C)"
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1.5 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </footer>
   );

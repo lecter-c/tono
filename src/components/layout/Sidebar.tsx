@@ -1,5 +1,6 @@
 import { Search, Heart, ListMusic } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
+import { useThemeStore } from '../../store/themeStore';
 
 export function Sidebar() {
   const activeView = usePlayerStore((s) => s.activeView);
@@ -8,9 +9,15 @@ export function Sidebar() {
   const likedTotal = usePlayerStore((s) => s.likedTotal);
   const setActiveView = usePlayerStore((s) => s.setActiveView);
   const selectPlaylist = usePlayerStore((s) => s.selectPlaylist);
+  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)]">
+    <aside
+      className={`deck-panel flex shrink-0 flex-col overflow-hidden ${
+        animatedBorder ? 'deck-panel-animated' : ''
+      }`}
+      style={{ width: 'var(--sidebar-width)' }}
+    >
       <nav className="flex flex-col gap-1 p-3" aria-label="Ana Gezinme">
         <button
           type="button"

@@ -1,8 +1,22 @@
-import type { ButtonMaterial, ButtonShape, SecondaryControlMode, ThemeConfig } from '../types/theme';
+import { DEFAULT_LAYOUT, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
+import type {
+  BackgroundMode,
+  ButtonMaterial,
+  ButtonShape,
+  ProgressBarStyle,
+  SecondaryControlMode,
+  SidebarPosition,
+  ThemeConfig,
+  VolumeControlMode,
+} from '../types/theme';
 
 const VALID_SHAPES = new Set<ButtonShape>(['keycap', 'disc', 'capsule', 'block']);
 const VALID_MATERIALS = new Set<ButtonMaterial>(['matte', 'metal', 'glass', 'neon']);
 const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
+const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
+const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
+const VALID_BG = new Set<BackgroundMode>(['solid', 'aurora', 'dots', 'grid', 'scanlines']);
+const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
 
 export function applyThemeToDocument(
   theme: ThemeConfig,
@@ -23,11 +37,30 @@ export function applyThemeToDocument(
   s.setProperty('--glow-intensity', String(theme.glow.intensity));
   s.setProperty('--glow-spread', `${theme.glow.spread}px`);
 
-  const family = theme.typography.fontFamily.trim() || 'Space Grotesk';
+  const family = theme.typography.fontFamily.replace(/["\\]/g, '').trim() || 'Space Grotesk';
   s.setProperty('--font-family', `"${family}", system-ui, -apple-system, sans-serif`);
   s.setProperty('--font-scale', String(theme.typography.fontScale));
   s.setProperty('--font-weight-heading', String(theme.typography.headingWeight));
   s.setProperty('--letter-spacing', `${theme.typography.letterSpacing}em`);
+
+  // Hyprland Layout & Surface Glassmorphism vars
+  s.setProperty('--deck-gap', `${theme.layout.gap}px`);
+  s.setProperty('--deck-radius', `${theme.layout.radius}px`);
+  s.setProperty('--deck-border-width', `${theme.layout.borderWidth}px`);
+  s.setProperty('--sidebar-width', `${theme.layout.sidebarWidth}px`);
+  s.setProperty('--panel-opacity', `${Math.round(theme.surface.panelOpacity * 100)}%`);
+  s.setProperty('--panel-blur', `${theme.surface.panelBlur}px`);
+
+  // Live Custom CSS Injection (Spicetify-style)
+  if (typeof document !== 'undefined') {
+    let styleEl = document.getElementById('deck-custom-css') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'deck-custom-css';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = theme.customCss || '';
+  }
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -42,11 +75,11 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
-export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig {
-  if (!isObject(candidate)) return false;
+export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
+  if (!isObject(candidate)) return null;
   const { colors, glow, typography, controls3D } = candidate;
   if (!isObject(colors) || !isObject(glow) || !isObject(typography) || !isObject(controls3D)) {
-    return false;
+    return null;
   }
 
   const colorKeys = [
@@ -62,7 +95,7 @@ export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig
     'buttonGlyph',
   ] as const;
   for (const key of colorKeys) {
-    if (!isNonEmptyString(colors[key])) return false;
+    if (!isNonEmptyString(colors[key])) return null;
   }
 
   if (
@@ -72,7 +105,7 @@ export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig
     !isFiniteNumber(glow.spread) ||
     !isFiniteNumber(glow.emissive3D)
   ) {
-    return false;
+    return null;
   }
 
   if (
@@ -82,7 +115,7 @@ export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig
     !isFiniteNumber(typography.letterSpacing) ||
     typeof typography.tabularNumbers !== 'boolean'
   ) {
-    return false;
+    return null;
   }
 
   if (
@@ -93,19 +126,131 @@ export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig
     !isFiniteNumber(controls3D.lightIntensity) ||
     !VALID_SECONDARY.has(controls3D.secondaryControlMode as SecondaryControlMode)
   ) {
-    return false;
+    return null;
   }
 
-  return true;
+  const rawLayout = isObject(candidate.layout) ? candidate.layout : {};
+  const rawSurface = isObject(candidate.surface) ? candidate.surface : {};
+
+  return {
+    colors: {
+      bg: colors.bg as string,
+      surface: colors.surface as string,
+      surfaceElevated: colors.surfaceElevated as string,
+      border: colors.border as string,
+      text: colors.text as string,
+      muted: colors.muted as string,
+      accent: colors.accent as string,
+      buttonBase: colors.buttonBase as string,
+      buttonHousing: colors.buttonHousing as string,
+      buttonGlyph: colors.buttonGlyph as string,
+    },
+    glow: {
+      enabled: glow.enabled,
+      color: glow.color,
+      intensity: glow.intensity,
+      spread: glow.spread,
+      emissive3D: glow.emissive3D,
+    },
+    typography: {
+      fontFamily: typography.fontFamily,
+      fontScale: typography.fontScale,
+      headingWeight: typography.headingWeight,
+      letterSpacing: typography.letterSpacing,
+      tabularNumbers: typography.tabularNumbers,
+    },
+    controls3D: {
+      shape: controls3D.shape as ButtonShape,
+      material: controls3D.material as ButtonMaterial,
+      pressDepth: controls3D.pressDepth,
+      cameraAngle: controls3D.cameraAngle,
+      lightIntensity: controls3D.lightIntensity,
+      secondaryControlMode: controls3D.secondaryControlMode as SecondaryControlMode,
+      volumeControlMode: VALID_VOLUME.has(controls3D.volumeControlMode as VolumeControlMode)
+        ? (controls3D.volumeControlMode as VolumeControlMode)
+        : DEFAULT_THEME.controls3D.volumeControlMode,
+      buttonScale: isFiniteNumber(controls3D.buttonScale)
+        ? controls3D.buttonScale
+        : DEFAULT_THEME.controls3D.buttonScale,
+      buttonSpacing: isFiniteNumber(controls3D.buttonSpacing)
+        ? controls3D.buttonSpacing
+        : DEFAULT_THEME.controls3D.buttonSpacing,
+      showChassis:
+        typeof controls3D.showChassis === 'boolean'
+          ? controls3D.showChassis
+          : DEFAULT_THEME.controls3D.showChassis,
+      idlePulse:
+        typeof controls3D.idlePulse === 'boolean'
+          ? controls3D.idlePulse
+          : DEFAULT_THEME.controls3D.idlePulse,
+    },
+    layout: {
+      gap: isFiniteNumber(rawLayout.gap) ? rawLayout.gap : DEFAULT_LAYOUT.gap,
+      radius: isFiniteNumber(rawLayout.radius) ? rawLayout.radius : DEFAULT_LAYOUT.radius,
+      borderWidth: isFiniteNumber(rawLayout.borderWidth)
+        ? rawLayout.borderWidth
+        : DEFAULT_LAYOUT.borderWidth,
+      sidebarPosition: VALID_SIDEBAR.has(rawLayout.sidebarPosition as SidebarPosition)
+        ? (rawLayout.sidebarPosition as SidebarPosition)
+        : DEFAULT_LAYOUT.sidebarPosition,
+      sidebarWidth: isFiniteNumber(rawLayout.sidebarWidth)
+        ? rawLayout.sidebarWidth
+        : DEFAULT_LAYOUT.sidebarWidth,
+      rowHeight: isFiniteNumber(rawLayout.rowHeight) ? rawLayout.rowHeight : DEFAULT_LAYOUT.rowHeight,
+      floatingDock:
+        typeof rawLayout.floatingDock === 'boolean'
+          ? rawLayout.floatingDock
+          : DEFAULT_LAYOUT.floatingDock,
+      showTopBar:
+        typeof rawLayout.showTopBar === 'boolean' ? rawLayout.showTopBar : DEFAULT_LAYOUT.showTopBar,
+      showRowIndex:
+        typeof rawLayout.showRowIndex === 'boolean'
+          ? rawLayout.showRowIndex
+          : DEFAULT_LAYOUT.showRowIndex,
+      showArtist:
+        typeof rawLayout.showArtist === 'boolean' ? rawLayout.showArtist : DEFAULT_LAYOUT.showArtist,
+      showDuration:
+        typeof rawLayout.showDuration === 'boolean'
+          ? rawLayout.showDuration
+          : DEFAULT_LAYOUT.showDuration,
+      showFilterBar:
+        typeof rawLayout.showFilterBar === 'boolean'
+          ? rawLayout.showFilterBar
+          : DEFAULT_LAYOUT.showFilterBar,
+      progressStyle: VALID_PROGRESS.has(rawLayout.progressStyle as ProgressBarStyle)
+        ? (rawLayout.progressStyle as ProgressBarStyle)
+        : DEFAULT_LAYOUT.progressStyle,
+    },
+    surface: {
+      backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)
+        ? (rawSurface.backgroundMode as BackgroundMode)
+        : DEFAULT_SURFACE.backgroundMode,
+      backgroundIntensity: isFiniteNumber(rawSurface.backgroundIntensity)
+        ? rawSurface.backgroundIntensity
+        : DEFAULT_SURFACE.backgroundIntensity,
+      panelOpacity: isFiniteNumber(rawSurface.panelOpacity)
+        ? rawSurface.panelOpacity
+        : DEFAULT_SURFACE.panelOpacity,
+      panelBlur: isFiniteNumber(rawSurface.panelBlur)
+        ? rawSurface.panelBlur
+        : DEFAULT_SURFACE.panelBlur,
+      animatedBorder:
+        typeof rawSurface.animatedBorder === 'boolean'
+          ? rawSurface.animatedBorder
+          : DEFAULT_SURFACE.animatedBorder,
+    },
+    customCss: typeof candidate.customCss === 'string' ? candidate.customCss : '',
+  };
+}
+
+export function isValidThemeConfig(candidate: unknown): candidate is ThemeConfig {
+  return normalizeThemeConfig(candidate) !== null;
 }
 
 export function parseThemeJson(raw: string): ThemeConfig | null {
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (isValidThemeConfig(parsed)) {
-      return structuredClone(parsed);
-    }
-    return null;
+    return normalizeThemeConfig(parsed);
   } catch {
     return null;
   }

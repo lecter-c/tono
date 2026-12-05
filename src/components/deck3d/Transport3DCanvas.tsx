@@ -10,11 +10,17 @@ function DeckRig() {
   const rigRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const accentLightRef = useRef<THREE.PointLight>(null);
+  const chassisMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const tmpColor = useRef(new THREE.Color());
+  const tmpHousing = useRef(new THREE.Color());
 
   const shape = useThemeStore((s) => s.theme.controls3D.shape);
   const material = useThemeStore((s) => s.theme.controls3D.material);
   const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
+  const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
+  const showChassis = useThemeStore((s) => s.theme.controls3D.showChassis);
+  const buttonScale = useThemeStore((s) => s.theme.controls3D.buttonScale);
+  const buttonSpacing = useThemeStore((s) => s.theme.controls3D.buttonSpacing);
 
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
@@ -26,15 +32,19 @@ function DeckRig() {
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const lerp = 1 - Math.exp(-12 * dt);
-    const { controls3D, glow } = useThemeStore.getState().theme;
+    const { controls3D, glow, colors } = useThemeStore.getState().theme;
+    const playingNow = usePlayerStore.getState().playback.isPlaying;
 
     if (rigRef.current) {
-      // Real 3D perspective angle tilted toward the viewer so bevels & depth are unmistakably 3D
       const targetRad = -THREE.MathUtils.degToRad(controls3D.cameraAngle);
       rigRef.current.rotation.x += (targetRad - rigRef.current.rotation.x) * lerp;
+      const targetS = controls3D.buttonScale;
+      rigRef.current.scale.x += (targetS - rigRef.current.scale.x) * lerp;
+      rigRef.current.scale.y += (targetS - rigRef.current.scale.y) * lerp;
+      rigRef.current.scale.z += (targetS - rigRef.current.scale.z) * lerp;
     }
 
     if (keyLightRef.current) {
@@ -44,13 +54,26 @@ function DeckRig() {
     if (accentLightRef.current) {
       tmpColor.current.set(glow.color);
       accentLightRef.current.color.lerp(tmpColor.current, lerp);
+      const pulse =
+        controls3D.idlePulse && playingNow
+          ? 1 + Math.sin(state.clock.elapsedTime * 3.2) * 0.25
+          : 1;
       accentLightRef.current.intensity = glow.enabled
-        ? 2.2 * glow.intensity * controls3D.lightIntensity
+        ? 2.2 * glow.intensity * controls3D.lightIntensity * pulse
         : 0.4;
+    }
+
+    if (chassisMatRef.current) {
+      tmpHousing.current.set(colors.buttonHousing);
+      chassisMatRef.current.color.lerp(tmpHousing.current, lerp);
     }
   });
 
   const showSecondary3D = secondaryMode === '3d';
+  const showVolume3D = volumeMode === '3d' || volumeMode === 'both';
+  const sp = buttonSpacing;
+
+  const chassisWidth = (showSecondary3D ? 8.8 : 6.2) * sp + (showVolume3D ? 1.1 : 0);
 
   return (
     <>
@@ -60,9 +83,17 @@ function DeckRig() {
       <pointLight ref={accentLightRef} position={[0, 1.4, 2.4]} distance={9} intensity={2.0} />
 
       <group ref={rigRef} position={[0, -0.05, 0]}>
+        {/* Optional machined 3D hardware chassis tray beneath all controls */}
+        {showChassis && (
+          <mesh position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.36]} receiveShadow>
+            <boxGeometry args={[chassisWidth, 1.55, 0.22]} />
+            <meshStandardMaterial ref={chassisMatRef} roughness={0.68} metalness={0.42} />
+          </mesh>
+        )}
+
         {showSecondary3D && (
           <PhysicalButton3D
-            position={[-3.35, 0, 0]}
+            position={[-3.35 * sp, 0, 0]}
             glyph="shuffle"
             shape={shape}
             materialPreset={material}
@@ -72,7 +103,7 @@ function DeckRig() {
         )}
 
         <PhysicalButton3D
-          position={[-1.95, 0, 0]}
+          position={[-1.95 * sp, 0, 0]}
           glyph="prev"
           shape={shape}
           materialPreset={material}
@@ -80,7 +111,7 @@ function DeckRig() {
         />
 
         <PhysicalButton3D
-          position={[-0.4, 0, 0]}
+          position={[-0.4 * sp, 0, 0]}
           glyph={isPlaying ? 'pause' : 'play'}
           isHero
           isActive={isPlaying}
@@ -90,7 +121,7 @@ function DeckRig() {
         />
 
         <PhysicalButton3D
-          position={[1.15, 0, 0]}
+          position={[1.15 * sp, 0, 0]}
           glyph="next"
           shape={shape}
           materialPreset={material}
@@ -99,7 +130,7 @@ function DeckRig() {
 
         {showSecondary3D && (
           <PhysicalButton3D
-            position={[2.55, 0, 0]}
+            position={[2.55 * sp, 0, 0]}
             glyph="repeat"
             shape={shape}
             materialPreset={material}
@@ -108,7 +139,9 @@ function DeckRig() {
           />
         )}
 
-        <VolumeDial3D position={[showSecondary3D ? 3.95 : 2.75, 0, 0]} />
+        {showVolume3D && (
+          <VolumeDial3D position={[(showSecondary3D ? 3.95 : 2.75) * sp, 0, 0]} />
+        )}
       </group>
     </>
   );
@@ -117,12 +150,12 @@ function DeckRig() {
 export function Transport3DCanvas() {
   return (
     <div
-      className="relative h-[108px] w-full max-w-[640px] select-none"
+      className="relative h-[108px] w-full max-w-[660px] select-none"
       aria-label="3D Oynatma Kontrolleri"
     >
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0, 0.25, 4.9], fov: 32, near: 0.1, far: 30 }}
+        camera={{ position: [0, 0.25, 5.1], fov: 32, near: 0.1, far: 30 }}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
       >
         <DeckRig />

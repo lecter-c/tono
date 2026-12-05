@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
+import { useThemeStore } from '../../store/themeStore';
 import { TrackList } from './TrackList';
 
 export function LibraryView() {
@@ -18,6 +19,8 @@ export function LibraryView() {
 
   const [localFilter, setLocalFilter] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const showFilterBar = useThemeStore((s) => s.theme.layout.showFilterBar);
+  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   useEffect(() => {
     setLocalFilter('');
@@ -42,7 +45,11 @@ export function LibraryView() {
 
   if (activeView === 'search') {
     return (
-      <main className="flex min-h-0 flex-1 flex-col bg-[var(--color-bg)]">
+      <main
+        className={`deck-panel flex min-h-0 flex-1 flex-col overflow-hidden ${
+          animatedBorder ? 'deck-panel-animated' : ''
+        }`}
+      >
         <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
           <div className="relative flex flex-1 items-center">
             <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-muted)]" />
@@ -91,7 +98,11 @@ export function LibraryView() {
   const contextUri = activeView === 'liked' ? null : (selectedPlaylist?.uri ?? null);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col bg-[var(--color-bg)]">
+    <main
+      className={`deck-panel flex min-h-0 flex-1 flex-col overflow-hidden ${
+        animatedBorder ? 'deck-panel-animated' : ''
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
         <div className="flex items-baseline gap-3">
           <h1
@@ -103,13 +114,15 @@ export function LibraryView() {
           <span className="tabular-nums text-xs text-[var(--color-muted)]">{count} parça</span>
         </div>
 
-        <input
-          type="text"
-          value={localFilter}
-          onChange={(e) => setLocalFilter(e.target.value)}
-          placeholder="Liste içinde filtrele..."
-          className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none focus:border-[var(--color-accent)]"
-        />
+        {showFilterBar && (
+          <input
+            type="text"
+            value={localFilter}
+            onChange={(e) => setLocalFilter(e.target.value)}
+            placeholder="Liste içinde filtrele..."
+            className="w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none focus:border-[var(--color-accent)]"
+          />
+        )}
       </div>
 
       {isLoadingLibrary ? (

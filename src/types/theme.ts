@@ -1,6 +1,10 @@
 export type ButtonShape = 'keycap' | 'disc' | 'capsule' | 'block';
 export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon';
 export type SecondaryControlMode = '3d' | '2d';
+export type VolumeControlMode = '3d' | '2d' | 'both';
+export type SidebarPosition = 'left' | 'right' | 'hidden';
+export type BackgroundMode = 'solid' | 'aurora' | 'dots' | 'grid' | 'scanlines';
+export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 
 export interface ColorsConfig {
   bg: string;
@@ -38,6 +42,35 @@ export interface Controls3DConfig {
   cameraAngle: number; // 0 .. 45 deg
   lightIntensity: number; // 0.4 .. 2.2
   secondaryControlMode: SecondaryControlMode;
+  volumeControlMode: VolumeControlMode;
+  buttonScale: number; // 0.75 .. 1.3
+  buttonSpacing: number; // 0.8 .. 1.3
+  showChassis: boolean;
+  idlePulse: boolean;
+}
+
+export interface LayoutConfig {
+  gap: number; // 0 .. 20 px (Hyprland window gaps)
+  radius: number; // 0 .. 24 px
+  borderWidth: number; // 0 .. 3 px
+  sidebarPosition: SidebarPosition;
+  sidebarWidth: number; // 180 .. 320 px
+  rowHeight: number; // 34 .. 56 px
+  floatingDock: boolean;
+  showTopBar: boolean;
+  showRowIndex: boolean;
+  showArtist: boolean;
+  showDuration: boolean;
+  showFilterBar: boolean;
+  progressStyle: ProgressBarStyle;
+}
+
+export interface SurfaceConfig {
+  backgroundMode: BackgroundMode;
+  backgroundIntensity: number; // 0 .. 1
+  panelOpacity: number; // 0.5 .. 1
+  panelBlur: number; // 0 .. 24 px
+  animatedBorder: boolean;
 }
 
 export interface ThemeConfig {
@@ -45,6 +78,9 @@ export interface ThemeConfig {
   glow: GlowConfig;
   typography: TypographyConfig;
   controls3D: Controls3DConfig;
+  layout: LayoutConfig;
+  surface: SurfaceConfig;
+  customCss: string;
 }
 
 export interface ThemePreset {

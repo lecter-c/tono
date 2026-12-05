@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
+import { useThemeStore } from '../../store/themeStore';
 import { formatDuration } from '../library/TrackList';
 
 export function ProgressBar() {
@@ -9,6 +10,7 @@ export function ProgressBar() {
 
   const durationMs = usePlayerStore((s) => s.playback.durationMs);
   const seekTo = usePlayerStore((s) => s.seekTo);
+  const progressStyle = useThemeStore((s) => s.theme.layout.progressStyle);
 
   useEffect(() => {
     let rafId = 0;
@@ -83,10 +85,32 @@ export function ProgressBar() {
         }}
         className="group relative flex h-4 flex-1 cursor-pointer items-center"
       >
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-elevated)]">
+        <div
+          className={`w-full overflow-hidden bg-[var(--color-surface-elevated)] ${
+            progressStyle === 'line'
+              ? 'h-0.5 rounded-none'
+              : progressStyle === 'block'
+                ? 'h-3 rounded-none border border-[var(--color-border)]'
+                : progressStyle === 'segmented'
+                  ? 'h-2 rounded-sm'
+                  : 'h-1.5 rounded-full'
+          }`}
+          style={
+            progressStyle === 'segmented'
+              ? {
+                  maskImage:
+                    'repeating-linear-gradient(90deg, #000 0px, #000 8px, transparent 8px, transparent 11px)',
+                  WebkitMaskImage:
+                    'repeating-linear-gradient(90deg, #000 0px, #000 8px, transparent 8px, transparent 11px)',
+                }
+              : undefined
+          }
+        >
           <div
             ref={fillRef}
-            className="deck-glow-box h-full w-full origin-left rounded-full bg-[var(--color-accent)] will-change-transform"
+            className={`h-full w-full origin-left bg-[var(--color-accent)] will-change-transform ${
+              progressStyle === 'neon' || progressStyle === 'segmented' ? 'deck-glow-box' : ''
+            }`}
             style={{ transform: 'scaleX(0)' }}
           />
         </div>

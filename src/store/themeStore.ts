@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
-import { applyThemeToDocument, isValidThemeConfig, parseThemeJson } from '../lib/theme-css';
+import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson } from '../lib/theme-css';
 import type {
   ColorsConfig,
   Controls3DConfig,
   GlowConfig,
+  LayoutConfig,
+  SurfaceConfig,
   ThemeConfig,
   ThemePreset,
   TypographyConfig,
@@ -29,17 +31,16 @@ function loadPersisted(): PersistedThemeState {
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedThemeState>;
-    const theme = isValidThemeConfig(parsed.theme)
-      ? structuredClone(parsed.theme)
-      : structuredClone(DEFAULT_THEME);
+    const normalized = normalizeThemeConfig(parsed.theme);
+    const theme = normalized ?? structuredClone(DEFAULT_THEME);
     const customPresets = Array.isArray(parsed.customPresets)
-      ? parsed.customPresets.filter(
-          (p): p is ThemePreset =>
-            Boolean(p) &&
-            typeof p.id === 'string' &&
-            typeof p.name === 'string' &&
-            isValidThemeConfig(p.theme)
-        )
+      ? parsed.customPresets
+          .map((p) => {
+            if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') return null;
+            const norm = normalizeThemeConfig(p.theme);
+            return norm ? { id: p.id, name: p.name, builtIn: false, theme: norm } : null;
+          })
+          .filter((p): p is ThemePreset => p !== null)
       : [];
     return {
       theme,
@@ -73,6 +74,9 @@ export interface ThemeStoreState {
   setGlow: (patch: Partial<GlowConfig>) => void;
   setTypography: (patch: Partial<TypographyConfig>) => void;
   setControls3D: (patch: Partial<Controls3DConfig>) => void;
+  setLayout: (patch: Partial<LayoutConfig>) => void;
+  setSurface: (patch: Partial<SurfaceConfig>) => void;
+  setCustomCss: (css: string) => void;
   applyPreset: (presetId: string) => void;
   saveCustomPreset: (name: string) => ThemePreset;
   deleteCustomPreset: (presetId: string) => void;
@@ -96,38 +100,65 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
 
     setColor: (key, value) => {
       const { theme, customPresets } = get();
-      const nextTheme: ThemeConfig = {
-        ...theme,
-        colors: { ...theme.colors, [key]: value },
-      };
-      commit({ theme: nextTheme, activePresetId: null, customPresets });
+      commit({
+        theme: { ...theme, colors: { ...theme.colors, [key]: value } },
+        activePresetId: null,
+        customPresets,
+      });
     },
 
     setGlow: (patch) => {
       const { theme, customPresets } = get();
-      const nextTheme: ThemeConfig = {
-        ...theme,
-        glow: { ...theme.glow, ...patch },
-      };
-      commit({ theme: nextTheme, activePresetId: null, customPresets });
+      commit({
+        theme: { ...theme, glow: { ...theme.glow, ...patch } },
+        activePresetId: null,
+        customPresets,
+      });
     },
 
     setTypography: (patch) => {
       const { theme, customPresets } = get();
-      const nextTheme: ThemeConfig = {
-        ...theme,
-        typography: { ...theme.typography, ...patch },
-      };
-      commit({ theme: nextTheme, activePresetId: null, customPresets });
+      commit({
+        theme: { ...theme, typography: { ...theme.typography, ...patch } },
+        activePresetId: null,
+        customPresets,
+      });
     },
 
     setControls3D: (patch) => {
       const { theme, customPresets } = get();
-      const nextTheme: ThemeConfig = {
-        ...theme,
-        controls3D: { ...theme.controls3D, ...patch },
-      };
-      commit({ theme: nextTheme, activePresetId: null, customPresets });
+      commit({
+        theme: { ...theme, controls3D: { ...theme.controls3D, ...patch } },
+        activePresetId: null,
+        customPresets,
+      });
+    },
+
+    setLayout: (patch) => {
+      const { theme, customPresets } = get();
+      commit({
+        theme: { ...theme, layout: { ...theme.layout, ...patch } },
+        activePresetId: null,
+        customPresets,
+      });
+    },
+
+    setSurface: (patch) => {
+      const { theme, customPresets } = get();
+      commit({
+        theme: { ...theme, surface: { ...theme.surface, ...patch } },
+        activePresetId: null,
+        customPresets,
+      });
+    },
+
+    setCustomCss: (customCss) => {
+      const { theme, customPresets } = get();
+      commit({
+        theme: { ...theme, customCss },
+        activePresetId: null,
+        customPresets,
+      });
     },
 
     applyPreset: (presetId) => {

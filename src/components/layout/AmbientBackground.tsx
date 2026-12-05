@@ -1,0 +1,73 @@
+import { useThemeStore } from '../../store/themeStore';
+import { usePlayerStore } from '../../store/playerStore';
+
+export function AmbientBackground() {
+  const mode = useThemeStore((s) => s.theme.surface.backgroundMode);
+  const intensity = useThemeStore((s) => s.theme.surface.backgroundIntensity);
+  const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
+
+  if (mode === 'solid' || intensity <= 0.01) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      style={{ opacity: intensity }}
+    >
+      {mode === 'aurora' && (
+        <>
+          <div
+            className={`deck-aurora-orb-1 absolute -top-32 -left-24 h-[520px] w-[520px] rounded-full will-change-transform ${
+              isPlaying ? 'deck-aurora-active' : ''
+            }`}
+            style={{
+              background:
+                'radial-gradient(circle, color-mix(in srgb, var(--glow-color) 42%, transparent) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            className={`deck-aurora-orb-2 absolute -right-24 -bottom-28 h-[560px] w-[560px] rounded-full will-change-transform ${
+              isPlaying ? 'deck-aurora-active' : ''
+            }`}
+            style={{
+              background:
+                'radial-gradient(circle, color-mix(in srgb, var(--color-accent) 34%, transparent) 0%, transparent 70%)',
+            }}
+          />
+        </>
+      )}
+
+      {mode === 'dots' && (
+        <div
+          className="h-full w-full"
+          style={{
+            backgroundImage:
+              'radial-gradient(color-mix(in srgb, var(--color-accent) 45%, var(--color-border)) 1.25px, transparent 1.25px)',
+            backgroundSize: '22px 22px',
+          }}
+        />
+      )}
+
+      {mode === 'grid' && (
+        <div
+          className="h-full w-full"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, color-mix(in srgb, var(--color-accent) 18%, var(--color-border)) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-accent) 18%, var(--color-border)) 1px, transparent 1px)',
+            backgroundSize: '36px 36px',
+          }}
+        />
+      )}
+
+      {mode === 'scanlines' && (
+        <div
+          className="h-full w-full"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(0deg, transparent 0px, transparent 2px, color-mix(in srgb, var(--color-accent) 14%, #000) 3px, transparent 4px)',
+          }}
+        />
+      )}
+    </div>
+  );
+}
