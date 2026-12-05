@@ -89,20 +89,20 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         </button>
       </div>
 
-      {/* Spatial Center Navigation Pills: Arama & Beğendiklerim */}
+      {/* Spatial Center Navigation Pills: Icon-only Search & Beğendiklerim */}
       <nav className="flex items-center gap-1.5" aria-label="Üst Gezinme">
         <button
           type="button"
+          aria-label="Arama"
+          title="Arama (/)"
           onClick={() => setActiveView('search')}
-          className={`uiverse-btn flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+          className={`uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border ${
             activeView === 'search'
               ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
           }`}
         >
           <Search className="h-3.5 w-3.5" />
-          <span>Arama</span>
-          <kbd className="hidden text-[10px] text-[var(--color-muted)] sm:inline">/</kbd>
         </button>
 
         <button

@@ -6,6 +6,10 @@ vi.mock('./components/deck3d/Transport3DCanvas', () => ({
   Transport3DCanvas: () => <div data-testid="transport-3d-canvas" />,
 }));
 
+vi.mock('./components/layout/Ambient3DCanvas', () => ({
+  Ambient3DCanvas: () => <div data-testid="ambient-3d-canvas" />,
+}));
+
 describe('App smoke test', () => {
   it('renders the Müzik shell without images', () => {
     const { container } = render(<App />);

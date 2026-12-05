@@ -53,11 +53,14 @@ const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
 ];
 
 const BG_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'solid', label: 'Düz Renk' },
+  { value: 'orbs3d', label: '3D Cam Küreler' },
+  { value: 'wave3d', label: '3D Dalga Uzayı' },
+  { value: 'particles3d', label: '3D Parçacık' },
   { value: 'aurora', label: 'Aurora Işık' },
   { value: 'dots', label: 'Nokta Matris' },
   { value: 'grid', label: 'Teknik Izgara' },
   { value: 'scanlines', label: 'CRT Tarama' },
+  { value: 'solid', label: 'Düz Renk' },
 ];
 
 const PROGRESS_OPTIONS: Array<{ value: ProgressBarStyle; label: string }> = [

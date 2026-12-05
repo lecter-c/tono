@@ -3,7 +3,15 @@ export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon';
 export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
-export type BackgroundMode = 'solid' | 'aurora' | 'dots' | 'grid' | 'scanlines';
+export type BackgroundMode =
+  | 'solid'
+  | 'aurora'
+  | 'dots'
+  | 'grid'
+  | 'scanlines'
+  | 'orbs3d'
+  | 'wave3d'
+  | 'particles3d';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
 export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';

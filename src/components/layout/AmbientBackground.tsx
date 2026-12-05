@@ -1,5 +1,6 @@
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { Ambient3DCanvas } from './Ambient3DCanvas';
 
 export function AmbientBackground() {
   const mode = useThemeStore((s) => s.theme.surface.backgroundMode);
@@ -8,12 +9,15 @@ export function AmbientBackground() {
 
   if (mode === 'solid' || intensity <= 0.01) return null;
 
+  const is3D = mode === 'orbs3d' || mode === 'wave3d' || mode === 'particles3d';
+
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       style={{ opacity: intensity }}
     >
+      {is3D && <Ambient3DCanvas mode={mode} />}
       {mode === 'aurora' && (
         <>
           <div

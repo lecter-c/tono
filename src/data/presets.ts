@@ -17,9 +17,9 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
 };
 
 export const DEFAULT_SURFACE: SurfaceConfig = {
-  backgroundMode: 'aurora',
-  backgroundIntensity: 0.65,
-  panelOpacity: 0.78,
+  backgroundMode: 'orbs3d',
+  backgroundIntensity: 0.72,
+  panelOpacity: 0.76,
   panelBlur: 18,
   animatedBorder: false,
   uiButtonStyle: 'liquidGlass',
@@ -75,9 +75,9 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 18, floatingDock: true },
       surface: {
         ...DEFAULT_SURFACE,
-        backgroundMode: 'aurora',
-        backgroundIntensity: 0.65,
-        panelOpacity: 0.76,
+        backgroundMode: 'orbs3d',
+        backgroundIntensity: 0.75,
+        panelOpacity: 0.74,
         panelBlur: 18,
         uiButtonStyle: 'liquidGlass',
       },
@@ -303,9 +303,9 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 16, floatingDock: true, progressStyle: 'segmented' },
       surface: {
         ...DEFAULT_SURFACE,
-        backgroundMode: 'grid',
-        backgroundIntensity: 0.5,
-        panelOpacity: 0.76,
+        backgroundMode: 'wave3d',
+        backgroundIntensity: 0.65,
+        panelOpacity: 0.74,
         panelBlur: 16,
         uiButtonStyle: 'neonBeam',
       },
@@ -415,9 +415,9 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, progressStyle: 'neon' },
       surface: {
         ...DEFAULT_SURFACE,
-        backgroundMode: 'aurora',
-        backgroundIntensity: 0.8,
-        panelOpacity: 0.72,
+        backgroundMode: 'particles3d',
+        backgroundIntensity: 0.85,
+        panelOpacity: 0.7,
         panelBlur: 20,
         animatedBorder: true,
         uiButtonStyle: 'neonBeam',

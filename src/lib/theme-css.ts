@@ -18,7 +18,16 @@ const VALID_MATERIALS = new Set<ButtonMaterial>(['matte', 'metal', 'glass', 'neo
 const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
 const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
-const VALID_BG = new Set<BackgroundMode>(['solid', 'aurora', 'dots', 'grid', 'scanlines']);
+const VALID_BG = new Set<BackgroundMode>([
+  'solid',
+  'aurora',
+  'dots',
+  'grid',
+  'scanlines',
+  'orbs3d',
+  'wave3d',
+  'particles3d',
+]);
 const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);

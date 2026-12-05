@@ -5,33 +5,43 @@ import { SpatialPlaylistBar } from './SpatialPlaylistBar';
 import { usePlayerStore } from '../../store/playerStore';
 import { DEMO_PLAYLISTS } from '../../data/demoData';
 
-describe('SpatialPlaylistBar', () => {
+describe('SpatialPlaylistBar (3D Circular Carousel)', () => {
   beforeEach(() => {
     usePlayerStore.getState().resetToDemo();
   });
 
-  it('expands smoothly on mouse hover to reveal playlist names with zero images', () => {
+  it('spins infinitely via mouse wheel without opening the playlist until clicked', () => {
     const { container } = render(<SpatialPlaylistBar />);
-    const dock = screen.getByTestId('spatial-playlist-dock');
-    expect(dock).toHaveAttribute('data-expanded', 'false');
+    const carousel = screen.getByTestId('spatial-playlist-carousel');
 
-    fireEvent.mouseEnter(dock);
-    expect(dock).toHaveAttribute('data-expanded', 'true');
-    expect(screen.getByText(DEMO_PLAYLISTS[0].name)).toBeInTheDocument();
+    expect(carousel).toHaveAttribute('data-focused-id', DEMO_PLAYLISTS[0].id);
+    expect(usePlayerStore.getState().activeView).toBe('liked');
+
+    // Wheel forward -> moves focus to playlist 2 without changing activeView
+    fireEvent.wheel(carousel, { deltaY: 120 });
+    expect(carousel).toHaveAttribute('data-focused-id', DEMO_PLAYLISTS[1].id);
+    expect(usePlayerStore.getState().activeView).toBe('liked');
+
+    // Wheel backward twice -> wraps infinitely to the last playlist ("SON")
+    fireEvent.wheel(carousel, { deltaY: -120 });
+    fireEvent.wheel(carousel, { deltaY: -120 });
+    expect(carousel).toHaveAttribute(
+      'data-focused-id',
+      DEMO_PLAYLISTS[DEMO_PLAYLISTS.length - 1].id
+    );
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('opens the clicked playlist and collapses the hover shelf cleanly', async () => {
+  it('opens the focused playlist with transition when clicked', async () => {
     const user = userEvent.setup();
     render(<SpatialPlaylistBar />);
-    const dock = screen.getByTestId('spatial-playlist-dock');
+    const carousel = screen.getByTestId('spatial-playlist-carousel');
 
-    fireEvent.mouseEnter(dock);
-    const target = DEMO_PLAYLISTS[1];
-    await user.click(screen.getByRole('button', { name: new RegExp(target.name, 'i') }));
+    fireEvent.wheel(carousel, { deltaY: 120 });
+    const centerCard = screen.getByTestId('carousel-card-center');
+    await user.click(centerCard);
 
     expect(usePlayerStore.getState().activeView).toBe('playlist');
-    expect(usePlayerStore.getState().selectedPlaylistId).toBe(target.id);
-    expect(dock).toHaveAttribute('data-expanded', 'false');
+    expect(usePlayerStore.getState().selectedPlaylistId).toBe(DEMO_PLAYLISTS[1].id);
   });
 });
