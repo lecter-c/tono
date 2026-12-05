@@ -4,6 +4,7 @@ import type {
   ButtonMaterial,
   ButtonShape,
   CarouselAnimation,
+  Light3DMode,
   ListDockPosition,
   ProgressBarStyle,
   SecondaryControlMode,
@@ -49,6 +50,7 @@ const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbi
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
 const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'sculpture3d', 'off']);
+const VALID_LIGHT = new Set<Light3DMode>(['mouse', 'orbit', 'manual']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -231,6 +233,15 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       tactileVolume: isFiniteNumber(controls3D.tactileVolume)
         ? controls3D.tactileVolume
         : DEFAULT_THEME.controls3D.tactileVolume,
+      lightMode: VALID_LIGHT.has(controls3D.lightMode as Light3DMode)
+        ? (controls3D.lightMode as Light3DMode)
+        : DEFAULT_THEME.controls3D.lightMode,
+      lightX: isFiniteNumber(controls3D.lightX)
+        ? controls3D.lightX
+        : DEFAULT_THEME.controls3D.lightX,
+      lightY: isFiniteNumber(controls3D.lightY)
+        ? controls3D.lightY
+        : DEFAULT_THEME.controls3D.lightY,
     },
     layout: {
       gap: isFiniteNumber(rawLayout.gap) ? rawLayout.gap : DEFAULT_LAYOUT.gap,

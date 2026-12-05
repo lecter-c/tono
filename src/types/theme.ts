@@ -1,5 +1,6 @@
 export type ButtonShape = 'keycap' | 'disc' | 'capsule' | 'block';
 export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon' | 'chrome' | 'carbon' | 'holographic';
+export type Light3DMode = 'mouse' | 'orbit' | 'manual';
 export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
@@ -68,6 +69,9 @@ export interface Controls3DConfig {
   idlePulse: boolean;
   tactileSound: boolean;
   tactileVolume: number; // 0 .. 1
+  lightMode: Light3DMode;
+  lightX: number; // -8 .. 8
+  lightY: number; // 1 .. 9
 }
 
 export interface LayoutConfig {

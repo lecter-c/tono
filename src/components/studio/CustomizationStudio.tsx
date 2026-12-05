@@ -13,6 +13,7 @@ import {
   type ButtonShape,
   type CarouselAnimation,
   type ColorsConfig,
+  type Light3DMode,
   type ListDockPosition,
   type ProgressBarStyle,
   type ShellDesign,
@@ -112,6 +113,12 @@ const VOLUME_OPTIONS: Array<{ value: VolumeControlMode; label: string }> = [
   { value: '3d', label: 'Sadece 3D' },
   { value: '2d', label: 'Sadece 2D' },
   { value: 'both', label: 'İkisi Birden' },
+];
+
+const LIGHT_MODE_OPTIONS: Array<{ value: Light3DMode; label: string }> = [
+  { value: 'mouse', label: 'Mouse Takip' },
+  { value: 'orbit', label: 'Gezen Spot' },
+  { value: 'manual', label: 'Manuel' },
 ];
 
 const UI_BTN_OPTIONS: Array<{ value: UiButtonStyle; label: string }> = [
@@ -950,6 +957,51 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     step={0.05}
                     onChange={(v) => setControls3D({ lightIntensity: v })}
                   />
+
+                  <div className="space-y-2 pt-2">
+                    <h4 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                      3D Işık Hareketi
+                    </h4>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {LIGHT_MODE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setControls3D({ lightMode: opt.value })}
+                          className={`uiverse-btn rounded-md border py-1.5 text-xs ${
+                            theme.controls3D.lightMode === opt.value
+                              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                              : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {theme.controls3D.lightMode === 'manual' && (
+                    <>
+                      <SliderRow
+                        label="Işık Yatay Konumu (Sol ↔ Sağ)"
+                        valueText={theme.controls3D.lightX.toFixed(1)}
+                        value={theme.controls3D.lightX}
+                        min={-8}
+                        max={8}
+                        step={0.5}
+                        onChange={(v) => setControls3D({ lightX: v })}
+                      />
+                      <SliderRow
+                        label="Işık Yüksekliği"
+                        valueText={theme.controls3D.lightY.toFixed(1)}
+                        value={theme.controls3D.lightY}
+                        min={1}
+                        max={9}
+                        step={0.5}
+                        onChange={(v) => setControls3D({ lightY: v })}
+                      />
+                    </>
+                  )}
                 </section>
               </Tabs.Content>
 
