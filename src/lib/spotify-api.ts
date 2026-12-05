@@ -98,7 +98,16 @@ export class SpotifyApiClient {
     }
 
     const text = await res.text();
-    return text ? (JSON.parse(text) as T) : (undefined as T);
+    if (!text) return undefined as T;
+    const contentType = res.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return undefined as T;
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      return undefined as T;
+    }
   }
 
   async getCurrentUserId(): Promise<string> {

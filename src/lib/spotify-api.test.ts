@@ -156,4 +156,17 @@ describe('spotify-auth & spotify-api', () => {
       expect(Number(parsed.searchParams.get('limit'))).toBeLessThanOrEqual(10);
     }
   });
+
+  it('handles non-JSON 200 plain-text responses from Spotify player endpoints without throwing', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response('xe5-sNG--I', {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    await expect(api.setShuffle(true, 'dev-1')).resolves.toBeUndefined();
+  });
 });
