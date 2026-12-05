@@ -1,6 +1,17 @@
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { Ambient3DCanvas } from './Ambient3DCanvas';
+import {
+  InteractiveCanvasBackground,
+  type InteractiveBgMode,
+} from './InteractiveCanvasBackground';
+
+const INTERACTIVE_MODES = new Set<InteractiveBgMode>([
+  'threads',
+  'magnetGrid',
+  'constellation',
+  'fluidTrail',
+]);
 
 export function AmbientBackground() {
   const mode = useThemeStore((s) => s.theme.surface.backgroundMode);
@@ -10,6 +21,7 @@ export function AmbientBackground() {
   if (mode === 'solid' || intensity <= 0.01) return null;
 
   const is3D = mode === 'orbs3d' || mode === 'wave3d' || mode === 'particles3d';
+  const isInteractive = INTERACTIVE_MODES.has(mode as InteractiveBgMode);
 
   return (
     <div
@@ -17,6 +29,7 @@ export function AmbientBackground() {
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       style={{ opacity: intensity }}
     >
+      {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} />}
       {is3D && <Ambient3DCanvas mode={mode} />}
       {mode === 'aurora' && (
         <>

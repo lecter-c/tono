@@ -54,6 +54,10 @@ const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
 ];
 
 const BG_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
+  { value: 'threads', label: '✦ İplik Dalgaları' },
+  { value: 'magnetGrid', label: '✦ Manyetik Alan' },
+  { value: 'constellation', label: '✦ Etkileşimli Ağ' },
+  { value: 'fluidTrail', label: '✦ Sıvı Işık İzi' },
   { value: 'orbs3d', label: '3D Cam Küreler' },
   { value: 'wave3d', label: '3D Dalga Uzayı' },
   { value: 'particles3d', label: '3D Parçacık' },

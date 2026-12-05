@@ -4,14 +4,18 @@ export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
 export type BackgroundMode =
-  | 'solid'
+  | 'threads'
+  | 'magnetGrid'
+  | 'constellation'
+  | 'fluidTrail'
+  | 'orbs3d'
+  | 'wave3d'
+  | 'particles3d'
   | 'aurora'
   | 'dots'
   | 'grid'
   | 'scanlines'
-  | 'orbs3d'
-  | 'wave3d'
-  | 'particles3d';
+  | 'solid';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';

@@ -20,6 +20,10 @@ const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
 const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
 const VALID_BG = new Set<BackgroundMode>([
+  'threads',
+  'magnetGrid',
+  'constellation',
+  'fluidTrail',
   'solid',
   'aurora',
   'dots',
