@@ -79,7 +79,7 @@ export function PlayerGalleryCard({ searchQuery }: { searchQuery: string }) {
   const setControls3D = useThemeStore((s) => s.setControls3D);
 
   return (
-    <StudioCard title="Oynatıcı Sistemi Galerisi" badge="7 Sistem" searchQuery={searchQuery} keywords="oynatıcı sistem mekanik su duman bulut mürekkep jel sıvı cam">
+    <StudioCard title="3D Tuş Ailesi Galerisi" badge="7 Sistem" searchQuery={searchQuery} keywords="tuş ailesi 3d sistem mekanik su duman bulut mürekkep jel sıvı cam">
       <div className="grid grid-cols-2 gap-2">
         {PLAYER_SYSTEMS.map((sys) => {
           const active = playerStyle === sys.id;

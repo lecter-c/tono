@@ -7,6 +7,7 @@ import {
   createSocketGeometry,
   getCapTopZ,
 } from './buttonGeometries';
+import { createLensGeometry, createOrganicCushionGeometry, createSmokeButtonShaderMaterial } from './organicMeshGeometries';
 import type { ButtonShape } from '../../types/theme';
 
 describe('buttonGeometries', () => {
@@ -60,5 +61,22 @@ describe('buttonGeometries', () => {
       expect(geo.boundingBox!.max.z - geo.boundingBox!.min.z).toBeGreaterThan(0.02);
       geo.dispose();
     }
+  });
+
+  it('produces valid 3D organic cushion, lens geometries and procedural smoke shader', () => {
+    const cushion = createOrganicCushionGeometry(true);
+    cushion.computeBoundingBox();
+    expect(cushion.attributes.position.count).toBeGreaterThan(200);
+    expect(cushion.boundingBox!.max.z - cushion.boundingBox!.min.z).toBeGreaterThan(0.3);
+    cushion.dispose();
+
+    const lens = createLensGeometry(false);
+    expect(lens.attributes.position.count).toBeGreaterThan(200);
+    lens.dispose();
+
+    const smokeMat = createSmokeButtonShaderMaterial();
+    expect(smokeMat.uniforms.uTime).toBeDefined();
+    expect(smokeMat.uniforms.uPress).toBeDefined();
+    smokeMat.dispose();
   });
 });

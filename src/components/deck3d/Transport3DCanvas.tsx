@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
-import { createChassisPlateGeometry } from './buttonGeometries';
+import { createChassisPlateGeometry, type GlyphType } from './buttonGeometries';
 import { JogWheel3D } from './JogWheel3D';
+import { OrganicButton3D } from './OrganicButton3D';
 import { PhysicalButton3D } from './PhysicalButton3D';
 import { VolumeDial3D } from './VolumeDial3D';
 import type { ChassisStyle } from '../../types/theme';
@@ -35,6 +36,7 @@ function DeckRig({ onScrubPreview }: { onScrubPreview?: (ms: number | null) => v
   const tmpColor = useRef(new THREE.Color());
   const tmpHousing = useRef(new THREE.Color());
 
+  const playerStyle = useThemeStore((s) => s.theme.controls3D.playerStyle);
   const shape = useThemeStore((s) => s.theme.controls3D.shape);
   const material = useThemeStore((s) => s.theme.controls3D.material);
   const glyphStyle = useThemeStore((s) => s.theme.controls3D.glyphStyle);
@@ -147,8 +149,41 @@ function DeckRig({ onScrubPreview }: { onScrubPreview?: (ms: number | null) => v
     }
   });
 
-  const renderChassis = showChassis && chassisStyle !== 'floating';
+  const renderChassis = showChassis && chassisStyle !== 'floating' && playerStyle === 'mechanical';
   const chassisMatProps = getChassisMatProps(chassisStyle);
+
+  const renderTransportButton = (
+    pos: [number, number, number],
+    glyph: GlyphType,
+    onPress: () => void,
+    opts?: { isHero?: boolean; isActive?: boolean }
+  ) => {
+    if (playerStyle !== 'mechanical') {
+      return (
+        <OrganicButton3D
+          position={pos}
+          glyph={glyph}
+          family={playerStyle}
+          isHero={opts?.isHero}
+          isActive={opts?.isActive}
+          onPress={onPress}
+        />
+      );
+    }
+    return (
+      <PhysicalButton3D
+        position={pos}
+        glyph={glyph}
+        shape={shape}
+        materialPreset={material}
+        glyphStyle={glyphStyle}
+        rimStyle={rimStyle}
+        isHero={opts?.isHero}
+        isActive={opts?.isActive}
+        onPress={onPress}
+      />
+    );
+  };
 
   return (
     <>
@@ -229,63 +264,24 @@ function DeckRig({ onScrubPreview }: { onScrubPreview?: (ms: number | null) => v
           />
         )}
 
-        {showSecondary3D && (
-          <PhysicalButton3D
-            position={[-3.35 * sp, 0, 0]}
-            glyph="shuffle"
-            shape={shape}
-            materialPreset={material}
-            glyphStyle={glyphStyle}
-            rimStyle={rimStyle}
-            isActive={shuffle}
-            onPress={() => void toggleShuffle()}
-          />
+        {showSecondary3D &&
+          renderTransportButton([-3.35 * sp, 0, 0], 'shuffle', () => void toggleShuffle(), { isActive: shuffle })}
+
+        {renderTransportButton([-1.95 * sp, 0, 0], 'prev', () => void prevTrack())}
+
+        {renderTransportButton(
+          [-0.4 * sp, 0, 0],
+          isPlaying ? 'pause' : 'play',
+          () => void togglePlay(),
+          { isHero: true, isActive: isPlaying }
         )}
 
-        <PhysicalButton3D
-          position={[-1.95 * sp, 0, 0]}
-          glyph="prev"
-          shape={shape}
-          materialPreset={material}
-          glyphStyle={glyphStyle}
-          rimStyle={rimStyle}
-          onPress={() => void prevTrack()}
-        />
+        {renderTransportButton([1.15 * sp, 0, 0], 'next', () => void nextTrack())}
 
-        <PhysicalButton3D
-          position={[-0.4 * sp, 0, 0]}
-          glyph={isPlaying ? 'pause' : 'play'}
-          isHero
-          isActive={isPlaying}
-          shape={shape}
-          materialPreset={material}
-          glyphStyle={glyphStyle}
-          rimStyle={rimStyle}
-          onPress={() => void togglePlay()}
-        />
-
-        <PhysicalButton3D
-          position={[1.15 * sp, 0, 0]}
-          glyph="next"
-          shape={shape}
-          materialPreset={material}
-          glyphStyle={glyphStyle}
-          rimStyle={rimStyle}
-          onPress={() => void nextTrack()}
-        />
-
-        {showSecondary3D && (
-          <PhysicalButton3D
-            position={[2.55 * sp, 0, 0]}
-            glyph="repeat"
-            shape={shape}
-            materialPreset={material}
-            glyphStyle={glyphStyle}
-            rimStyle={rimStyle}
-            isActive={repeatMode !== 'off'}
-            onPress={() => void cycleRepeat()}
-          />
-        )}
+        {showSecondary3D &&
+          renderTransportButton([2.55 * sp, 0, 0], 'repeat', () => void cycleRepeat(), {
+            isActive: repeatMode !== 'off',
+          })}
 
         {showVolume3D && (
           <VolumeDial3D
