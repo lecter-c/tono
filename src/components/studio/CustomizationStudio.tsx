@@ -11,6 +11,7 @@ import {
   type BackgroundMode,
   type ButtonMaterial,
   type ButtonShape,
+  type CarouselAnimation,
   type ColorsConfig,
   type ProgressBarStyle,
   type SidebarPosition,
@@ -68,6 +69,14 @@ const PROGRESS_OPTIONS: Array<{ value: ProgressBarStyle; label: string }> = [
   { value: 'segmented', label: 'LED Segment' },
   { value: 'line', label: 'İnce Çizgi' },
   { value: 'block', label: 'Kalın Blok' },
+];
+
+const CAROUSEL_OPTIONS: Array<{ value: CarouselAnimation; label: string }> = [
+  { value: 'cascade', label: '3D Şelale' },
+  { value: 'coverflow', label: '3D CoverFlow' },
+  { value: 'orbit', label: '3D Yörünge' },
+  { value: 'flip', label: '3D Çevirme' },
+  { value: 'fan', label: '3D Yelpaze' },
 ];
 
 const SIDEBAR_OPTIONS: Array<{ value: SidebarPosition; label: string }> = [
@@ -334,6 +343,28 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                       onChange={(v) => setLayout({ sidebarWidth: v })}
                     />
                   )}
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    3D Çalma Listesi Çark Animasyonu
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {CAROUSEL_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setLayout({ carouselAnimation: opt.value })}
+                        className={`uiverse-btn rounded-md border py-1.5 text-xs transition-colors ${
+                          theme.layout.carouselAnimation === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </section>
 
                 <section className="space-y-2 border-t border-[var(--color-border)] pt-4">

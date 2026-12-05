@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { SpatialPlaylistBar } from './SpatialPlaylistBar';
 import { usePlayerStore } from '../../store/playerStore';
+import { useThemeStore } from '../../store/themeStore';
 import { DEMO_PLAYLISTS } from '../../data/demoData';
 
 describe('SpatialPlaylistBar (3D Circular Carousel)', () => {
   beforeEach(() => {
     usePlayerStore.getState().resetToDemo();
+    useThemeStore.getState().resetTheme();
   });
 
   it('spins infinitely via mouse wheel without opening the playlist until clicked', () => {
@@ -43,5 +45,18 @@ describe('SpatialPlaylistBar (3D Circular Carousel)', () => {
 
     expect(usePlayerStore.getState().activeView).toBe('playlist');
     expect(usePlayerStore.getState().selectedPlaylistId).toBe(DEMO_PLAYLISTS[1].id);
+  });
+
+  it('supports switching across all 5 3D carousel animations', () => {
+    const modes = ['cascade', 'coverflow', 'orbit', 'flip', 'fan'] as const;
+    const { rerender } = render(<SpatialPlaylistBar />);
+    for (const mode of modes) {
+      useThemeStore.getState().setLayout({ carouselAnimation: mode });
+      rerender(<SpatialPlaylistBar />);
+      expect(screen.getByTestId('spatial-playlist-carousel')).toHaveAttribute(
+        'data-animation',
+        mode
+      );
+    }
   });
 });

@@ -13,6 +13,7 @@ export type BackgroundMode =
   | 'wave3d'
   | 'particles3d';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
+export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
 export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';
 export type UiInputStyle = 'glowFocus' | 'recessed' | 'cyber';
@@ -74,6 +75,7 @@ export interface LayoutConfig {
   showDuration: boolean;
   showFilterBar: boolean;
   progressStyle: ProgressBarStyle;
+  carouselAnimation: CarouselAnimation;
 }
 
 export interface SurfaceConfig {

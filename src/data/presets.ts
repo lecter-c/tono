@@ -14,6 +14,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   showDuration: true,
   showFilterBar: true,
   progressStyle: 'neon',
+  carouselAnimation: 'cascade',
 };
 
 export const DEFAULT_SURFACE: SurfaceConfig = {

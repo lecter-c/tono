@@ -1,6 +1,7 @@
 import { useEffect, useState, type WheelEvent } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import type { CarouselAnimation } from '../../types/theme';
 
 function runSpatialTransition(action: () => void) {
   const doc = document as Document & {
@@ -13,71 +14,119 @@ function runSpatialTransition(action: () => void) {
   }
 }
 
-const SLOTS = [-4, -3, -2, -1, 0, 1, 2, 3, 4] as const;
-
-interface SlotTransform {
-  x: number;
-  y: number;
-  z: number;
-  rotateY: number;
+interface CardStyle {
+  transform: string;
   width: number;
   height: number;
   opacity: number;
   zIndex: number;
+  visible: boolean;
 }
 
-function getSlotTransform(offset: number): SlotTransform {
+function getCircularOffset(index: number, focusedIndex: number, count: number): number {
+  let diff = index - focusedIndex;
+  const half = count / 2;
+  if (diff > half) diff -= count;
+  if (diff < -half) diff += count;
+  return diff;
+}
+
+function getCardStyle(offset: number, mode: CarouselAnimation): CardStyle {
   const abs = Math.abs(offset);
   const sign = Math.sign(offset);
 
-  switch (abs) {
-    case 0:
-      return { x: 0, y: 12, z: 64, rotateY: 0, width: 152, height: 108, opacity: 1, zIndex: 50 };
-    case 1:
-      return {
-        x: sign * 144,
-        y: 2,
-        z: 16,
-        rotateY: -sign * 16,
-        width: 122,
-        height: 92,
-        opacity: 0.9,
-        zIndex: 40,
-      };
-    case 2:
-      return {
-        x: sign * 260,
-        y: -7,
-        z: -32,
-        rotateY: -sign * 28,
-        width: 98,
-        height: 76,
-        opacity: 0.72,
-        zIndex: 30,
-      };
-    case 3:
-      return {
-        x: sign * 354,
-        y: -15,
-        z: -76,
-        rotateY: -sign * 38,
-        width: 78,
-        height: 62,
-        opacity: 0.5,
-        zIndex: 20,
-      };
-    default:
-      return {
-        x: sign * 428,
-        y: -22,
-        z: -116,
-        rotateY: -sign * 46,
-        width: 60,
-        height: 48,
-        opacity: 0.3,
-        zIndex: 10,
-      };
+  if (abs > 4) {
+    return {
+      transform: `translate3d(${sign * 560}px, -28px, -160px) scale(0.4)`,
+      width: 64,
+      height: 52,
+      opacity: 0,
+      zIndex: 1,
+      visible: false,
+    };
   }
+
+  if (mode === 'coverflow') {
+    const x = abs === 0 ? 0 : sign * (126 + (abs - 1) * 92);
+    const z = abs === 0 ? 52 : -24 - (abs - 1) * 34;
+    const rotY = abs === 0 ? 0 : -sign * (46 + (abs - 1) * 5);
+    const y = abs === 0 ? 4 : -4 - abs * 3;
+    return {
+      transform: `translate3d(${x}px, ${y}px, ${z}px) rotateY(${rotY}deg)`,
+      width: abs === 0 ? 156 : Math.max(76, 126 - abs * 13),
+      height: abs === 0 ? 104 : Math.max(58, 92 - abs * 9),
+      opacity: Math.max(0.28, 1 - abs * 0.18),
+      zIndex: 50 - abs * 10,
+      visible: true,
+    };
+  }
+
+  if (mode === 'orbit') {
+    const angle = offset * 0.36; // radians along a 3D cylindrical ring
+    const radiusX = 430;
+    const radiusZ = 150;
+    const x = Math.sin(angle) * radiusX;
+    const z = (Math.cos(angle) - 1) * radiusZ + (abs === 0 ? 46 : 0);
+    const y = -Math.abs(Math.sin(angle)) * 22 + (abs === 0 ? 6 : 0);
+    const rotY = -angle * (180 / Math.PI) * 1.15;
+    return {
+      transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg)`,
+      width: abs === 0 ? 154 : Math.max(70, 126 - abs * 14),
+      height: abs === 0 ? 104 : Math.max(54, 90 - abs * 9),
+      opacity: Math.max(0.24, 1 - abs * 0.19),
+      zIndex: 50 - abs * 10,
+      visible: true,
+    };
+  }
+
+  if (mode === 'flip') {
+    const x =
+      abs === 0 ? 0 : sign * (abs === 1 ? 162 : abs === 2 ? 292 : abs === 3 ? 396 : 478);
+    const y = abs === 0 ? 4 : -abs * 6;
+    const z = abs === 0 ? 48 : -abs * 36;
+    const rotX = abs === 0 ? 0 : 18 + abs * 4;
+    const rotY = -sign * abs * 16;
+    return {
+      transform: `translate3d(${x}px, ${y}px, ${z}px) rotateX(${rotX}deg) rotateY(${rotY}deg)`,
+      width: abs === 0 ? 156 : Math.max(66, 128 - abs * 16),
+      height: abs === 0 ? 104 : Math.max(52, 92 - abs * 10),
+      opacity: Math.max(0.26, 1 - abs * 0.19),
+      zIndex: 50 - abs * 10,
+      visible: true,
+    };
+  }
+
+  if (mode === 'fan') {
+    const x =
+      abs === 0 ? 0 : sign * (abs === 1 ? 154 : abs === 2 ? 282 : abs === 3 ? 386 : 466);
+    const y = abs === 0 ? 6 : abs * abs * 2.5 - abs * 9;
+    const z = abs === 0 ? 46 : -abs * 28;
+    const rotZ = sign * abs * 5.5;
+    const rotY = -sign * abs * 10;
+    return {
+      transform: `translate3d(${x}px, ${y}px, ${z}px) rotateZ(${rotZ}deg) rotateY(${rotY}deg)`,
+      width: abs === 0 ? 156 : Math.max(68, 128 - abs * 15),
+      height: abs === 0 ? 104 : Math.max(54, 92 - abs * 9),
+      opacity: Math.max(0.28, 1 - abs * 0.18),
+      zIndex: 50 - abs * 10,
+      visible: true,
+    };
+  }
+
+  // Default: 'cascade' — exact downward-arching 3D cascade from user's sketch
+  const x =
+    abs === 0 ? 0 : sign * (abs === 1 ? 162 : abs === 2 ? 294 : abs === 3 ? 398 : 480);
+  const y = abs === 0 ? 8 : abs === 1 ? -2 : abs === 2 ? -11 : abs === 3 ? -19 : -25;
+  const z = abs === 0 ? 44 : abs === 1 ? 6 : abs === 2 ? -34 : abs === 3 ? -72 : -108;
+  const rotY = -sign * (abs === 1 ? 14 : abs === 2 ? 24 : abs === 3 ? 34 : 42);
+  return {
+    transform: `translate3d(${x}px, ${y}px, ${z}px) rotateY(${rotY}deg)`,
+    width: abs === 0 ? 156 : abs === 1 ? 128 : abs === 2 ? 102 : abs === 3 ? 80 : 62,
+    height: abs === 0 ? 104 : abs === 1 ? 90 : abs === 2 ? 74 : abs === 3 ? 60 : 48,
+    opacity: abs === 0 ? 1 : abs === 1 ? 0.88 : abs === 2 ? 0.68 : abs === 3 ? 0.46 : 0.28,
+    zIndex: 50 - abs * 10,
+    visible: true,
+  };
 }
 
 export function SpatialPlaylistBar() {
@@ -86,6 +135,7 @@ export function SpatialPlaylistBar() {
   const selectedPlaylistId = usePlayerStore((s) => s.selectedPlaylistId);
   const selectPlaylist = usePlayerStore((s) => s.selectPlaylist);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+  const carouselAnimation = useThemeStore((s) => s.theme.layout.carouselAnimation);
 
   const [focusedIndex, setFocusedIndex] = useState(0);
 
@@ -127,40 +177,44 @@ export function SpatialPlaylistBar() {
     <section
       data-testid="spatial-playlist-carousel"
       data-focused-id={focusedPlaylist.id}
+      data-animation={carouselAnimation}
       aria-label="3D Çalma Listesi Çarkı"
       onWheel={handleWheel}
-      className="relative z-20 mx-auto flex h-[136px] w-full max-w-5xl shrink-0 items-center justify-center overflow-hidden select-none"
-      style={{ perspective: '1100px' }}
+      className="relative z-20 mx-auto flex h-[156px] w-full max-w-5xl shrink-0 items-center justify-center overflow-hidden py-3 select-none"
+      style={{ perspective: '1150px' }}
     >
       <div
         className="relative flex h-full w-full items-center justify-center"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        {SLOTS.map((offset) => {
-          const itemIdx = ((focusedIndex + offset) % count + count) % count;
-          const pl = playlists[itemIdx];
-          const t = getSlotTransform(offset);
+        {playlists.map((pl, itemIdx) => {
+          const offset = getCircularOffset(itemIdx, focusedIndex, count);
+          const s = getCardStyle(offset, carouselAnimation);
           const isCenter = offset === 0;
           const isOpened = activeView === 'playlist' && selectedPlaylistId === pl.id;
           const isLast = itemIdx === count - 1;
 
           return (
             <button
-              key={`slot-${offset}`}
+              key={pl.id}
               type="button"
-              data-testid={isCenter ? 'carousel-card-center' : `carousel-card-${offset}`}
+              data-testid={isCenter ? 'carousel-card-center' : `carousel-card-${pl.id}`}
               aria-label={pl.name}
+              aria-hidden={!s.visible}
+              tabIndex={s.visible ? 0 : -1}
               title={`${pl.name} (${pl.trackCount} parça) · Tekerlek ile çevir, tıkla aç`}
               onClick={() => openPlaylist(pl.id, itemIdx)}
               style={{
                 position: 'absolute',
-                width: `${t.width}px`,
-                height: `${t.height}px`,
-                opacity: t.opacity,
-                zIndex: t.zIndex,
-                transform: `translate3d(${t.x}px, ${t.y}px, ${t.z}px) rotateY(${t.rotateY}deg)`,
-                transition:
-                  'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease, border-color 220ms ease, box-shadow 240ms ease',
+                width: `${s.width}px`,
+                height: `${s.height}px`,
+                opacity: s.opacity,
+                zIndex: s.zIndex,
+                pointerEvents: s.visible ? 'auto' : 'none',
+                transform: s.transform,
+                transition: s.visible
+                  ? 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 380ms cubic-bezier(0.22, 1, 0.36, 1), height 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease, border-color 220ms ease, box-shadow 260ms ease'
+                  : 'opacity 180ms ease',
               }}
               className={`deck-panel group flex cursor-pointer flex-col justify-between overflow-hidden p-2.5 text-left will-change-transform ${
                 animatedBorder && isCenter ? 'deck-panel-animated' : ''

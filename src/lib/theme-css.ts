@@ -3,6 +3,7 @@ import type {
   BackgroundMode,
   ButtonMaterial,
   ButtonShape,
+  CarouselAnimation,
   ProgressBarStyle,
   SecondaryControlMode,
   SidebarPosition,
@@ -29,6 +30,7 @@ const VALID_BG = new Set<BackgroundMode>([
   'particles3d',
 ]);
 const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
+const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -240,6 +242,9 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       progressStyle: VALID_PROGRESS.has(rawLayout.progressStyle as ProgressBarStyle)
         ? (rawLayout.progressStyle as ProgressBarStyle)
         : DEFAULT_LAYOUT.progressStyle,
+      carouselAnimation: VALID_CAROUSEL.has(rawLayout.carouselAnimation as CarouselAnimation)
+        ? (rawLayout.carouselAnimation as CarouselAnimation)
+        : DEFAULT_LAYOUT.carouselAnimation,
     },
     surface: {
       backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)
