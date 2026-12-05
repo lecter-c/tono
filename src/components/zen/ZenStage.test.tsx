@@ -9,6 +9,11 @@ vi.mock('../deck3d/Transport3DCanvas', () => ({
   Transport3DCanvas: () => <div data-testid="transport-3d-canvas" />,
 }));
 
+vi.mock('./Showcase3DCanvas', () => ({
+  SHOWCASE_3D_MODES: new Set(['gyroscope3d', 'kineticIris3d', 'doubleHelix3d', 'crystalCluster3d', 'origamiFlower3d', 'tensegrity3d', 'lissajous3d', 'helicoid3d', 'metaball3d', 'waveDisc3d']),
+  Showcase3DCanvas: ({ mode }: { mode: string }) => <div data-testid="showcase-3d-canvas" data-mode={mode} />,
+}));
+
 describe('ZenStage', () => {
   beforeEach(() => {
     usePlayerStore.getState().resetToDemo();
@@ -22,13 +27,15 @@ describe('ZenStage', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('cycles visualizer styles and triggers exit callback', async () => {
+  it('opens direct visualizer selector and switches to new 3D showcase objects', async () => {
     const user = userEvent.setup();
     const onExitZen = vi.fn();
     render(<ZenStage onExitZen={onExitZen} onOpenStudio={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: /Spektrum/i }));
-    expect(useThemeStore.getState().theme.layout.visualizerStyle).toBe('halo');
+    await user.click(screen.getByRole('button', { name: /Jiroskop/i }));
+    expect(useThemeStore.getState().theme.layout.visualizerStyle).toBe('gyroscope3d');
+    expect(screen.getByTestId('showcase-3d-canvas')).toHaveAttribute('data-mode', 'gyroscope3d');
 
     await user.click(screen.getByRole('button', { name: /Zen modundan çık/i }));
     expect(onExitZen).toHaveBeenCalledTimes(1);

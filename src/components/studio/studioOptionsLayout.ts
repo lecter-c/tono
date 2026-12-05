@@ -14,8 +14,18 @@ import type {
 } from '../../types/theme';
 
 export const BG_SHADER_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'silkShader', label: '✦ GLSL Sıvı İpek' },
-  { value: 'plasmaShader', label: '✦ GLSL Plazma' },
+  { value: 'silkShader', label: '✦ Sıvı İpek' },
+  { value: 'plasmaShader', label: '✦ Plazma' },
+  { value: 'iridescentSea', label: '✦ Sedef Denizi' },
+  { value: 'prismaticBurst', label: '✦ Prizmatik Kırılma' },
+  { value: 'voronoiCells', label: '✦ Mineral Hücreler' },
+  { value: 'topoFlow', label: '✦ Topoğrafik Akış' },
+  { value: 'volumetricFog', label: '✦ Hacimsel Sis' },
+  { value: 'moireField', label: '✦ Moiré Alanı' },
+  { value: 'eclipseCorona', label: '✦ Tutulma Koronası' },
+  { value: 'spiralInk', label: '✦ Spiral Mürekkep' },
+  { value: 'sandRipples', label: '✦ Kum Dalgaları' },
+  { value: 'grainGradient', label: '✦ Grenli Alanlar' },
 ];
 
 export const BG_INTERACTIVE_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [

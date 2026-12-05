@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
+import { VIZ_CYCLE_LIST } from '../data/visualizerCatalog';
 import { playButtonSound } from '../lib/tactileSound';
 import { usePlayerStore } from '../store/playerStore';
 import { useThemeStore } from '../store/themeStore';
-import type { VisualizerStyle } from '../types/theme';
 
 function triggerKeyFeedback(glyph: string) {
   window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph } }));
@@ -29,8 +29,6 @@ interface ShortcutOptions {
   onToggleQueue?: () => void;
   onToggleShortcutGuide?: () => void;
 }
-
-const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'ditherOled', 'off'];
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -141,7 +139,7 @@ export function useKeyboardShortcuts({
         e.preventDefault();
         const themeStore = useThemeStore.getState();
         const current = themeStore.theme.layout.visualizerStyle;
-        const next = VIZ_CYCLE[(VIZ_CYCLE.indexOf(current) + 1) % VIZ_CYCLE.length];
+        const next = VIZ_CYCLE_LIST[(VIZ_CYCLE_LIST.indexOf(current) + 1) % VIZ_CYCLE_LIST.length];
         themeStore.setLayout({ visualizerStyle: next });
         return;
       }

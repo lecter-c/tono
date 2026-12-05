@@ -14,7 +14,20 @@ const INTERACTIVE_MODES = new Set<InteractiveBgMode>([
   'fluidTrail',
 ]);
 
-const SHADER_MODES = new Set<ShaderBgMode>(['silkShader', 'plasmaShader']);
+const SHADER_MODES = new Set<ShaderBgMode>([
+  'silkShader',
+  'plasmaShader',
+  'iridescentSea',
+  'prismaticBurst',
+  'voronoiCells',
+  'topoFlow',
+  'volumetricFog',
+  'moireField',
+  'eclipseCorona',
+  'spiralInk',
+  'sandRipples',
+  'grainGradient',
+]);
 
 export function AmbientBackground() {
   const mode = useThemeStore((s) => s.theme.surface.backgroundMode);

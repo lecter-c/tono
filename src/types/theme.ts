@@ -42,6 +42,16 @@ export type SidebarPosition = 'left' | 'right' | 'hidden';
 export type BackgroundMode =
   | 'silkShader'
   | 'plasmaShader'
+  | 'iridescentSea'
+  | 'prismaticBurst'
+  | 'voronoiCells'
+  | 'topoFlow'
+  | 'volumetricFog'
+  | 'moireField'
+  | 'eclipseCorona'
+  | 'spiralInk'
+  | 'sandRipples'
+  | 'grainGradient'
   | 'threads'
   | 'magnetGrid'
   | 'constellation'
@@ -58,7 +68,25 @@ export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
 export type ListDockPosition = 'top' | 'left' | 'right' | 'bottom';
-export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'orbitRings' | 'kineticRibbon' | 'sculpture3d' | 'ditherOled' | 'off';
+export type VisualizerStyle =
+  | 'bars'
+  | 'halo'
+  | 'wave'
+  | 'orbitRings'
+  | 'kineticRibbon'
+  | 'sculpture3d'
+  | 'ditherOled'
+  | 'gyroscope3d'
+  | 'kineticIris3d'
+  | 'doubleHelix3d'
+  | 'crystalCluster3d'
+  | 'origamiFlower3d'
+  | 'tensegrity3d'
+  | 'lissajous3d'
+  | 'helicoid3d'
+  | 'metaball3d'
+  | 'waveDisc3d'
+  | 'off';
 export type ZenScale = 'compact' | 'stage' | 'panoramic';
 export type VuMeterStyle = 'analog' | 'led' | 'off';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';

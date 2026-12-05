@@ -1,3 +1,4 @@
+import { VISUALIZER_CATALOG } from '../../data/visualizerCatalog';
 import { useThemeStore } from '../../store/themeStore';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import {
@@ -34,6 +35,14 @@ export function VisualTab({ searchQuery }: { searchQuery: string }) {
           <div className="text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">Klasik</div>
           <OptionGrid options={BG_CLASSIC_OPTIONS} value={surface.backgroundMode} onChange={(backgroundMode) => setSurface({ backgroundMode })} />
         </div>
+      </StudioCard>
+
+      <StudioCard title="Vitrin 3D Objeleri & Görselleştirici" badge={`${VISUALIZER_CATALOG.length}`} defaultOpen={false} searchQuery={searchQuery} keywords="vitrin 3d obje jiroskop iris sarmal kristal origami metaball">
+        <OptionGrid
+          options={VISUALIZER_CATALOG.map((v) => ({ value: v.id, label: v.label }))}
+          value={layout.visualizerStyle}
+          onChange={(visualizerStyle) => setLayout({ visualizerStyle })}
+        />
       </StudioCard>
 
       <StudioCard title="Cam, Opaklık & Film Dokusu" defaultOpen={false} searchQuery={searchQuery} keywords="cam blur opaklık glint gren vinyet">

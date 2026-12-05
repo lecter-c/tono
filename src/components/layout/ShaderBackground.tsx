@@ -5,7 +5,22 @@ import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
-export type ShaderBgMode = 'silkShader' | 'plasmaShader';
+import { SHADER_PACK_A } from './shaderPackA';
+import { SHADER_PACK_B } from './shaderPackB';
+
+export type ShaderBgMode =
+  | 'silkShader'
+  | 'plasmaShader'
+  | 'iridescentSea'
+  | 'prismaticBurst'
+  | 'voronoiCells'
+  | 'topoFlow'
+  | 'volumetricFog'
+  | 'moireField'
+  | 'eclipseCorona'
+  | 'spiralInk'
+  | 'sandRipples'
+  | 'grainGradient';
 
 const shaderMouse = { x: 0.5, y: 0.5 };
 
@@ -153,6 +168,13 @@ function ShaderPlane({ mode }: { mode: ShaderBgMode }) {
     mat.uniforms.uColorB.value.lerp(tmpB, lerp);
   });
 
+  const fragmentShader =
+    mode === 'silkShader'
+      ? SILK_FRAGMENT_SHADER
+      : mode === 'plasmaShader'
+        ? PLASMA_FRAGMENT_SHADER
+        : (SHADER_PACK_A[mode] ?? SHADER_PACK_B[mode] ?? SILK_FRAGMENT_SHADER);
+
   return (
     <mesh frustumCulled={false}>
       <planeGeometry args={[2, 2]} />
@@ -160,7 +182,7 @@ function ShaderPlane({ mode }: { mode: ShaderBgMode }) {
         key={mode}
         ref={matRef}
         vertexShader={VERTEX_SHADER}
-        fragmentShader={mode === 'silkShader' ? SILK_FRAGMENT_SHADER : PLASMA_FRAGMENT_SHADER}
+        fragmentShader={fragmentShader}
         uniforms={uniforms}
         depthTest={false}
         depthWrite={false}

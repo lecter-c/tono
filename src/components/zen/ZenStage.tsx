@@ -1,42 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
 import { Heart, Minimize2, Moon, RotateCcw, SlidersHorizontal, Waves } from 'lucide-react';
+import { VIZ_CYCLE_LIST, VIZ_LABELS_MAP, VISUALIZER_CATALOG } from '../../data/visualizerCatalog';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { AudioVisualizer } from '../player/AudioVisualizer';
 import { DitherOledCanvas } from './DitherOledCanvas';
 import { KineticRibbonCanvas } from './KineticRibbonCanvas';
 import { Sculpture3DCanvas } from './Sculpture3DCanvas';
+import { SHOWCASE_3D_MODES, Showcase3DCanvas, type Showcase3DMode } from './Showcase3DCanvas';
 import { ProgressBar } from '../player/ProgressBar';
 import { PlayerEngineHost } from '../player/PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { FocusTimerWidget } from '../ui/FocusTimerWidget';
-import type { VisualizerStyle, ZenScale } from '../../types/theme';
+import type { ZenScale } from '../../types/theme';
 
 interface ZenStageProps {
   onExitZen: () => void;
   onOpenStudio: () => void;
 }
-
-const VIZ_CYCLE: VisualizerStyle[] = [
-  'bars',
-  'halo',
-  'wave',
-  'orbitRings',
-  'kineticRibbon',
-  'sculpture3d',
-  'ditherOled',
-  'off',
-];
-const VIZ_LABELS: Record<VisualizerStyle, string> = {
-  bars: 'Spektrum',
-  halo: 'Halo',
-  wave: 'Dalga',
-  orbitRings: 'Ritim Halkası',
-  kineticRibbon: 'Möbius Şeridi',
-  sculpture3d: '3D Heykel',
-  ditherOled: 'Dither OLED',
-  off: 'Kapalı',
-};
 
 const ZEN_SCALE_OPTIONS: Array<{ value: ZenScale; label: string }> = [
   { value: 'compact', label: 'Odak' },
@@ -85,8 +67,8 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
   }, [zenScale]);
 
   const cycleVisualizer = () => {
-    const idx = VIZ_CYCLE.indexOf(visualizerStyle);
-    const next = VIZ_CYCLE[(idx + 1) % VIZ_CYCLE.length];
+    const idx = VIZ_CYCLE_LIST.indexOf(visualizerStyle);
+    const next = VIZ_CYCLE_LIST[(idx + 1) % VIZ_CYCLE_LIST.length];
     setLayout({ visualizerStyle: next });
   };
 
@@ -99,6 +81,9 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
     }
     if (visualizerStyle === 'ditherOled') {
       return <DitherOledCanvas height={h} />;
+    }
+    if (SHOWCASE_3D_MODES.has(visualizerStyle)) {
+      return <Showcase3DCanvas mode={visualizerStyle as Showcase3DMode} height={h} />;
     }
     return <AudioVisualizer height={h} />;
   };
@@ -165,15 +150,43 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
               <span className="tabular-nums">{remainingMin} dk</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={cycleVisualizer}
-            title="Görselleştirici stilini değiştir"
-            className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-xs text-[var(--color-text)]"
-          >
-            <Waves className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            <span>{VIZ_LABELS[visualizerStyle]}</span>
-          </button>
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <button
+                type="button"
+                onDoubleClick={cycleVisualizer}
+                title="Görselleştirici stilini değiştir (V)"
+                className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-xs text-[var(--color-text)]"
+              >
+                <Waves className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <span>{VIZ_LABELS_MAP[visualizerStyle] ?? 'Spektrum'}</span>
+              </button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content sideOffset={8} align="end" className="deck-panel z-50 max-h-[60vh] w-72 overflow-y-auto p-2.5 shadow-2xl outline-none">
+                <div className="mb-1.5 px-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                  Vitrin & Görselleştiriciler
+                </div>
+                <div className="grid grid-cols-1 gap-1">
+                  {VISUALIZER_CATALOG.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setLayout({ visualizerStyle: item.id })}
+                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs ${
+                        visualizerStyle === item.id
+                          ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
+                          : 'text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]/60'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-[10px] text-[var(--color-muted)]">{item.category.toUpperCase()}</span>
+                    </button>
+                  ))}
+                </div>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
 
           <button
             type="button"
