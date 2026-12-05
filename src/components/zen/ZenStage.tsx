@@ -40,7 +40,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
     <section
       data-testid="zen-stage"
       aria-label="Zen Sahne Modu"
-      className="spatial-stage-transition relative z-10 flex min-h-0 flex-1 flex-col items-center justify-between px-6 py-6"
+      className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between px-6 py-5"
     >
       {/* Minimal floating top-right Zen controls */}
       <div className="flex w-full max-w-5xl items-center justify-between">

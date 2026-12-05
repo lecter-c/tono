@@ -146,14 +146,22 @@ function ParticlesScene() {
   const matRef = useRef<THREE.PointsMaterial>(null);
   const tmpColor = useMemo(() => new THREE.Color(), []);
 
-  const count = 420;
+  const count = 650;
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 3);
+    const rand = (seed: number) => {
+      const v = Math.sin(seed) * 43758.5453123;
+      return v - Math.floor(v);
+    };
+    // Symmetric 360-degree spherical shell + volume so rotating never leaves empty gaps
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 18;
-      positions[i * 3 + 1] = (Math.sin(i * 78.233) * 24634.6345 % 1) * 11;
-      positions[i * 3 + 2] = -((Math.abs(Math.sin(i * 39.425)) * 12) + 1);
+      const theta = rand(i * 12.9898 + 1.1) * Math.PI * 2;
+      const phi = Math.acos(2 * rand(i * 78.233 + 2.3) - 1);
+      const radius = 4.5 + rand(i * 39.425 + 3.7) * 14;
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.cos(phi) * 0.65;
+      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
     }
     g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return g;
@@ -168,9 +176,9 @@ function ParticlesScene() {
     const { glow, colors } = useThemeStore.getState().theme;
 
     if (pointsRef.current) {
-      pointsRef.current.rotation.y += dt * (isPlaying ? 0.09 : 0.03);
+      pointsRef.current.rotation.y += dt * (isPlaying ? 0.065 : 0.025);
       pointsRef.current.rotation.x += (-mouseRef.y * 0.14 - pointsRef.current.rotation.x) * lerp;
-      pointsRef.current.position.x += (mouseRef.x * 0.55 - pointsRef.current.position.x) * lerp;
+      pointsRef.current.position.x += (mouseRef.x * 0.4 - pointsRef.current.position.x) * lerp;
     }
 
     if (matRef.current) {
@@ -181,7 +189,7 @@ function ParticlesScene() {
 
   return (
     <points ref={pointsRef} geometry={geo}>
-      <pointsMaterial ref={matRef} size={0.085} transparent opacity={0.78} sizeAttenuation />
+      <pointsMaterial ref={matRef} size={0.09} transparent opacity={0.82} sizeAttenuation />
     </points>
   );
 }

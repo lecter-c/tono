@@ -200,9 +200,14 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
           const mdy = pointer.y - n.y;
           const mDist = Math.hypot(mdx, mdy);
           if (mDist < 220 && mDist > 1) {
-            // Subtle magnetic attraction toward cursor
-            n.x += (mdx / mDist) * 0.35;
-            n.y += (mdy / mDist) * 0.35;
+            // Orbit/repel gently so nodes NEVER clump up or empty the rest of the screen
+            if (mDist < 85) {
+              n.x -= (mdx / mDist) * 0.45;
+              n.y -= (mdy / mDist) * 0.45;
+            } else {
+              n.x += (-mdy / mDist) * 0.25;
+              n.y += (mdx / mDist) * 0.25;
+            }
             ctx.beginPath();
             ctx.moveTo(n.x, n.y);
             ctx.lineTo(pointer.x, pointer.y);
@@ -230,6 +235,20 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
           ctx.fill();
         }
       } else if (mode === 'fluidTrail') {
+        // Continuous ambient drifting plasma orbs so the screen never goes empty when mouse is idle
+        for (let k = 0; k < 4; k++) {
+          const ax = width * (0.2 + k * 0.2) + Math.sin(time * (0.55 + k * 0.17) + k * 2.1) * width * 0.16;
+          const ay = height * (0.35 + (k % 2) * 0.3) + Math.cos(time * (0.48 + k * 0.13) + k * 1.7) * height * 0.22;
+          const rad = (170 + k * 28) * (0.9 + rhythm.bass * 0.3);
+          const amb = ctx.createRadialGradient(ax, ay, 0, ax, ay, rad);
+          amb.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.18)`);
+          amb.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          ctx.fillStyle = amb;
+          ctx.beginPath();
+          ctx.arc(ax, ay, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         // Ambient cursor aura
         const aura = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 260);
         aura.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.28)`);
