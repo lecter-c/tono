@@ -9,6 +9,8 @@ import type {
   UiButtonStyle,
   UiInputStyle,
   UiToggleStyle,
+  VuMeterStyle,
+  ZenScale,
 } from '../../types/theme';
 
 export const BG_SHADER_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
@@ -70,6 +72,18 @@ export const PROGRESS_OPTIONS: Array<{ value: ProgressBarStyle; label: string }>
   { value: 'segmented', label: 'LED Segment' },
   { value: 'line', label: 'İnce Çizgi' },
   { value: 'block', label: 'Kalın Blok' },
+];
+
+export const ZEN_SCALE_OPTIONS: Array<{ value: ZenScale; label: string }> = [
+  { value: 'compact', label: 'Kompakt' },
+  { value: 'stage', label: 'Sahne' },
+  { value: 'panoramic', label: 'Panoramik' },
+];
+
+export const VU_METER_OPTIONS: Array<{ value: VuMeterStyle; label: string }> = [
+  { value: 'analog', label: 'Analog İbre' },
+  { value: 'led', label: 'LED Segment' },
+  { value: 'off', label: 'Kapalı' },
 ];
 
 export const UI_BTN_OPTIONS: Array<{ value: UiButtonStyle; label: string }> = [

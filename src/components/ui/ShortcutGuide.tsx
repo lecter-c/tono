@@ -4,6 +4,7 @@ import { useThemeStore } from '../../store/themeStore';
 interface ShortcutGuideProps {
   expanded: boolean;
   onToggleExpanded: () => void;
+  hiddenByOverlay?: boolean;
 }
 
 const PLAYBACK_SHORTCUTS = [
@@ -38,9 +39,9 @@ const QUICK_ITEMS = [
   { keys: 'Ctrl+K', label: 'Komut' },
 ];
 
-export function ShortcutGuide({ expanded, onToggleExpanded }: ShortcutGuideProps) {
+export function ShortcutGuide({ expanded, onToggleExpanded, hiddenByOverlay = false }: ShortcutGuideProps) {
   const showShortcutGuide = useThemeStore((s) => s.theme.layout.showShortcutGuide);
-  if (!showShortcutGuide) return null;
+  if (!showShortcutGuide || hiddenByOverlay) return null;
 
   return (
     <aside
@@ -48,11 +49,11 @@ export function ShortcutGuide({ expanded, onToggleExpanded }: ShortcutGuideProps
       className="fixed bottom-3 left-3 z-30 hidden max-w-[92vw] flex-col items-start gap-2 md:flex"
     >
       {expanded && (
-        <div className="deck-panel w-[460px] max-w-[90vw] p-3.5 shadow-2xl">
+        <div className="deck-panel max-h-[55vh] w-[440px] max-w-[90vw] overflow-y-auto p-3.5 shadow-2xl">
           <div className="mb-2.5 flex items-center justify-between border-b border-[var(--color-border)] pb-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text)]">
               <Keyboard className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-              <span>Tüm Klavye Kısayolları</span>
+              <span>Klavye Kısayolları</span>
             </div>
             <button
               type="button"
@@ -100,19 +101,10 @@ export function ShortcutGuide({ expanded, onToggleExpanded }: ShortcutGuideProps
         type="button"
         onClick={onToggleExpanded}
         title="Tüm kısayolları göster / gizle (?)"
-        className="deck-panel flex items-center gap-2.5 px-2.5 py-1.5 text-[11px] text-[var(--color-muted)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
+        className="deck-panel flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] text-[var(--color-muted)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
       >
         <Keyboard className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent)]" />
-        <div className="flex items-center gap-2">
-          {QUICK_ITEMS.map((item) => (
-            <span key={item.keys} className="flex items-center gap-1">
-              <kbd className="rounded border border-[var(--color-border)] bg-[var(--color-bg)]/80 px-1 py-0.5 font-mono text-[9px] text-[var(--color-text)]">
-                {item.keys}
-              </kbd>
-              <span className="hidden lg:inline">{item.label}</span>
-            </span>
-          ))}
-        </div>
+        <span>Kısayollar</span>
         <span className="flex items-center gap-0.5 border-l border-[var(--color-border)] pl-2 font-mono text-[10px] text-[var(--color-accent)]">
           <span>?</span>
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}

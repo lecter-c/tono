@@ -11,6 +11,7 @@ import {
   getCapTopZ,
   type GlyphType,
 } from './buttonGeometries';
+import { getBrushedTexture, getPbtGrainTexture } from './proceduralTextures';
 import type { ButtonMaterial, ButtonShape, GlyphStyle, RimStyle } from '../../types/theme';
 
 interface PhysicalButton3DProps {
@@ -182,6 +183,21 @@ export function PhysicalButton3D({
   const socketGeo = useMemo(() => createSocketGeometry(shape, isHero), [shape, isHero]);
   const rimGeo = useMemo(() => createRimGeometry(shape, isHero), [shape, isHero]);
   const glyphGeo = useMemo(() => createGlyphGeometry(glyph), [glyph]);
+
+  useEffect(() => {
+    const onDeckKey = (e: Event) => {
+      const detail = (e as CustomEvent<{ glyph?: string }>).detail;
+      if (!detail?.glyph) return;
+      const matches =
+        detail.glyph === glyph ||
+        (detail.glyph === 'playPause' && (glyph === 'play' || glyph === 'pause'));
+      if (matches) {
+        clickImpulseRef.current = 1;
+      }
+    };
+    window.addEventListener('deck:key-press', onDeckKey);
+    return () => window.removeEventListener('deck:key-press', onDeckKey);
+  }, [glyph]);
 
   useEffect(() => {
     return () => {
@@ -414,6 +430,12 @@ export function PhysicalButton3D({
   };
 
   const matProps = getMaterialConfig(shape === 'crystalPill' ? 'glass' : materialPreset);
+  const bumpTex = useMemo(() => {
+    if (materialPreset === 'brushed' || materialPreset === 'metal') return getBrushedTexture();
+    if (materialPreset === 'matte') return getPbtGrainTexture();
+    return null;
+  }, [materialPreset]);
+  const bumpScale = materialPreset === 'brushed' || materialPreset === 'metal' ? 0.008 : 0.004;
   const topZ = getCapTopZ(shape) + (glyphStyle === 'etched' ? -0.012 : 0.002);
 
   return (
@@ -449,7 +471,12 @@ export function PhysicalButton3D({
         onPointerUp={handlePointerUp}
       >
         <mesh geometry={capGeo}>
-          <meshPhysicalMaterial ref={capMatRef} {...matProps} />
+          <meshPhysicalMaterial
+            ref={capMatRef}
+            {...matProps}
+            bumpMap={bumpTex}
+            bumpScale={bumpTex ? bumpScale : 0}
+          />
         </mesh>
 
         {/* Crystal Pill: glowing inner neon core suspended inside glass capsule */}

@@ -3,8 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 import { usePlayerStore } from '../store/playerStore';
 
-function Harness({ onToggleStudio }: { onToggleStudio: () => void }) {
-  useKeyboardShortcuts({ onToggleStudio });
+function Harness({
+  onToggleStudio,
+  onTogglePalette,
+}: {
+  onToggleStudio: () => void;
+  onTogglePalette?: () => void;
+}) {
+  useKeyboardShortcuts({ onToggleStudio, onTogglePalette });
   return <input aria-label="search-input" />;
 }
 
@@ -23,5 +29,13 @@ describe('useKeyboardShortcuts', () => {
     fireEvent.keyDown(input, { key: ' ' });
     expect(onToggleStudio).toHaveBeenCalledTimes(1);
     expect(usePlayerStore.getState().playback.isPlaying).toBe(false);
+  });
+
+  it('toggles command palette on Ctrl+K once and ignores repeated keydown events', () => {
+    const onTogglePalette = vi.fn();
+    render(<Harness onToggleStudio={() => {}} onTogglePalette={onTogglePalette} />);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true, repeat: false });
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true, repeat: true });
+    expect(onTogglePalette).toHaveBeenCalledTimes(1);
   });
 });

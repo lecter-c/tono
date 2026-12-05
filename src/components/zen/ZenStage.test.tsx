@@ -33,4 +33,13 @@ describe('ZenStage', () => {
     await user.click(screen.getByRole('button', { name: /Zen modundan çık/i }));
     expect(onExitZen).toHaveBeenCalledTimes(1);
   });
+
+  it('switches adaptive zen scale between compact and panoramic', async () => {
+    const user = userEvent.setup();
+    render(<ZenStage onExitZen={() => {}} onOpenStudio={() => {}} />);
+    await user.click(screen.getByRole('button', { name: /Panoramik/i }));
+    expect(useThemeStore.getState().theme.layout.zenScale).toBe('panoramic');
+    await user.click(screen.getByRole('button', { name: /Kompakt/i }));
+    expect(useThemeStore.getState().theme.layout.zenScale).toBe('compact');
+  });
 });

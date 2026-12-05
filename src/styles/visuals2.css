@@ -14,8 +14,8 @@
   initial-value: 0deg;
 }
 
-/* 1. VisionOS Cursor Specular Glint across every .deck-panel */
-.deck-panel {
+/* 1. VisionOS Cursor Specular Glint across every .deck-panel (preserve .fixed positioning on overlays) */
+.deck-panel:not(.fixed) {
   position: relative;
 }
 

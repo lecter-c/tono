@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
@@ -83,6 +84,13 @@ export function CommandPalette({
         run: () => onToggleStudio(),
       },
       {
+        id: 'act-tactile',
+        group: 'Hızlı Eylemler',
+        label: tactileSound ? 'Mekanik 3D Tuş Seslerini Kapat' : 'Mekanik 3D Tuş Seslerini Aç',
+        icon: 'action',
+        run: () => setControls3D({ tactileSound: !tactileSound }),
+      },
+      {
         id: 'act-dock-left',
         group: 'Düzen',
         label: 'Liste Solda · Oynatıcı Sağda (Yan Yana)',
@@ -102,13 +110,6 @@ export function CommandPalette({
         label: 'Liste Üstte · Oynatıcı Altta',
         icon: 'layout',
         run: () => setLayout({ listDockPosition: 'top' }),
-      },
-      {
-        id: 'act-tactile',
-        group: 'Hızlı Eylemler',
-        label: tactileSound ? 'Mekanik 3D Tuş Seslerini Kapat' : 'Mekanik 3D Tuş Seslerini Aç',
-        icon: 'action',
-        run: () => setControls3D({ tactileSound: !tactileSound }),
       },
       {
         id: 'act-viz-sculpture',
@@ -257,17 +258,17 @@ export function CommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
         <Dialog.Content
           aria-label="Hızlı Komut Paleti"
-          className="deck-panel deck-glow-border fixed top-[16%] left-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden shadow-2xl outline-none"
+          className="deck-panel deck-glow-border fixed top-[14%] left-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden shadow-2xl outline-none"
         >
           <Dialog.Title className="sr-only">Hızlı Komut Paleti</Dialog.Title>
           <Dialog.Description className="sr-only">
             Parça, çalma listesi, tema veya eylem ara
           </Dialog.Description>
 
-          <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
+          <div className="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/45 px-4 py-3">
             <Command className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
             <input
               ref={inputRef}
@@ -291,40 +292,60 @@ export function CommandPalette({
               placeholder="Komut, çalma listesi, parça, tema veya zamanlayıcı yaz..."
               className="flex-1 bg-transparent text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
             />
-            <kbd className="rounded bg-[var(--color-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted)]">
+            <kbd className="hidden rounded bg-[var(--color-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted)] sm:inline">
               ESC
             </kbd>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="Komut paletini kapat"
+                className="rounded-md p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Dialog.Close>
           </div>
 
-          <div className="max-h-[52vh] overflow-y-auto p-2">
+          <div className="max-h-[54vh] overflow-y-auto p-2">
             {filtered.length === 0 ? (
-              <div className="py-6 text-center text-xs text-[var(--color-muted)]">
+              <div className="py-8 text-center text-xs text-[var(--color-muted)]">
                 Eşleşen komut veya içerik bulunamadı.
               </div>
             ) : (
               <ul className="flex flex-col gap-0.5">
-                {filtered.map((item, idx) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setActiveIdx(idx)}
-                      onClick={() => execute(item)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
-                        idx === activeIdx
-                          ? 'bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
-                          : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        {renderIcon(item.icon)}
-                        <span className="truncate font-medium">{item.label}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[10px] text-[var(--color-muted)]">
-                        {item.sub ?? item.group}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {filtered.map((item, idx) => {
+                  const prevGroup = idx > 0 ? filtered[idx - 1].group : null;
+                  const showGroupHeader = item.group !== prevGroup;
+                  return (
+                    <li key={item.id}>
+                      {showGroupHeader && (
+                        <div className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                          {item.group}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onClick={() => execute(item)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-xs transition-colors ${
+                          idx === activeIdx
+                            ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
+                            : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          {renderIcon(item.icon)}
+                          <span className="truncate font-medium">{item.label}</span>
+                        </span>
+                        {item.sub && (
+                          <span className="shrink-0 font-mono text-[10px] text-[var(--color-muted)]">
+                            {item.sub}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

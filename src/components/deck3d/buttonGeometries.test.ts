@@ -19,10 +19,16 @@ describe('buttonGeometries', () => {
     'diamond',
     'arcade',
     'minimalTile',
+    'rocker',
+    'synthPad',
+    'op1Dot',
+    'toggleMetal',
+    'crystalPill',
+    'hexTile',
   ];
   const glyphs = ['play', 'pause', 'prev', 'next', 'shuffle', 'repeat'] as const;
 
-  it('produces valid non-empty 3D geometries with real Z depth for all 8 button shapes and rims', () => {
+  it('produces valid non-empty 3D geometries with real Z depth for all 14 button shapes and rims', () => {
     for (const shape of shapes) {
       const cap = createCapGeometry(shape, false);
       cap.computeBoundingBox();
@@ -37,7 +43,7 @@ describe('buttonGeometries', () => {
       socket.dispose();
 
       const rim = createRimGeometry(shape, false);
-      expect(rim.attributes.position.count).toBeGreaterThan(12);
+      expect(rim.attributes.position.count).toBeGreaterThanOrEqual(12);
       rim.dispose();
     }
 

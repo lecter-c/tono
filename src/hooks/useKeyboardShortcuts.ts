@@ -12,7 +12,7 @@ interface ShortcutOptions {
   onToggleShortcutGuide?: () => void;
 }
 
-const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'sculpture3d', 'off'];
+const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'off'];
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -36,12 +36,12 @@ export function useKeyboardShortcuts({
 }: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && onTogglePalette) {
         e.preventDefault();
         onTogglePalette();
         return;
       }
-      if (e.defaultPrevented || e.repeat) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
@@ -54,6 +54,7 @@ export function useKeyboardShortcuts({
 
       if (e.key === ' ') {
         e.preventDefault();
+        window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph: 'playPause' } }));
         void store.togglePlay();
         return;
       }
@@ -92,12 +93,14 @@ export function useKeyboardShortcuts({
 
       if (key === 's') {
         e.preventDefault();
+        window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph: 'shuffle' } }));
         void store.toggleShuffle();
         return;
       }
 
       if (key === 'r') {
         e.preventDefault();
+        window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph: 'repeat' } }));
         void store.cycleRepeat();
         return;
       }
@@ -149,6 +152,7 @@ export function useKeyboardShortcuts({
           const elapsed = store.playback.isPlaying ? Date.now() - store.playback.positionUpdatedAt : 0;
           void store.seekTo(store.playback.positionMs + elapsed + 10_000);
         } else {
+          window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph: 'next' } }));
           void store.nextTrack();
         }
         return;
@@ -160,6 +164,7 @@ export function useKeyboardShortcuts({
           const elapsed = store.playback.isPlaying ? Date.now() - store.playback.positionUpdatedAt : 0;
           void store.seekTo(Math.max(0, store.playback.positionMs + elapsed - 10_000));
         } else {
+          window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph: 'prev' } }));
           void store.prevTrack();
         }
       }

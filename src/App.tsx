@@ -200,6 +200,7 @@ export default function App() {
           <TopBar
             onOpenStudio={() => setStudioOpen((v) => !v)}
             onOpenConnect={() => setConnectOpen(true)}
+            onOpenPalette={togglePalette}
             onToggleZen={toggleZen}
           />
         )}
@@ -274,6 +275,7 @@ export default function App() {
       <ShortcutGuide
         expanded={shortcutGuideExpanded}
         onToggleExpanded={toggleShortcutGuide}
+        hiddenByOverlay={paletteOpen}
       />
       <ToastStack />
     </div>

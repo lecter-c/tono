@@ -30,4 +30,20 @@ describe('CommandPalette (Ctrl+K)', () => {
     expect(usePlayerStore.getState().sleepTimerEndsAt).not.toBeNull();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it('renders grouped headers and closes via explicit close button', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <CommandPalette
+        open
+        onOpenChange={onOpenChange}
+        onToggleZen={() => {}}
+        onToggleStudio={() => {}}
+      />
+    );
+    expect(screen.getByText('Hızlı Eylemler')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Komut paletini kapat/i }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

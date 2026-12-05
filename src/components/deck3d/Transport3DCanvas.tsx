@@ -177,6 +177,19 @@ function DeckRig() {
             <mesh geometry={chassisGeo}>
               <meshPhysicalMaterial ref={chassisMatRef} {...chassisMatProps} />
             </mesh>
+            {/* 4 machined corner hex/socket screws on the hardware deck plate */}
+            {chassisStyle !== 'minimal' &&
+              [
+                [-(chassisWidth / 2 - 0.18), chassisHeight / 2 - 0.16],
+                [chassisWidth / 2 - 0.18, chassisHeight / 2 - 0.16],
+                [-(chassisWidth / 2 - 0.18), -(chassisHeight / 2 - 0.16)],
+                [chassisWidth / 2 - 0.18, -(chassisHeight / 2 - 0.16)],
+              ].map(([sx, sy], idx) => (
+                <mesh key={idx} position={[sx, sy, chassisDepth / 2 + 0.01]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.042, 0.042, 0.02, 6]} />
+                  <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.32} />
+                </mesh>
+              ))}
             {showLedStrip && (
               <mesh position={[0, -(chassisHeight / 2 + 0.025), 0.015]}>
                 <boxGeometry args={[chassisWidth - 0.36, 0.045, 0.07]} />

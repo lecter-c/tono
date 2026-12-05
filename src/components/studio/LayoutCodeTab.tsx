@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
-import { CAROUSEL_OPTIONS, DOCK_POS_OPTIONS, PROGRESS_OPTIONS, SIDEBAR_OPTIONS } from './studioOptionsLayout';
+import { CAROUSEL_OPTIONS, DOCK_POS_OPTIONS, PROGRESS_OPTIONS, SIDEBAR_OPTIONS, VU_METER_OPTIONS, ZEN_SCALE_OPTIONS } from './studioOptionsLayout';
 
 export function LayoutCodeTab({ searchQuery }: { searchQuery: string }) {
   const theme = useThemeStore((s) => s.theme);
@@ -26,6 +26,10 @@ export function LayoutCodeTab({ searchQuery }: { searchQuery: string }) {
           <OptionGrid options={CAROUSEL_OPTIONS} value={theme.layout.carouselAnimation} onChange={(carouselAnimation) => setLayout({ carouselAnimation })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">İlerleme Çubuğu</div>
           <OptionGrid options={PROGRESS_OPTIONS} value={theme.layout.progressStyle} onChange={(progressStyle) => setLayout({ progressStyle })} />
+          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Zen Sahne Ölçeği</div>
+          <OptionGrid cols={3} options={ZEN_SCALE_OPTIONS} value={theme.layout.zenScale} onChange={(zenScale) => setLayout({ zenScale })} />
+          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Dock VU Göstergesi (Simülasyon)</div>
+          <OptionGrid cols={3} options={VU_METER_OPTIONS} value={theme.layout.vuMeterStyle} onChange={(vuMeterStyle) => setLayout({ vuMeterStyle })} />
         </div>
       </StudioCard>
 

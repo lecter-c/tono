@@ -5,6 +5,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
+import { VuMeterWidget } from './VuMeterWidget';
 
 interface TransportDockProps {
   onOpenStudio?: () => void;
@@ -133,6 +134,7 @@ export function TransportDock({ onOpenStudio, sideBySide = false }: TransportDoc
         </div>
 
         <div className={`items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
+          {!sideBySide && <VuMeterWidget />}
           <button
             type="button"
             aria-label="Ses"

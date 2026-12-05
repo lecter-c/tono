@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { getKnurlTexture } from './proceduralTextures';
 import type { ButtonMaterial } from '../../types/theme';
 
 interface VolumeDial3DProps {
@@ -114,6 +115,16 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
     materialPreset === 'gold' ||
     materialPreset === 'chrome';
 
+  const knurlTex = useMemo(() => getKnurlTexture(), []);
+  const tickAngles = useMemo(() => {
+    const arr: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      const norm = i / 10;
+      arr.push((0.5 - norm) * Math.PI * 1.5);
+    }
+    return arr;
+  }, []);
+
   return (
     <group position={position}>
       {/* Recessed rotary dial collar */}
@@ -122,7 +133,22 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
         <meshStandardMaterial ref={baseMatRef} roughness={0.82} metalness={0.22} />
       </mesh>
 
-      {/* Rotating 3D precision encoder knob */}
+      {/* Fixed 11 precision calibration tick marks around the dial collar */}
+      {tickAngles.map((a, idx) => {
+        const r = 0.545;
+        return (
+          <mesh
+            key={idx}
+            position={[-Math.sin(a) * r, Math.cos(a) * r, -0.025]}
+            rotation={[0, 0, a]}
+          >
+            <boxGeometry args={[0.022, idx === 0 || idx === 5 || idx === 10 ? 0.075 : 0.05, 0.015]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.45} metalness={0.5} />
+          </mesh>
+        );
+      })}
+
+      {/* Rotating 3D precision encoder knob with machined knurled rim */}
       <group
         ref={knobRef}
         onPointerOver={(e) => {
@@ -145,6 +171,8 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
             metalness={isMetallic ? 0.85 : 0.22}
             roughness={isGlossy ? 0.22 : 0.54}
             clearcoat={isGlossy ? 0.55 : 0.12}
+            bumpMap={knurlTex}
+            bumpScale={knurlTex ? 0.012 : 0}
           />
         </mesh>
 

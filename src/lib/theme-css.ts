@@ -19,6 +19,8 @@ import type {
   UiToggleStyle,
   VisualizerStyle,
   VolumeControlMode,
+  VuMeterStyle,
+  ZenScale,
 } from '../types/theme';
 
 const VALID_SHAPES = new Set<ButtonShape>([
@@ -75,7 +77,9 @@ const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', '
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
-const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'orbitRings', 'sculpture3d', 'off']);
+const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'off']);
+const VALID_ZEN_SCALE = new Set<ZenScale>(['compact', 'stage', 'panoramic']);
+const VALID_VU_STYLE = new Set<VuMeterStyle>(['analog', 'led', 'off']);
 const VALID_LIGHT = new Set<Light3DMode>(['mouse', 'orbit', 'manual']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
@@ -341,6 +345,12 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       visualizerStyle: VALID_VIZ.has(rawLayout.visualizerStyle as VisualizerStyle)
         ? (rawLayout.visualizerStyle as VisualizerStyle)
         : DEFAULT_LAYOUT.visualizerStyle,
+      zenScale: VALID_ZEN_SCALE.has(rawLayout.zenScale as ZenScale)
+        ? (rawLayout.zenScale as ZenScale)
+        : DEFAULT_LAYOUT.zenScale,
+      vuMeterStyle: VALID_VU_STYLE.has(rawLayout.vuMeterStyle as VuMeterStyle)
+        ? (rawLayout.vuMeterStyle as VuMeterStyle)
+        : DEFAULT_LAYOUT.vuMeterStyle,
     },
     surface: {
       backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)

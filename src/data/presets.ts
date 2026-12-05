@@ -19,6 +19,8 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   shellDesign: 'hardware',
   listDockPosition: 'top',
   visualizerStyle: 'bars',
+  zenScale: 'stage',
+  vuMeterStyle: 'analog',
 };
 
 export const DEFAULT_SURFACE: SurfaceConfig = {
