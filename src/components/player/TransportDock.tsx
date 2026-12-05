@@ -1,5 +1,5 @@
 import * as Slider from '@radix-ui/react-slider';
-import { Heart, Repeat, Repeat1, Shuffle, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { Heart, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
@@ -9,10 +9,11 @@ import { VuMeterWidget } from './VuMeterWidget';
 
 interface TransportDockProps {
   onOpenStudio?: () => void;
+  onOpenEq?: () => void;
   sideBySide?: boolean;
 }
 
-export function TransportDock({ onOpenStudio, sideBySide = false }: TransportDockProps) {
+export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: TransportDockProps) {
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
   const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
@@ -135,6 +136,17 @@ export function TransportDock({ onOpenStudio, sideBySide = false }: TransportDoc
 
         <div className={`items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
           {!sideBySide && <VuMeterWidget />}
+          {onOpenEq && (
+            <button
+              type="button"
+              onClick={onOpenEq}
+              aria-label="Yerel Ekolayzır"
+              title="Yerel 10 Bant EQ & Ses Araçları"
+              className="uiverse-btn rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1.5 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+            >
+              <SlidersVertical className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Ses"

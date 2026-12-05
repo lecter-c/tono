@@ -6,10 +6,12 @@ import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { QueueDrawer } from './components/library/QueueDrawer';
 import { TransportDock } from './components/player/TransportDock';
+import { LocalEqDrawer } from './components/player/LocalEqDrawer';
 import { ZenStage } from './components/zen/ZenStage';
 import { CommandPalette } from './components/command/CommandPalette';
 import { CustomizationStudio } from './components/studio/CustomizationStudio';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
+import { DiagnosticsModal } from './components/ui/DiagnosticsModal';
 import { ShortcutGuide } from './components/ui/ShortcutGuide';
 import { ToastStack } from './components/ui/Toast';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -39,6 +41,8 @@ export default function App() {
   const [connectOpen, setConnectOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [eqOpen, setEqOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [shortcutGuideExpanded, setShortcutGuideExpanded] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
@@ -210,6 +214,7 @@ export default function App() {
   const playerBlock = (
     <TransportDock
       onOpenStudio={() => setStudioOpen((v) => !v)}
+      onOpenEq={() => setEqOpen(true)}
       sideBySide={isSideBySide}
     />
   );
@@ -233,6 +238,7 @@ export default function App() {
             onOpenStudio={() => setStudioOpen((v) => !v)}
             onOpenConnect={() => setConnectOpen(true)}
             onOpenPalette={togglePalette}
+            onOpenDiagnostics={() => setDiagnosticsOpen(true)}
             onToggleZen={toggleZen}
           />
         )}
@@ -304,6 +310,8 @@ export default function App() {
       />
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />
+      <LocalEqDrawer open={eqOpen} onOpenChange={setEqOpen} />
+      <DiagnosticsModal open={diagnosticsOpen} onOpenChange={setDiagnosticsOpen} />
       <ShortcutGuide
         expanded={shortcutGuideExpanded}
         onToggleExpanded={toggleShortcutGuide}

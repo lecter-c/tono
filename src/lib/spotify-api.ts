@@ -221,6 +221,53 @@ export class SpotifyApiClient {
     await this.request<void>(`/me/library?uris=${encodeURIComponent(uri)}`, { method: 'DELETE' });
   }
 
+  async getPlaylistSnapshot(playlistId: string): Promise<string | null> {
+    const data = await this.request<{ snapshot_id?: string }>(
+      `/playlists/${encodeURIComponent(playlistId)}?fields=snapshot_id`
+    );
+    return data?.snapshot_id ?? null;
+  }
+
+  async reorderPlaylistItems(
+    playlistId: string,
+    rangeStart: number,
+    insertBefore: number,
+    rangeLength = 1,
+    snapshotId?: string | null
+  ): Promise<string | null> {
+    const data = await this.request<{ snapshot_id?: string }>(
+      `/playlists/${encodeURIComponent(playlistId)}/items`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          range_start: rangeStart,
+          insert_before: insertBefore,
+          range_length: rangeLength,
+          ...(snapshotId ? { snapshot_id: snapshotId } : {}),
+        }),
+      }
+    );
+    return data?.snapshot_id ?? null;
+  }
+
+  async addTracksToPlaylistBatch(playlistId: string, uris: string[]): Promise<void> {
+    for (let i = 0; i < uris.length; i += 100) {
+      await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/items`, {
+        method: 'POST',
+        body: JSON.stringify({ uris: uris.slice(i, i + 100) }),
+      });
+    }
+  }
+
+  async removeTracksFromPlaylistBatch(playlistId: string, uris: string[]): Promise<void> {
+    for (let i = 0; i < uris.length; i += 100) {
+      await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/items`, {
+        method: 'DELETE',
+        body: JSON.stringify({ items: uris.slice(i, i + 100).map((uri) => ({ uri })) }),
+      });
+    }
+  }
+
   async addTrackToPlaylist(playlistId: string, trackUri: string): Promise<void> {
     await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/items`, {
       method: 'POST',

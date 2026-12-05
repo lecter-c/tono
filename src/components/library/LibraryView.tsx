@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileAudio, GripHorizontal, Search, Trash2, X } from 'lucide-react';
+import { FileAudio, FolderPlus, GripHorizontal, Search, Trash2, X } from 'lucide-react';
+import {
+  isDirectoryPickerSupported,
+  saveDirectoryHandle,
+  scanDirectoryAudioFiles,
+} from '../../lib/localCatalogDb';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { TrackList } from './TrackList';
@@ -25,6 +30,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
 
   const [localFilter, setLocalFilter] = useState('');
+  const [smartCollection, setSmartCollection] = useState<'all' | 'long'>('all');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showFilterBar = useThemeStore((s) => s.theme.layout.showFilterBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
@@ -123,6 +129,25 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   }
 
   if (activeView === 'local') {
+    const localFiltered =
+      smartCollection === 'long'
+        ? displayedTracks.filter((t) => t.durationMs >= 300_000)
+        : displayedTracks;
+
+    const handleConnectFolder = async () => {
+      if (!isDirectoryPickerSupported()) return;
+      try {
+        const picker = (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> })
+          .showDirectoryPicker;
+        const dirHandle = await picker();
+        await saveDirectoryHandle(dirHandle);
+        const { files } = await scanDirectoryAudioFiles(dirHandle);
+        if (files.length > 0) await addLocalFiles(files);
+      } catch {
+        // User cancelled directory picker
+      }
+    };
+
     return (
       <main
         key={viewTransitionKey}
@@ -141,11 +166,37 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
             <div>
               <h2 className="text-sm font-semibold text-[var(--color-text)]">Yerel Ses Dosyaları</h2>
               <p className="text-[11px] text-[var(--color-muted)]">
-                Dosyalar yalnızca bu cihazda çalınır · Gerçek Web Audio FFT analizi aktif
+                Dosyalar yalnızca bu cihazda çalınır · Gerçek Web Audio FFT & 10 Bant EQ aktif
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/60 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setSmartCollection('all')}
+                className={`rounded-md px-2 py-0.5 ${smartCollection === 'all' ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
+              >
+                Tümü ({displayedTracks.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSmartCollection('long')}
+                className={`rounded-md px-2 py-0.5 ${smartCollection === 'long' ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
+              >
+                5+ Dakika
+              </button>
+            </div>
+            {isDirectoryPickerSupported() && (
+              <button
+                type="button"
+                onClick={() => void handleConnectFolder()}
+                className="uiverse-btn flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--color-text)] hover:border-[var(--color-accent)]"
+              >
+                <FolderPlus className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <span>Klasör Bağla</span>
+              </button>
+            )}
             <label className="uiverse-btn cursor-pointer rounded-lg border border-[var(--color-accent)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--color-accent)]">
               <span>Dosya Seç</span>
               <input
@@ -172,9 +223,9 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
         </div>
 
         <TrackList
-          tracks={displayedTracks}
+          tracks={localFiltered}
           contextUri={null}
-          emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak ya da 'Dosya Seç' butonuna tıkla."
+          emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."
         />
       </main>
     );

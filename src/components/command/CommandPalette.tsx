@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
+import { useEqAndMacroStore } from '../../store/eqAndMacroStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
@@ -51,6 +52,7 @@ export function CommandPalette({
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const customPresets = useThemeStore((s) => s.customPresets);
+  const macros = useEqAndMacroStore((s) => s.macros);
   const tactileSound = useThemeStore((s) => s.theme.controls3D.tactileSound);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const setLayout = useThemeStore((s) => s.setLayout);
@@ -161,6 +163,25 @@ export function CommandPalette({
         run: () => setSleepTimer(null),
       },
     ];
+
+    for (const macro of macros) {
+      items.push({
+        id: macro.id,
+        group: 'Kişisel İş Akışları',
+        label: `İş Akışı: ${macro.name}`,
+        icon: 'action',
+        run: () => {
+          if (macro.zenScale) setLayout({ zenScale: macro.zenScale });
+          if (typeof macro.volume === 'number') void usePlayerStore.getState().setVolume(macro.volume);
+          if (typeof macro.sleepMinutes === 'number') setSleepTimer(macro.sleepMinutes);
+          if (macro.startFocusTimer) {
+            const st = usePlayerStore.getState();
+            if (!st.focusTimer.running) st.toggleFocusTimer();
+          }
+          usePlayerStore.getState().pushToast(`"${macro.name}" iş akışı uygulandı.`, 'success');
+        },
+      });
+    }
 
     for (const pl of playlists) {
       items.push({

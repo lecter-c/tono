@@ -1048,10 +1048,45 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     resetFocusTimer: () => {
-      const ft = get().focusTimer;
-      set({
-        focusTimer: { ...ft, endsAt: null, pausedRemainingSec: null, running: false },
-      });
-    },
-  };
+    const ft = get().focusTimer;
+    set({
+      focusTimer: { ...ft, endsAt: null, pausedRemainingSec: null, running: false },
+    });
+  },
+};
 });
+
+if (typeof window !== 'undefined') {
+  localAudioEngine.setCallbacks(
+    () => {
+      const st = usePlayerStore.getState();
+      if (st.mode !== 'local') return;
+      if (st.playback.repeatMode === 'track' && st.playback.currentTrack) {
+        void st.playTrack(st.playback.currentTrack);
+      } else {
+        void st.nextTrack();
+      }
+    },
+    (posMs, durMs) => {
+      const st = usePlayerStore.getState();
+      if (st.mode !== 'local') return;
+      if (durMs > 0 && st.playback.durationMs !== Math.round(durMs)) {
+        usePlayerStore.setState({
+          playback: {
+            ...st.playback,
+            positionMs: Math.round(posMs),
+            positionUpdatedAt: Date.now(),
+            durationMs: Math.round(durMs),
+          },
+        });
+      }
+    },
+    () => {
+      const st = usePlayerStore.getState();
+      if (st.mode !== 'local' || st.localTracks.length < 2) return;
+      const idx = st.localTracks.findIndex((t) => t.id === st.playback.currentTrack?.id);
+      const next = st.localTracks[(idx + 1) % st.localTracks.length];
+      if (next) void localAudioEngine.play(next, st.playback.volume, true);
+    }
+  );
+}

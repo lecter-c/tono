@@ -1,4 +1,4 @@
-import { Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
+import { Activity, Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -9,10 +9,11 @@ interface TopBarProps {
   onOpenStudio: () => void;
   onOpenConnect: () => void;
   onOpenPalette?: () => void;
+  onOpenDiagnostics?: () => void;
   onToggleZen?: () => void;
 }
 
-export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen }: TopBarProps) {
+export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagnostics, onToggleZen }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
   const needsReconnect = usePlayerStore((s) => s.needsReconnect);
@@ -211,6 +212,18 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen
           >
             <Command className="h-3.5 w-3.5 text-[var(--color-accent)]" />
             <kbd className="hidden font-mono text-[10px] sm:inline">Ctrl+K</kbd>
+          </button>
+        )}
+
+        {onOpenDiagnostics && (
+          <button
+            type="button"
+            onClick={onOpenDiagnostics}
+            title="Tanılama & MIDI"
+            aria-label="Tanılama ve MIDI"
+            className="uiverse-btn deck-dock-icon hidden h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[var(--color-muted)] hover:text-[var(--color-accent)] sm:flex"
+          >
+            <Activity className="h-3.5 w-3.5" />
           </button>
         )}
 
