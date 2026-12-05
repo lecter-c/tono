@@ -55,6 +55,7 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
       const pb = usePlayerStore.getState().playback;
       const { glow, colors } = useThemeStore.getState().theme;
       const [r, g, b] = hexToRgb(glow.enabled ? glow.color : colors.accent);
+      const [r2, g2, b2] = hexToRgb(colors.accentSecondary);
 
       const frame = sampleRhythmFrame(t, pb.isPlaying, pb.currentTrack?.id ?? null);
       for (let i = 0; i < 32; i++) {
@@ -80,7 +81,7 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
 
           const grad = ctx.createLinearGradient(x, y, x, y + bh);
           grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.95)`);
-          grad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.55)`);
+          grad.addColorStop(0.5, `rgba(${r2}, ${g2}, ${b2}, 0.62)`);
           grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.95)`);
 
           ctx.fillStyle = grad;
@@ -134,8 +135,28 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${layer === 0 ? 0.9 : 0.38})`;
-          ctx.lineWidth = layer === 0 ? 2.2 : 1.3;
+          ctx.strokeStyle =
+            layer === 0 ? `rgba(${r}, ${g}, ${b}, 0.9)` : `rgba(${r2}, ${g2}, ${b2}, 0.52)`;
+          ctx.lineWidth = layer === 0 ? 2.2 : 1.4;
+          ctx.stroke();
+        }
+      } else if (activeMode === 'orbitRings') {
+        const cx = w / 2;
+        const cy = h / 2;
+        const maxR = Math.min(w, h) * 0.44;
+        for (let ring = 0; ring < 5; ring++) {
+          const band = smoothed[(ring * 5) % 32];
+          const rad = maxR * (0.28 + ring * 0.16) + band * 12;
+          const startA = t * (ring % 2 === 0 ? 0.7 : -0.55) + ring * 0.9;
+          const span = Math.PI * (1.2 + band * 0.6);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, startA, startA + span);
+          ctx.strokeStyle =
+            ring % 2 === 0
+              ? `rgba(${r}, ${g}, ${b}, ${0.85 - ring * 0.1})`
+              : `rgba(${r2}, ${g2}, ${b2}, ${0.82 - ring * 0.1})`;
+          ctx.lineWidth = 2.4 - ring * 0.25;
+          ctx.lineCap = 'round';
           ctx.stroke();
         }
       }

@@ -14,11 +14,12 @@ interface ZenStageProps {
   onOpenStudio: () => void;
 }
 
-const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'sculpture3d', 'off'];
+const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'sculpture3d', 'off'];
 const VIZ_LABELS: Record<VisualizerStyle, string> = {
   bars: 'Spektrum',
   halo: 'Halo',
   wave: 'Dalga',
+  orbitRings: 'Ritim Halkası',
   sculpture3d: '3D Heykel',
   off: 'Kapalı',
 };

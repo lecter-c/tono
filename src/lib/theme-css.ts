@@ -30,6 +30,12 @@ const VALID_SHAPES = new Set<ButtonShape>([
   'diamond',
   'arcade',
   'minimalTile',
+  'rocker',
+  'synthPad',
+  'op1Dot',
+  'toggleMetal',
+  'crystalPill',
+  'hexTile',
 ]);
 const VALID_MATERIALS = new Set<ButtonMaterial>([
   'matte',
@@ -69,7 +75,7 @@ const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', '
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
-const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'sculpture3d', 'off']);
+const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'orbitRings', 'sculpture3d', 'off']);
 const VALID_LIGHT = new Set<Light3DMode>(['mouse', 'orbit', 'manual']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
@@ -316,6 +322,10 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         typeof rawLayout.showFilterBar === 'boolean'
           ? rawLayout.showFilterBar
           : DEFAULT_LAYOUT.showFilterBar,
+      showShortcutGuide:
+        typeof rawLayout.showShortcutGuide === 'boolean'
+          ? rawLayout.showShortcutGuide
+          : DEFAULT_LAYOUT.showShortcutGuide,
       progressStyle: VALID_PROGRESS.has(rawLayout.progressStyle as ProgressBarStyle)
         ? (rawLayout.progressStyle as ProgressBarStyle)
         : DEFAULT_LAYOUT.progressStyle,

@@ -7,15 +7,17 @@ import { useThemeStore } from '../../store/themeStore';
 describe('CustomizationStudio', () => {
   beforeEach(() => useThemeStore.getState().resetTheme());
 
-  it('switches between all 4 customization tabs and updates 3D button shape', async () => {
+  it('switches between customization tabs and updates 3D button shape', async () => {
     const user = userEvent.setup();
     render(<CustomizationStudio open onOpenChange={() => {}} />);
-    expect(screen.getByRole('tab', { name: /Renk & Glow/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Font/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Temalar/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Görünüm/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Renk & Font/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Düzen/i })).toBeInTheDocument();
     const tab3d = screen.getByRole('tab', { name: /3D Tuşlar/i });
     await user.click(tab3d);
-    const discBtn = screen.getByRole('button', { name: /Disk/i });
-    await user.click(discBtn);
-    expect(useThemeStore.getState().theme.controls3D.shape).toBe('disc');
+    const rockerBtn = screen.getByRole('button', { name: /Stüdyo Rocker/i });
+    await user.click(rockerBtn);
+    expect(useThemeStore.getState().theme.controls3D.shape).toBe('rocker');
   });
 });

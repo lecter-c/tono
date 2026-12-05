@@ -166,12 +166,16 @@ export function PhysicalButton3D({
   const socketMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const glyphMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const rimMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const togglePivotRef = useRef<THREE.Group>(null);
+  const accentDetailMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const hoverCountRef = useRef(0);
   const hoveredRef = useRef(false);
   const pressedRef = useRef(false);
   const clickImpulseRef = useRef(0);
   const currentZRef = useRef(0);
+  const currentTiltRef = useRef(0);
+  const currentToggleAngleRef = useRef(0);
   const currentEmissiveRef = useRef(0.35);
 
   const capGeo = useMemo(() => createCapGeometry(shape, isHero), [shape, isHero]);
@@ -201,22 +205,51 @@ export function PhysicalButton3D({
       clickImpulseRef.current = 0;
     }
 
-    // Physical Z-axis mechanical travel into the recessed socket
-    const hoverLift = hoveredRef.current ? 0.04 : 0;
+    // Physical Z-axis mechanical travel + shape-specific kinematics
+    const isCrystal = shape === 'crystalPill';
+    const isRocker = shape === 'rocker';
+    const isSynth = shape === 'synthPad';
+    const isToggle = shape === 'toggleMetal';
+
+    const hoverLift = hoveredRef.current ? (isCrystal ? 0.08 : 0.04) : 0;
     const pressOffset =
       pressedRef.current || clickImpulseRef.current > 0.25
-        ? -controls3D.pressDepth
-        : isActive && !isHero
+        ? -controls3D.pressDepth * (isRocker ? 0.45 : isToggle ? 0.2 : 1)
+        : isActive && !isHero && !isRocker && !isToggle
           ? -controls3D.pressDepth * 0.28
           : 0;
     const targetZ = hoverLift + pressOffset;
     currentZRef.current += (targetZ - currentZRef.current) * lerpFactor;
 
+    const targetTilt = isRocker
+      ? pressedRef.current || clickImpulseRef.current > 0.25
+        ? 0.24
+        : isActive
+          ? -0.16
+          : 0.1
+      : 0;
+    currentTiltRef.current += (targetTilt - currentTiltRef.current) * lerpFactor;
+
+    const targetToggleAngle = isToggle
+      ? pressedRef.current || clickImpulseRef.current > 0.25
+        ? 0.48
+        : isActive
+          ? -0.38
+          : 0.32
+      : 0;
+    currentToggleAngleRef.current += (targetToggleAngle - currentToggleAngleRef.current) * lerpFactor;
+
     if (capGroupRef.current) {
       capGroupRef.current.position.z = currentZRef.current;
-      const targetScale = hoveredRef.current ? 1.018 : 1;
+      capGroupRef.current.rotation.x = currentTiltRef.current;
+      const squish = isSynth && (pressedRef.current || clickImpulseRef.current > 0.25) ? 1.035 : 1;
+      const targetScale = (hoveredRef.current ? 1.018 : 1) * squish;
       capGroupRef.current.scale.x += (targetScale - capGroupRef.current.scale.x) * lerpFactor;
       capGroupRef.current.scale.y += (targetScale - capGroupRef.current.scale.y) * lerpFactor;
+    }
+
+    if (togglePivotRef.current) {
+      togglePivotRef.current.rotation.x = currentToggleAngleRef.current;
     }
 
     // Controlled emissive curve (keeps legends crisp without washing out keycaps)
@@ -292,6 +325,15 @@ export function PhysicalButton3D({
             ? 0.04
             : Math.min(0.65, currentEmissiveRef.current * 0.55);
       }
+    }
+
+    if (accentDetailMatRef.current) {
+      tmpColorB.set(isActive ? colors.accent : glow.enabled ? glow.color : colors.accentSecondary);
+      accentDetailMatRef.current.color.lerp(tmpColorB, lerpFactor);
+      accentDetailMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
+      accentDetailMatRef.current.emissiveIntensity =
+        (isActive ? 1.05 : hoveredRef.current ? 0.72 : 0.34) *
+        (glow.enabled ? Math.min(glow.emissive3D, 1.3) : 0.5);
     }
 
     if (rimMatRef.current) {
@@ -371,7 +413,7 @@ export function PhysicalButton3D({
     }
   };
 
-  const matProps = getMaterialConfig(materialPreset);
+  const matProps = getMaterialConfig(shape === 'crystalPill' ? 'glass' : materialPreset);
   const topZ = getCapTopZ(shape) + (glyphStyle === 'etched' ? -0.012 : 0.002);
 
   return (
@@ -410,8 +452,56 @@ export function PhysicalButton3D({
           <meshPhysicalMaterial ref={capMatRef} {...matProps} />
         </mesh>
 
+        {/* Crystal Pill: glowing inner neon core suspended inside glass capsule */}
+        {shape === 'crystalPill' && (
+          <mesh position={[0, 0, 0.13]} scale={[isHero ? 0.72 : 0.58, 0.24, 0.12]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial ref={accentDetailMatRef} roughness={0.2} metalness={0.1} />
+          </mesh>
+        )}
+
+        {/* Rocker Switch: integrated studio status LED bar on upper bevel */}
+        {shape === 'rocker' && (
+          <mesh position={[0, 0.28, topZ - 0.01]}>
+            <boxGeometry args={[0.36, 0.055, 0.03]} />
+            <meshStandardMaterial ref={accentDetailMatRef} roughness={0.25} metalness={0.1} />
+          </mesh>
+        )}
+
+        {/* OP-1 Dot: precision concentric tactile ring */}
+        {shape === 'op1Dot' && (
+          <mesh position={[0, 0, topZ + 0.01]}>
+            <ringGeometry args={[isHero ? 0.38 : 0.31, isHero ? 0.41 : 0.335, 48]} />
+            <meshStandardMaterial ref={accentDetailMatRef} roughness={0.35} metalness={0.2} />
+          </mesh>
+        )}
+
+        {/* Metal Toggle Switch: machined hex collar + physical rotating lever arm */}
+        {shape === 'toggleMetal' && (
+          <group position={[0, 0.12, topZ]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.13, 0.15, 0.09, 20]} />
+              <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.25} />
+            </mesh>
+            <group ref={togglePivotRef} position={[0, 0, 0.03]}>
+              <mesh position={[0, 0, 0.17]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.048, 0.036, 0.34, 16]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.94} roughness={0.16} />
+              </mesh>
+              <mesh position={[0, 0, 0.35]}>
+                <sphereGeometry args={[0.072, 16, 16]} />
+                <meshStandardMaterial ref={accentDetailMatRef} metalness={0.5} roughness={0.22} />
+              </mesh>
+            </group>
+          </group>
+        )}
+
         {/* Precision laser-cut 3D glyph seated cleanly on top face */}
-        <mesh geometry={glyphGeo} position={[0, 0, topZ]} scale={isHero ? 1.18 : 0.96}>
+        <mesh
+          geometry={glyphGeo}
+          position={[0, shape === 'toggleMetal' ? -0.2 : 0, topZ]}
+          scale={shape === 'toggleMetal' ? 0.62 : isHero ? 1.18 : 0.96}
+        >
           <meshStandardMaterial
             ref={glyphMatRef}
             roughness={glyphStyle === 'etched' ? 0.78 : 0.35}

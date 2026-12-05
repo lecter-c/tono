@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { usePlayerStore } from '../store/playerStore';
+import { useThemeStore } from '../store/themeStore';
+import type { VisualizerStyle } from '../types/theme';
 
 interface ShortcutOptions {
   onToggleStudio: () => void;
@@ -7,7 +9,10 @@ interface ShortcutOptions {
   onExitZen?: () => void;
   onTogglePalette?: () => void;
   onToggleQueue?: () => void;
+  onToggleShortcutGuide?: () => void;
 }
+
+const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'sculpture3d', 'off'];
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -27,6 +32,7 @@ export function useKeyboardShortcuts({
   onExitZen,
   onTogglePalette,
   onToggleQueue,
+  onToggleShortcutGuide,
 }: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -110,6 +116,33 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      if (key === 'v') {
+        e.preventDefault();
+        const themeStore = useThemeStore.getState();
+        const current = themeStore.theme.layout.visualizerStyle;
+        const next = VIZ_CYCLE[(VIZ_CYCLE.indexOf(current) + 1) % VIZ_CYCLE.length];
+        themeStore.setLayout({ visualizerStyle: next });
+        return;
+      }
+
+      if (e.key === '?' && onToggleShortcutGuide) {
+        e.preventDefault();
+        onToggleShortcutGuide();
+        return;
+      }
+
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        void store.setVolume(Math.min(1, store.playback.volume + 0.05));
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        void store.setVolume(Math.max(0, store.playback.volume - 0.05));
+        return;
+      }
+
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -134,5 +167,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onToggleStudio, onToggleZen, onExitZen, onTogglePalette, onToggleQueue]);
+  }, [onToggleStudio, onToggleZen, onExitZen, onTogglePalette, onToggleQueue, onToggleShortcutGuide]);
 }

@@ -13,6 +13,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   showArtist: true,
   showDuration: true,
   showFilterBar: true,
+  showShortcutGuide: true,
   progressStyle: 'neon',
   carouselAnimation: 'cascade',
   shellDesign: 'hardware',

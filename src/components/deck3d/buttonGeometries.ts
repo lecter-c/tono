@@ -42,6 +42,19 @@ function octagonShape(size: number, cutRatio = 0.28): THREE.Shape {
   return s;
 }
 
+function hexagonShape(radius: number): THREE.Shape {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const x = Math.cos(a) * radius;
+    const y = Math.sin(a) * radius;
+    if (i === 0) s.moveTo(x, y);
+    else s.lineTo(x, y);
+  }
+  s.closePath();
+  return s;
+}
+
 function diamondCushionShape(size: number): THREE.Shape {
   const s = new THREE.Shape();
   const h = size / 2;
@@ -92,6 +105,29 @@ function buildCapOutline(shape: ButtonShape, isHero: boolean, inset = 0): THREE.
     const size = Math.max(0.2, 0.84 * scale - inset * 2);
     return roundedRectShape(size, size, 0.1 * scale);
   }
+  if (shape === 'rocker') {
+    const w = Math.max(0.2, 0.86 * scale - inset * 2);
+    const h = Math.max(0.2, 0.96 * scale - inset * 2);
+    return roundedRectShape(w, h, 0.08 * scale);
+  }
+  if (shape === 'synthPad') {
+    const size = Math.max(0.2, 0.96 * scale - inset * 2);
+    return roundedRectShape(size, size, 0.14 * scale);
+  }
+  if (shape === 'op1Dot') {
+    return circleShape(Math.max(0.1, 0.44 * scale - inset));
+  }
+  if (shape === 'toggleMetal') {
+    return hexagonShape(Math.max(0.12, 0.46 * scale - inset));
+  }
+  if (shape === 'crystalPill') {
+    const w = Math.max(0.2, (isHero ? 1.2 : 0.98) - inset * 2);
+    const h = Math.max(0.2, 0.68 * scale - inset * 2);
+    return roundedRectShape(w, h, h / 2);
+  }
+  if (shape === 'hexTile') {
+    return hexagonShape(Math.max(0.12, 0.48 * scale - inset));
+  }
   const baseSize = Math.max(0.2, 0.84 * scale - inset * 2);
   return roundedRectShape(baseSize, baseSize, 0.13 * scale);
 }
@@ -100,6 +136,18 @@ export function getCapTopZ(shape: ButtonShape): number {
   switch (shape) {
     case 'minimalTile':
       return 0.19;
+    case 'synthPad':
+      return 0.17;
+    case 'rocker':
+      return 0.34;
+    case 'op1Dot':
+      return 0.255;
+    case 'toggleMetal':
+      return 0.16;
+    case 'crystalPill':
+      return 0.32;
+    case 'hexTile':
+      return 0.31;
     case 'block':
       return 0.375;
     case 'disc':
@@ -246,6 +294,132 @@ export function createCapGeometry(shape: ButtonShape, isHero = false): THREE.Buf
       curveSegments: 24,
     });
     geo.translate(0, 0, -0.022);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'rocker') {
+    // Analog console rocker switch with sculpted V-saddle top face
+    const w = 0.86 * scale;
+    const h = 0.96 * scale;
+    const geo = new THREE.ExtrudeGeometry(roundedRectShape(w, h, 0.08 * scale), {
+      depth: 0.34,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.035,
+      bevelSegments: 3,
+      curveSegments: 20,
+    });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      if (z > 0.28) {
+        const y = pos.getY(i);
+        // Subtle concave/saddle curve along Y for authentic rocker feel
+        const dish = Math.abs(y) * 0.11;
+        pos.setZ(i, z + dish - 0.02);
+      }
+    }
+    geo.translate(0, 0, -0.04);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'synthPad') {
+    // Wide, low-profile Akai MPC silicone drum pad
+    const size = 0.96 * scale;
+    const geo = new THREE.ExtrudeGeometry(roundedRectShape(size, size, 0.14 * scale), {
+      depth: 0.17,
+      bevelEnabled: true,
+      bevelThickness: 0.038,
+      bevelSize: 0.038,
+      bevelSegments: 4,
+      curveSegments: 24,
+    });
+    geo.translate(0, 0, -0.038);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'op1Dot') {
+    // Teenage Engineering OP-1 / Braun style circular cap with concave finger dish
+    const r = 0.44 * scale;
+    const geo = new THREE.ExtrudeGeometry(circleShape(r), {
+      depth: 0.28,
+      bevelEnabled: true,
+      bevelThickness: 0.032,
+      bevelSize: 0.028,
+      bevelSegments: 4,
+      curveSegments: 48,
+    });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      if (z > 0.24) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const distNorm = Math.min(1, Math.hypot(x, y) / r);
+        // Smooth concave bowl in center
+        const bowl = (1 - distNorm * distNorm) * 0.048;
+        pos.setZ(i, z - bowl);
+      }
+    }
+    geo.translate(0, 0, -0.032);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'toggleMetal') {
+    // Hexagonal machined nut base for the physical flip toggle switch
+    const geo = new THREE.ExtrudeGeometry(hexagonShape(0.46 * scale), {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.022,
+      bevelSegments: 2,
+      curveSegments: 6,
+    });
+    geo.translate(0, 0, -0.025);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'crystalPill') {
+    // Smooth VisionOS floating liquid-glass capsule shell
+    const w = isHero ? 1.2 : 0.98;
+    const h = 0.68 * scale;
+    const geo = new THREE.ExtrudeGeometry(roundedRectShape(w, h, h / 2), {
+      depth: 0.32,
+      bevelEnabled: true,
+      bevelThickness: 0.075,
+      bevelSize: 0.06,
+      bevelSegments: 7,
+      curveSegments: 36,
+    });
+    geo.translate(0, 0, -0.075);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  if (shape === 'hexTile') {
+    // Sci-Fi stepped hexagonal module
+    const geo = new THREE.ExtrudeGeometry(hexagonShape(0.48 * scale), {
+      depth: 0.31,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.04,
+      bevelSegments: 2,
+      curveSegments: 6,
+    });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      const t = Math.max(0, Math.min(1, (z + 0.045) / 0.4));
+      const taper = 1 - t * 0.12;
+      pos.setX(i, pos.getX(i) * taper);
+      pos.setY(i, pos.getY(i) * taper);
+    }
+    geo.translate(0, 0, -0.045);
     geo.computeVertexNormals();
     return geo;
   }

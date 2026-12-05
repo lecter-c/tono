@@ -10,6 +10,7 @@ import { ZenStage } from './components/zen/ZenStage';
 import { CommandPalette } from './components/command/CommandPalette';
 import { CustomizationStudio } from './components/studio/CustomizationStudio';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
+import { ShortcutGuide } from './components/ui/ShortcutGuide';
 import { ToastStack } from './components/ui/Toast';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { applyThemeToDocument } from './lib/theme-css';
@@ -37,6 +38,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [shortcutGuideExpanded, setShortcutGuideExpanded] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
   const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -51,12 +53,14 @@ export default function App() {
   const exitZen = useCallback(() => setZenMode(false), []);
   const togglePalette = useCallback(() => setPaletteOpen((v) => !v), []);
   const toggleQueue = useCallback(() => setQueueOpen((v) => !v), []);
+  const toggleShortcutGuide = useCallback(() => setShortcutGuideExpanded((v) => !v), []);
   useKeyboardShortcuts({
     onToggleStudio: toggleStudio,
     onToggleZen: toggleZen,
     onExitZen: exitZen,
     onTogglePalette: togglePalette,
     onToggleQueue: toggleQueue,
+    onToggleShortcutGuide: toggleShortcutGuide,
   });
 
   useEffect(() => {
@@ -267,6 +271,10 @@ export default function App() {
       />
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />
+      <ShortcutGuide
+        expanded={shortcutGuideExpanded}
+        onToggleExpanded={toggleShortcutGuide}
+      />
       <ToastStack />
     </div>
   );

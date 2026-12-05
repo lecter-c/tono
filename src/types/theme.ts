@@ -6,7 +6,13 @@ export type ButtonShape =
   | 'octagon'
   | 'diamond'
   | 'arcade'
-  | 'minimalTile';
+  | 'minimalTile'
+  | 'rocker'
+  | 'synthPad'
+  | 'op1Dot'
+  | 'toggleMetal'
+  | 'crystalPill'
+  | 'hexTile';
 export type ButtonMaterial =
   | 'matte'
   | 'ceramic'
@@ -44,7 +50,7 @@ export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
 export type ListDockPosition = 'top' | 'left' | 'right' | 'bottom';
-export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'sculpture3d' | 'off';
+export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'orbitRings' | 'sculpture3d' | 'off';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
 export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';
 export type UiInputStyle = 'glowFocus' | 'recessed' | 'cyber';
@@ -115,6 +121,7 @@ export interface LayoutConfig {
   showArtist: boolean;
   showDuration: boolean;
   showFilterBar: boolean;
+  showShortcutGuide: boolean;
   progressStyle: ProgressBarStyle;
   carouselAnimation: CarouselAnimation;
   shellDesign: ShellDesign;
