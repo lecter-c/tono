@@ -3,6 +3,8 @@ import { usePlayerStore } from '../store/playerStore';
 
 interface ShortcutOptions {
   onToggleStudio: () => void;
+  onToggleZen?: () => void;
+  onExitZen?: () => void;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -17,7 +19,11 @@ function isEditableElement(target: EventTarget | null): boolean {
   return false;
 }
 
-export function useKeyboardShortcuts({ onToggleStudio }: ShortcutOptions) {
+export function useKeyboardShortcuts({
+  onToggleStudio,
+  onToggleZen,
+  onExitZen,
+}: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat) return;
@@ -49,6 +55,17 @@ export function useKeyboardShortcuts({ onToggleStudio }: ShortcutOptions) {
       if (key === 'c') {
         e.preventDefault();
         onToggleStudio();
+        return;
+      }
+
+      if (key === 'z' && onToggleZen) {
+        e.preventDefault();
+        onToggleZen();
+        return;
+      }
+
+      if (e.key === 'Escape' && onExitZen) {
+        onExitZen();
         return;
       }
 
@@ -102,5 +119,5 @@ export function useKeyboardShortcuts({ onToggleStudio }: ShortcutOptions) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onToggleStudio]);
+  }, [onToggleStudio, onToggleZen, onExitZen]);
 }

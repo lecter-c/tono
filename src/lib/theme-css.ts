@@ -13,6 +13,7 @@ import type {
   UiButtonStyle,
   UiInputStyle,
   UiToggleStyle,
+  VisualizerStyle,
   VolumeControlMode,
 } from '../types/theme';
 
@@ -39,6 +40,7 @@ const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', '
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
+const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'off']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -260,6 +262,9 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       listDockPosition: VALID_DOCK_POS.has(rawLayout.listDockPosition as ListDockPosition)
         ? (rawLayout.listDockPosition as ListDockPosition)
         : DEFAULT_LAYOUT.listDockPosition,
+      visualizerStyle: VALID_VIZ.has(rawLayout.visualizerStyle as VisualizerStyle)
+        ? (rawLayout.visualizerStyle as VisualizerStyle)
+        : DEFAULT_LAYOUT.visualizerStyle,
     },
     surface: {
       backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)

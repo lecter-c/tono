@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
@@ -93,12 +94,15 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
     let time = 0;
 
     const render = () => {
-      const isPlaying = usePlayerStore.getState().playback.isPlaying;
+      const pb = usePlayerStore.getState().playback;
+      const isPlaying = pb.isPlaying;
       const { glow, colors } = useThemeStore.getState().theme;
       const accentHex = glow.enabled ? glow.color : colors.accent;
       const [r, g, b] = hexToRgb(accentHex);
 
       time += isPlaying ? 0.022 : 0.01;
+      const rhythm = sampleRhythmFrame(time * 2.2, isPlaying, pb.currentTrack?.id ?? null);
+      const beatBoost = 1 + rhythm.bass * 0.55;
       pointer.x += (pointer.tx - pointer.x) * 0.14;
       pointer.y += (pointer.ty - pointer.y) * 0.14;
 
@@ -138,8 +142,8 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
             const pull = Math.max(0, 1 - d / 260);
             const bend = pull * pull * (dy >= 0 ? 48 : -48);
             const wave =
-              Math.sin(x * 0.005 + time * 1.4 + l * 0.45) * (14 + closeness * 16) +
-              Math.cos(x * 0.011 - time + l * 0.25) * 6;
+              Math.sin(x * 0.005 + time * 1.4 + l * 0.45) * (14 + closeness * 16) * beatBoost +
+              Math.cos(x * 0.011 - time + l * 0.25) * 6 * beatBoost;
             const y = baseY + wave + bend;
             if (s === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
@@ -163,7 +167,7 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
             const dist = Math.hypot(dx, dy);
             const proximity = Math.max(0, 1 - dist / 290);
             const angle = Math.atan2(dy, dx) + Math.sin(time + col * 0.2 + row * 0.2) * (1 - proximity) * 0.35;
-            const len = halfLen * (0.65 + proximity * 0.75);
+            const len = halfLen * (0.65 + proximity * 0.75) * (0.9 + rhythm.bass * 0.35);
 
             ctx.beginPath();
             ctx.moveTo(cx - Math.cos(angle) * len, cy - Math.sin(angle) * len);

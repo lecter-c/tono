@@ -5,6 +5,7 @@ import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { TransportDock } from './components/player/TransportDock';
+import { ZenStage } from './components/zen/ZenStage';
 import { CustomizationStudio } from './components/studio/CustomizationStudio';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { ToastStack } from './components/ui/Toast';
@@ -31,6 +32,7 @@ const DROP_LABELS: Record<ListDockPosition, string> = {
 export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
   const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -41,7 +43,13 @@ export default function App() {
   const setLayout = useThemeStore((s) => s.setLayout);
 
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
-  useKeyboardShortcuts({ onToggleStudio: toggleStudio });
+  const toggleZen = useCallback(() => setZenMode((v) => !v), []);
+  const exitZen = useCallback(() => setZenMode(false), []);
+  useKeyboardShortcuts({
+    onToggleStudio: toggleStudio,
+    onToggleZen: toggleZen,
+    onExitZen: exitZen,
+  });
 
   useEffect(() => {
     applyThemeToDocument(useThemeStore.getState().theme);
@@ -145,6 +153,9 @@ export default function App() {
     <div className="relative flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
       <AmbientBackground />
 
+      {zenMode ? (
+        <ZenStage onExitZen={exitZen} onOpenStudio={toggleStudio} />
+      ) : (
       <div
         className="relative z-10 flex min-h-0 flex-1 flex-col"
         style={{
@@ -156,6 +167,7 @@ export default function App() {
           <TopBar
             onOpenStudio={() => setStudioOpen((v) => !v)}
             onOpenConnect={() => setConnectOpen(true)}
+            onToggleZen={toggleZen}
           />
         )}
 
@@ -215,6 +227,7 @@ export default function App() {
           )}
         </div>
       </div>
+      )}
 
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />

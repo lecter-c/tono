@@ -17,6 +17,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   carouselAnimation: 'cascade',
   shellDesign: 'hardware',
   listDockPosition: 'top',
+  visualizerStyle: 'bars',
 };
 
 export const DEFAULT_SURFACE: SurfaceConfig = {

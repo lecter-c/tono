@@ -1,4 +1,4 @@
-import { Heart, Search, SlidersHorizontal } from 'lucide-react';
+import { Heart, Maximize2, Search, SlidersHorizontal } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -6,9 +6,10 @@ import { useThemeStore } from '../../store/themeStore';
 interface TopBarProps {
   onOpenStudio: () => void;
   onOpenConnect: () => void;
+  onToggleZen?: () => void;
 }
 
-export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
+export function TopBar({ onOpenStudio, onOpenConnect, onToggleZen }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
   const needsReconnect = usePlayerStore((s) => s.needsReconnect);
@@ -138,6 +139,18 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         >
           <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
         </button>
+
+        {onToggleZen && (
+          <button
+            type="button"
+            aria-label="Zen Modu"
+            title="Zen Sahne Modu (Z)"
+            onClick={onToggleZen}
+            className="uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] hover:text-[var(--color-accent)]"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </nav>
 
       {/* Right: Clean theme selector + minimal Studio trigger */}
