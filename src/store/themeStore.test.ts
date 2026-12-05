@@ -43,7 +43,14 @@ describe('themeStore & theme-css', () => {
 
   it('applies Hyprland layout, glass surface CSS vars, and live custom CSS', () => {
     const el = document.createElement('div');
-    useThemeStore.getState().setLayout({ gap: 14, radius: 16, sidebarPosition: 'right', floatingDock: true });
+    useThemeStore.getState().setLayout({
+      gap: 14,
+      radius: 16,
+      sidebarPosition: 'right',
+      floatingDock: true,
+      shellDesign: 'tactical',
+      listDockPosition: 'left',
+    });
     useThemeStore.getState().setSurface({
       backgroundMode: 'aurora',
       panelBlur: 16,
@@ -62,6 +69,8 @@ describe('themeStore & theme-css', () => {
     expect(el.dataset.uiBtn).toBe('neonBeam');
     expect(el.dataset.uiToggle).toBe('tactile3d');
     expect(el.dataset.uiInput).toBe('cyber');
+    expect(el.dataset.shell).toBe('tactical');
+    expect(theme.layout.listDockPosition).toBe('left');
     expect(theme.layout.sidebarPosition).toBe('right');
     expect(document.getElementById('deck-custom-css')?.textContent).toContain('.deck-test');
   });

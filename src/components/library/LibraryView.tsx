@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { GripHorizontal, Search, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { TrackList } from './TrackList';
 
-export function LibraryView() {
+interface LibraryViewProps {
+  onStartDragList?: () => void;
+}
+
+export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const activeView = usePlayerStore((s) => s.activeView);
   const selectedPlaylistId = usePlayerStore((s) => s.selectedPlaylistId);
   const playlists = usePlayerStore((s) => s.playlists);
@@ -49,11 +53,25 @@ export function LibraryView() {
     return (
       <main
         key={viewTransitionKey}
-        className={`deck-panel spatial-stage-transition flex min-h-0 flex-1 flex-col overflow-hidden ${
+        className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
           animatedBorder ? 'deck-panel-animated' : ''
         }`}
       >
         <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
+          {onStartDragList && (
+            <button
+              type="button"
+              aria-label="Listeyi sürükle ve yerleştir"
+              title="Listeyi sürükleyip Sol / Sağ / Üst / Alt konuma yerleştir"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onStartDragList();
+              }}
+              className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] active:cursor-grabbing"
+            >
+              <GripHorizontal className="h-4 w-4" />
+            </button>
+          )}
           <div className="relative flex flex-1 items-center">
             <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-muted)]" />
             <input
@@ -103,19 +121,35 @@ export function LibraryView() {
   return (
     <main
       key={viewTransitionKey}
-      className={`deck-panel spatial-stage-transition flex min-h-0 flex-1 flex-col overflow-hidden ${
+      className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
-        <div className="flex items-baseline gap-3">
-          <h1
-            className="deck-glow-text text-xl tracking-tight text-[var(--color-text)]"
-            style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
-          >
-            {title}
-          </h1>
-          <span className="tabular-nums text-xs text-[var(--color-muted)]">{count} parça</span>
+        <div className="flex items-center gap-3">
+          {onStartDragList && (
+            <button
+              type="button"
+              aria-label="Listeyi sürükle ve yerleştir"
+              title="Listeyi sürükleyip Sol / Sağ / Üst / Alt konuma yerleştir"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onStartDragList();
+              }}
+              className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] active:cursor-grabbing"
+            >
+              <GripHorizontal className="h-4 w-4" />
+            </button>
+          )}
+          <div className="flex items-baseline gap-3">
+            <h1
+              className="deck-glow-text text-xl tracking-tight text-[var(--color-text)]"
+              style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
+            >
+              {title}
+            </h1>
+            <span className="tabular-nums text-xs text-[var(--color-muted)]">{count} parça</span>
+          </div>
         </div>
 
         {showFilterBar && (

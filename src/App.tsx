@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar } from './components/layout/Sidebar';
 import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
@@ -17,15 +17,28 @@ import {
 } from './lib/spotify-auth';
 import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
+import type { ListDockPosition } from './types/theme';
 
 let spotifyBootstrapped = false;
+
+const DROP_LABELS: Record<ListDockPosition, string> = {
+  top: 'Üstte (Oynatıcı Altta Sabit)',
+  bottom: 'Altta (Oynatıcı Üstte Sabit)',
+  left: 'Solda · Yan Yana (Oynatıcı Sağda Sabit)',
+  right: 'Sağda · Yan Yana (Oynatıcı Solda Sabit)',
+};
 
 export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [draggingList, setDraggingList] = useState(false);
+  const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const sidebarPosition = useThemeStore((s) => s.theme.layout.sidebarPosition);
+  const listDockPosition = useThemeStore((s) => s.theme.layout.listDockPosition);
+  const setLayout = useThemeStore((s) => s.setLayout);
 
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
   useKeyboardShortcuts({ onToggleStudio: toggleStudio });
@@ -70,6 +83,64 @@ export default function App() {
     }
   }, []);
 
+  // Non-overlapping magnetic drag-to-dock handler for the track list panel
+  useEffect(() => {
+    if (!draggingList) return;
+    let latestZone: ListDockPosition = listDockPosition;
+
+    const computeZone = (clientX: number, clientY: number): ListDockPosition => {
+      const rect = workspaceRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return listDockPosition;
+      const rx = (clientX - rect.left) / rect.width;
+      const ry = (clientY - rect.top) / rect.height;
+      if (rx < 0.3) return 'left';
+      if (rx > 0.7) return 'right';
+      if (ry > 0.62) return 'bottom';
+      return 'top';
+    };
+
+    const onMove = (e: PointerEvent) => {
+      latestZone = computeZone(e.clientX, e.clientY);
+      setHoverZone(latestZone);
+    };
+
+    const onUp = () => {
+      setLayout({ listDockPosition: latestZone });
+      setDraggingList(false);
+      setHoverZone(null);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [draggingList, listDockPosition, setLayout]);
+
+  const isSideBySide = listDockPosition === 'left' || listDockPosition === 'right';
+
+  const libraryBlock = (
+    <div
+      className={`flex min-h-0 min-w-0 flex-1 ${
+        sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'
+      }`}
+      style={{ gap: 'var(--deck-gap)' }}
+    >
+      {sidebarPosition !== 'hidden' && <Sidebar />}
+      <LibraryView onStartDragList={() => setDraggingList(true)} />
+    </div>
+  );
+
+  const playerBlock = (
+    <TransportDock
+      onOpenStudio={() => setStudioOpen((v) => !v)}
+      sideBySide={isSideBySide}
+    />
+  );
+
   return (
     <div className="relative flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
       <AmbientBackground />
@@ -90,15 +161,59 @@ export default function App() {
 
         <SpatialPlaylistBar />
 
+        {/* Non-overlapping Tiling Workspace: List + Pinned Player */}
         <div
-          className={`mx-auto flex min-h-0 w-full max-w-5xl flex-1 ${sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
+          ref={workspaceRef}
+          data-dock-position={listDockPosition}
+          className={`relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 ${
+            isSideBySide ? 'flex-row' : 'flex-col'
+          }`}
           style={{ gap: 'var(--deck-gap)' }}
         >
-          {sidebarPosition !== 'hidden' && <Sidebar />}
-          <LibraryView />
-        </div>
+          {listDockPosition === 'top' && (
+            <>
+              {libraryBlock}
+              {playerBlock}
+            </>
+          )}
+          {listDockPosition === 'bottom' && (
+            <>
+              {playerBlock}
+              {libraryBlock}
+            </>
+          )}
+          {listDockPosition === 'left' && (
+            <>
+              {libraryBlock}
+              {playerBlock}
+            </>
+          )}
+          {listDockPosition === 'right' && (
+            <>
+              {playerBlock}
+              {libraryBlock}
+            </>
+          )}
 
-        <TransportDock onOpenStudio={() => setStudioOpen((v) => !v)} />
+          {/* Magnetic non-overlapping drop zone preview while dragging list */}
+          {draggingList && hoverZone && (
+            <div className="pointer-events-none absolute inset-0 z-40">
+              <div
+                className={`deck-glow-border absolute flex items-center justify-center rounded-2xl border-2 border-dashed bg-[var(--color-accent)]/12 text-xs font-semibold tracking-wider text-[var(--color-accent)] backdrop-blur-xs transition-all duration-150 ${
+                  hoverZone === 'left'
+                    ? 'top-0 bottom-0 left-0 w-[62%]'
+                    : hoverZone === 'right'
+                      ? 'top-0 right-0 bottom-0 w-[62%]'
+                      : hoverZone === 'bottom'
+                        ? 'right-0 bottom-0 left-0 h-[55%]'
+                        : 'top-0 right-0 left-0 h-[55%]'
+                }`}
+              >
+                {DROP_LABELS[hoverZone]}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />

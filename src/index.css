@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/uiverse.css";
+@import "./styles/shells.css";
 
 :root {
   --color-bg: #07090f;

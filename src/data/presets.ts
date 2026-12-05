@@ -15,6 +15,8 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   showFilterBar: true,
   progressStyle: 'neon',
   carouselAnimation: 'cascade',
+  shellDesign: 'hardware',
+  listDockPosition: 'top',
 };
 
 export const DEFAULT_SURFACE: SurfaceConfig = {
@@ -73,7 +75,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: true,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 18, floatingDock: true },
+      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 18, floatingDock: true, shellDesign: 'hardware' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'orbs3d',
@@ -129,7 +131,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: true,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 16, radius: 22, borderWidth: 1, floatingDock: true, progressStyle: 'neon' },
+      layout: { ...DEFAULT_LAYOUT, gap: 16, radius: 22, borderWidth: 1, floatingDock: true, progressStyle: 'neon', shellDesign: 'spatial' },
       surface: {
         backgroundMode: 'aurora',
         backgroundIntensity: 0.85,
@@ -187,7 +189,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: false,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true },
+      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, shellDesign: 'editorial' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'aurora',
@@ -243,7 +245,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: true,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 14, rowHeight: 40, floatingDock: true, progressStyle: 'segmented' },
+      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 14, rowHeight: 40, floatingDock: true, progressStyle: 'segmented', shellDesign: 'tactical' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'scanlines',
@@ -301,7 +303,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: false,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 16, floatingDock: true, progressStyle: 'segmented' },
+      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 16, floatingDock: true, progressStyle: 'segmented', shellDesign: 'tactical' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'wave3d',
@@ -357,7 +359,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: false,
         idlePulse: false,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 22, floatingDock: true, progressStyle: 'line' },
+      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 22, floatingDock: true, progressStyle: 'line', shellDesign: 'editorial' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'aurora',
@@ -413,7 +415,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: true,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, progressStyle: 'neon' },
+      layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, progressStyle: 'neon', shellDesign: 'spatial' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'particles3d',
@@ -470,7 +472,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         showChassis: true,
         idlePulse: false,
       },
-      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 16, borderWidth: 1, rowHeight: 40, floatingDock: true, progressStyle: 'block' },
+      layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 16, borderWidth: 1, rowHeight: 40, floatingDock: true, progressStyle: 'block', shellDesign: 'hardware' },
       surface: {
         ...DEFAULT_SURFACE,
         backgroundMode: 'dots',

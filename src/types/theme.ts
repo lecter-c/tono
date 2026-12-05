@@ -18,6 +18,8 @@ export type BackgroundMode =
   | 'solid';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
+export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
+export type ListDockPosition = 'top' | 'left' | 'right' | 'bottom';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
 export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';
 export type UiInputStyle = 'glowFocus' | 'recessed' | 'cyber';
@@ -80,6 +82,8 @@ export interface LayoutConfig {
   showFilterBar: boolean;
   progressStyle: ProgressBarStyle;
   carouselAnimation: CarouselAnimation;
+  shellDesign: ShellDesign;
+  listDockPosition: ListDockPosition;
 }
 
 export interface SurfaceConfig {

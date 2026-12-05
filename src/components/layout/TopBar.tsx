@@ -1,4 +1,4 @@
-import { Heart, Radio, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Heart, Search, SlidersHorizontal } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -20,28 +20,52 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
   const customPresets = useThemeStore((s) => s.customPresets);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+  const shellDesign = useThemeStore((s) => s.theme.layout.shellDesign);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
 
+  const isLive = mode === 'spotify' && sdkReady && !needsReconnect;
+  const dotColor = needsReconnect
+    ? '#fb7185'
+    : isLive
+      ? '#22c55e'
+      : mode === 'spotify'
+        ? '#f59e0b'
+        : 'var(--color-accent)';
+
+  const statusText =
+    shellDesign === 'tactical'
+      ? needsReconnect
+        ? 'ERR::AUTH'
+        : isLive
+          ? 'SYS::LIVE'
+          : mode === 'spotify'
+            ? 'SYS::SYNC'
+            : 'SYS::DEMO'
+      : needsReconnect
+        ? 'TEKRAR BAĞLAN'
+        : isLive
+          ? 'LIVE'
+          : mode === 'spotify'
+            ? 'SYNC'
+            : 'DEMO';
+
   return (
     <header
-      className={`deck-panel mx-auto flex h-12 w-full max-w-5xl shrink-0 items-center justify-between gap-3 px-4 ${
+      className={`deck-panel deck-topbar mx-auto flex h-12 w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-4 ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      <div className="flex items-center gap-3">
+      {/* Left: ATK-Hub minimal monogram + non-AI crisp LED status */}
+      <div className="flex items-center gap-3.5">
         <div className="flex items-center gap-2">
-          <svg
-            viewBox="0 0 32 32"
-            className="h-6 w-6 shrink-0"
-            aria-hidden="true"
-          >
+          <svg viewBox="0 0 32 32" className="h-6 w-6 shrink-0" aria-hidden="true">
             <rect
               x="1"
               y="1"
               width="30"
               height="30"
-              rx="8"
+              rx={shellDesign === 'tactical' ? '4' : '8'}
               fill="var(--color-surface-elevated)"
               stroke="var(--color-border)"
               strokeWidth="1.2"
@@ -53,44 +77,40 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
             <polygon points="14.2,9.5 17.8,9.5 16,12.2" fill="var(--color-accent)" />
           </svg>
           <span
-            className="deck-glow-text text-sm tracking-[0.14em] text-[var(--color-text)]"
+            className="deck-glow-text text-sm tracking-[0.16em] text-[var(--color-text)]"
             style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
           >
             Müzik
           </span>
         </div>
-        <span className="h-3.5 w-px bg-[var(--color-border)]" />
+
         <button
           type="button"
           onClick={onOpenConnect}
-          className={`uiverse-btn flex items-center gap-2 rounded-full border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] ${
-            needsReconnect ? 'border-rose-500/70 text-rose-300' : 'border-[var(--color-border)]'
-          }`}
+          title={
+            needsReconnect
+              ? 'Spotify oturumu sona erdi — tekrar bağlan'
+              : isLive
+                ? 'Spotify canlı bağlı — bağlantı ayarları'
+                : 'Spotify hesabını bağla'
+          }
+          className="group flex items-center gap-2 rounded px-1.5 py-1 text-[10px] font-mono tracking-[0.18em] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
         >
-          <Radio
-            className="h-3.5 w-3.5"
+          <span
+            className="h-2 w-2 rounded-full transition-transform group-hover:scale-125"
             style={{
-              color: needsReconnect
-                ? '#fb7185'
-                : mode === 'spotify' && sdkReady
-                  ? '#22c55e'
-                  : 'var(--color-accent)',
+              backgroundColor: dotColor,
+              boxShadow: `0 0 8px ${dotColor}`,
             }}
           />
-          <span className="hidden md:inline">
-            {needsReconnect
-              ? 'Oturum Süresi Doldu · Tekrar Bağlan'
-              : mode === 'spotify'
-                ? sdkReady
-                  ? 'Spotify Canlı'
-                  : 'Spotify Bağlanıyor...'
-                : 'Demo · Bağla'}
-          </span>
+          {shellDesign !== 'editorial' && (
+            <span className={needsReconnect ? 'text-rose-400' : ''}>{statusText}</span>
+          )}
         </button>
       </div>
 
-      {/* Spatial Center Navigation Pills: Icon-only Search & Beğendiklerim */}
-      <nav className="flex items-center gap-1.5" aria-label="Üst Gezinme">
+      {/* Center: Icon-only Search & Icon-only Liked Songs */}
+      <nav className="flex items-center gap-2" aria-label="Üst Gezinme">
         <button
           type="button"
           aria-label="Arama"
@@ -120,36 +140,33 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         </button>
       </nav>
 
+      {/* Right: Clean theme selector + minimal Studio trigger */}
       <div className="flex items-center gap-2">
-        <div className="hidden items-center gap-1.5 lg:flex">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--color-muted)]" />
-          <select
-            aria-label="Hızlı Tema Seçimi"
-            value={activePresetId ?? ''}
-            onChange={(e) => {
-              if (e.target.value) applyPreset(e.target.value);
-            }}
-            className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
-          >
-            {!activePresetId && <option value="">Özel Ayar</option>}
-            {allPresets.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label="Hızlı Tema Seçimi"
+          value={activePresetId ?? ''}
+          onChange={(e) => {
+            if (e.target.value) applyPreset(e.target.value);
+          }}
+          className="hidden rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2.5 py-1 text-[11px] text-[var(--color-muted)] outline-none hover:text-[var(--color-text)] focus:border-[var(--color-accent)] sm:block"
+        >
+          {!activePresetId && <option value="">Özel</option>}
+          {allPresets.map((preset) => (
+            <option key={preset.id} value={preset.id}>
+              {preset.name}
+            </option>
+          ))}
+        </select>
 
         <button
           type="button"
           onClick={onOpenStudio}
-          className="uiverse-btn deck-glow-border flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--color-text)]"
+          title="Özelleştir (C)"
+          aria-label="Özelleştir"
+          className="uiverse-btn flex h-8 items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 text-xs text-[var(--color-text)]"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-          <span className="hidden sm:inline">Özelleştir</span>
-          <kbd className="rounded bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted)]">
-            C
-          </kbd>
+          <kbd className="font-mono text-[10px] text-[var(--color-muted)]">C</kbd>
         </button>
       </div>
     </header>

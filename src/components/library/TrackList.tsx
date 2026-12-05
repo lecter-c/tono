@@ -99,9 +99,9 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
                   transform: `translateY(${vRow.start}px)`,
                   gridTemplateColumns,
                 }}
-                className={`group grid cursor-pointer items-center gap-3 rounded-md px-2 text-sm transition-colors ${
+                className={`deck-track-row group grid cursor-pointer items-center gap-3 rounded-md px-2 text-sm transition-colors ${
                   active
-                    ? 'deck-glow-border border bg-[var(--color-surface-elevated)]'
+                    ? 'deck-track-row-active deck-glow-border border bg-[var(--color-surface-elevated)]'
                     : 'border border-transparent hover:bg-[var(--color-surface-elevated)]'
                 }`}
               >

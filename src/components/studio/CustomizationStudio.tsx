@@ -13,7 +13,9 @@ import {
   type ButtonShape,
   type CarouselAnimation,
   type ColorsConfig,
+  type ListDockPosition,
   type ProgressBarStyle,
+  type ShellDesign,
   type SidebarPosition,
   type UiButtonStyle,
   type UiInputStyle,
@@ -81,6 +83,20 @@ const CAROUSEL_OPTIONS: Array<{ value: CarouselAnimation; label: string }> = [
   { value: 'orbit', label: '3D Yörünge' },
   { value: 'flip', label: '3D Çevirme' },
   { value: 'fan', label: '3D Yelpaze' },
+];
+
+const SHELL_OPTIONS: Array<{ value: ShellDesign; label: string }> = [
+  { value: 'hardware', label: 'Analog Deck' },
+  { value: 'editorial', label: 'Editorial' },
+  { value: 'tactical', label: 'Taktik HUD' },
+  { value: 'spatial', label: 'Spatial Cam' },
+];
+
+const DOCK_POS_OPTIONS: Array<{ value: ListDockPosition; label: string }> = [
+  { value: 'top', label: 'Üstte' },
+  { value: 'left', label: 'Solda (Yan Yana)' },
+  { value: 'right', label: 'Sağda (Yan Yana)' },
+  { value: 'bottom', label: 'Altta' },
 ];
 
 const SIDEBAR_OPTIONS: Array<{ value: SidebarPosition; label: string }> = [
@@ -274,7 +290,51 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {/* TAB 1: HYPRLAND LAYOUT */}
               <Tabs.Content value="layout" className="space-y-4 outline-none">
-                <section className="space-y-3">
+                <section className="space-y-2">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Özgün Arayüz Tasarımı
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SHELL_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setLayout({ shellDesign: opt.value })}
+                        className={`uiverse-btn rounded-md border py-1.5 text-xs ${
+                          theme.layout.shellDesign === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Liste & Oynatıcı Konumu (Sürükle: ⋮⋮)
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {DOCK_POS_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setLayout({ listDockPosition: opt.value })}
+                        className={`uiverse-btn rounded-md border py-1.5 text-xs ${
+                          theme.layout.listDockPosition === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
                     Pencere Geometrisi (Hyprland)
                   </h3>

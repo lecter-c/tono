@@ -8,9 +8,10 @@ import { ProgressBar } from './ProgressBar';
 
 interface TransportDockProps {
   onOpenStudio?: () => void;
+  sideBySide?: boolean;
 }
 
-export function TransportDock({ onOpenStudio }: TransportDockProps) {
+export function TransportDock({ onOpenStudio, sideBySide = false }: TransportDockProps) {
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
   const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
@@ -33,13 +34,27 @@ export function TransportDock({ onOpenStudio }: TransportDockProps) {
 
   return (
     <footer
-      className={`deck-panel shrink-0 px-5 pt-2.5 pb-2 ${
+      className={`deck-panel deck-transport-panel shrink-0 px-5 py-3 ${
         animatedBorder ? 'deck-panel-animated' : ''
-      } ${floatingDock ? 'mx-auto w-full max-w-5xl shadow-2xl' : 'w-full'}`}
+      } ${
+        sideBySide
+          ? 'flex w-[370px] flex-col justify-between gap-4'
+          : floatingDock
+            ? 'mx-auto w-full max-w-6xl shadow-2xl'
+            : 'w-full'
+      }`}
     >
-      {/* Top strip: Photo-free Now Playing text + Like/Add + RAF ProgressBar */}
-      <div className="mb-1 flex flex-col gap-1.5 md:flex-row md:items-center md:gap-6">
-        <div className="flex min-w-0 items-center justify-between gap-3 md:w-72 md:shrink-0">
+      {/* Top strip: Photo-free Now Playing OLED/Editorial readout + ProgressBar */}
+      <div
+        className={`flex gap-3 ${
+          sideBySide ? 'flex-col' : 'mb-1 flex-col md:flex-row md:items-center md:gap-6'
+        }`}
+      >
+        <div
+          className={`deck-oled-readout flex min-w-0 items-center justify-between gap-3 ${
+            sideBySide ? 'w-full' : 'md:w-72 md:shrink-0'
+          }`}
+        >
           <div className="min-w-0">
             <div className="deck-glow-text truncate text-sm font-medium text-[var(--color-text)]">
               {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
@@ -66,52 +81,58 @@ export function TransportDock({ onOpenStudio }: TransportDockProps) {
           )}
         </div>
 
-        <div className="flex-1">
+        <div className={sideBySide ? 'w-full' : 'flex-1'}>
           <ProgressBar />
         </div>
       </div>
 
-      {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & 2D Volume */}
-      <div className="flex items-center justify-center gap-4">
-        {secondaryMode === '2d' && (
-          <button
-            type="button"
-            aria-label="Karıştır"
-            title="Karıştır (S)"
-            onClick={() => void toggleShuffle()}
-            className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
-              shuffle
-                ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-                : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
-            }`}
-          >
-            <Shuffle className="h-4 w-4" />
-          </button>
-        )}
+      {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & Volume */}
+      <div
+        className={`flex items-center justify-center gap-3 ${
+          sideBySide ? 'flex-col' : 'flex-row'
+        }`}
+      >
+        <div className="flex w-full items-center justify-center gap-3">
+          {secondaryMode === '2d' && (
+            <button
+              type="button"
+              aria-label="Karıştır"
+              title="Karıştır (S)"
+              onClick={() => void toggleShuffle()}
+              className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
+                shuffle
+                  ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                  : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <Shuffle className="h-4 w-4" />
+            </button>
+          )}
 
-        <Transport3DCanvas />
+          <Transport3DCanvas />
 
-        {secondaryMode === '2d' && (
-          <button
-            type="button"
-            aria-label="Tekrarla"
-            title="Tekrarla (R)"
-            onClick={() => void cycleRepeat()}
-            className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
-              repeatMode !== 'off'
-                ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-                : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
-            }`}
-          >
-            {repeatMode === 'track' ? (
-              <Repeat1 className="h-4 w-4" />
-            ) : (
-              <Repeat className="h-4 w-4" />
-            )}
-          </button>
-        )}
+          {secondaryMode === '2d' && (
+            <button
+              type="button"
+              aria-label="Tekrarla"
+              title="Tekrarla (R)"
+              onClick={() => void cycleRepeat()}
+              className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
+                repeatMode !== 'off'
+                  ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                  : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              {repeatMode === 'track' ? (
+                <Repeat1 className="h-4 w-4" />
+              ) : (
+                <Repeat className="h-4 w-4" />
+              )}
+            </button>
+          )}
+        </div>
 
-        <div className="hidden items-center gap-2 sm:flex">
+        <div className={`items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
           <button
             type="button"
             aria-label="Ses"

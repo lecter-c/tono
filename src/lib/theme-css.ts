@@ -4,8 +4,10 @@ import type {
   ButtonMaterial,
   ButtonShape,
   CarouselAnimation,
+  ListDockPosition,
   ProgressBarStyle,
   SecondaryControlMode,
+  ShellDesign,
   SidebarPosition,
   ThemeConfig,
   UiButtonStyle,
@@ -35,6 +37,8 @@ const VALID_BG = new Set<BackgroundMode>([
 ]);
 const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
+const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
+const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -76,6 +80,7 @@ export function applyThemeToDocument(
   root.dataset.uiBtn = theme.surface.uiButtonStyle;
   root.dataset.uiToggle = theme.surface.uiToggleStyle;
   root.dataset.uiInput = theme.surface.uiInputStyle;
+  root.dataset.shell = theme.layout.shellDesign;
 
   // Live Custom CSS Injection (Spicetify-style)
   if (typeof document !== 'undefined') {
@@ -249,6 +254,12 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       carouselAnimation: VALID_CAROUSEL.has(rawLayout.carouselAnimation as CarouselAnimation)
         ? (rawLayout.carouselAnimation as CarouselAnimation)
         : DEFAULT_LAYOUT.carouselAnimation,
+      shellDesign: VALID_SHELL.has(rawLayout.shellDesign as ShellDesign)
+        ? (rawLayout.shellDesign as ShellDesign)
+        : DEFAULT_LAYOUT.shellDesign,
+      listDockPosition: VALID_DOCK_POS.has(rawLayout.listDockPosition as ListDockPosition)
+        ? (rawLayout.listDockPosition as ListDockPosition)
+        : DEFAULT_LAYOUT.listDockPosition,
     },
     surface: {
       backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)
