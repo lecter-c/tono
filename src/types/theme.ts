@@ -1,5 +1,26 @@
-export type ButtonShape = 'keycap' | 'disc' | 'capsule' | 'block';
-export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon' | 'chrome' | 'carbon' | 'holographic';
+export type ButtonShape =
+  | 'keycap'
+  | 'disc'
+  | 'capsule'
+  | 'block'
+  | 'octagon'
+  | 'diamond'
+  | 'arcade'
+  | 'minimalTile';
+export type ButtonMaterial =
+  | 'matte'
+  | 'ceramic'
+  | 'brushed'
+  | 'gold'
+  | 'metal'
+  | 'glass'
+  | 'neon'
+  | 'chrome'
+  | 'carbon'
+  | 'holographic';
+export type ChassisStyle = 'matte' | 'carbon' | 'minimal' | 'glass' | 'floating';
+export type GlyphStyle = 'crisp' | 'neon' | 'etched' | 'dualTone';
+export type RimStyle = 'none' | 'thin' | 'underlight' | 'dualGlow';
 export type Light3DMode = 'mouse' | 'orbit' | 'manual';
 export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
@@ -75,6 +96,10 @@ export interface Controls3DConfig {
   lightMode: Light3DMode;
   lightX: number; // -8 .. 8
   lightY: number; // 1 .. 9
+  chassisStyle: ChassisStyle;
+  glyphStyle: GlyphStyle;
+  rimStyle: RimStyle;
+  showLedStrip: boolean;
 }
 
 export interface LayoutConfig {

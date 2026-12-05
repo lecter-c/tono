@@ -6,10 +6,12 @@ import { useThemeStore } from '../../store/themeStore';
 import {
   createCapGeometry,
   createGlyphGeometry,
+  createRimGeometry,
   createSocketGeometry,
+  getCapTopZ,
   type GlyphType,
 } from './buttonGeometries';
-import type { ButtonMaterial, ButtonShape } from '../../types/theme';
+import type { ButtonMaterial, ButtonShape, GlyphStyle, RimStyle } from '../../types/theme';
 
 interface PhysicalButton3DProps {
   position: [number, number, number];
@@ -18,12 +20,133 @@ interface PhysicalButton3DProps {
   isActive?: boolean;
   shape: ButtonShape;
   materialPreset: ButtonMaterial;
+  glyphStyle: GlyphStyle;
+  rimStyle: RimStyle;
   onPress: () => void;
 }
 
 const tmpColorA = new THREE.Color();
 const tmpColorB = new THREE.Color();
 const tmpColorC = new THREE.Color();
+const tmpGold = new THREE.Color('#d4af37');
+const tmpDarkEtch = new THREE.Color('#090b10');
+
+function getMaterialConfig(materialPreset: ButtonMaterial) {
+  switch (materialPreset) {
+    case 'ceramic':
+      return {
+        metalness: 0.05,
+        roughness: 0.28,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.22,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'brushed':
+      return {
+        metalness: 0.78,
+        roughness: 0.34,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.3,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'gold':
+      return {
+        metalness: 0.92,
+        roughness: 0.24,
+        clearcoat: 0.28,
+        clearcoatRoughness: 0.2,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'metal':
+      return {
+        metalness: 0.84,
+        roughness: 0.26,
+        clearcoat: 0.2,
+        clearcoatRoughness: 0.25,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'chrome':
+      return {
+        metalness: 1,
+        roughness: 0.08,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.08,
+        iridescence: 0.12,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'carbon':
+      return {
+        metalness: 0.38,
+        roughness: 0.56,
+        clearcoat: 0.15,
+        clearcoatRoughness: 0.35,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'holographic':
+      return {
+        metalness: 0.6,
+        roughness: 0.18,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.14,
+        iridescence: 1,
+        iridescenceIOR: 1.45,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'glass':
+      return {
+        metalness: 0.06,
+        roughness: 0.16,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.15,
+        iridescence: 0.18,
+        transmission: 0.35,
+        opacity: 0.88,
+        transparent: true,
+      };
+    case 'neon':
+      return {
+        metalness: 0.18,
+        roughness: 0.32,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.25,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+    case 'matte':
+    default:
+      return {
+        metalness: 0.08,
+        roughness: 0.72,
+        clearcoat: 0,
+        clearcoatRoughness: 0.6,
+        iridescence: 0,
+        transmission: 0,
+        opacity: 1,
+        transparent: false,
+      };
+  }
+}
 
 export function PhysicalButton3D({
   position,
@@ -32,40 +155,44 @@ export function PhysicalButton3D({
   isActive = false,
   shape,
   materialPreset,
+  glyphStyle,
+  rimStyle,
   onPress,
 }: PhysicalButton3DProps) {
   const capGroupRef = useRef<THREE.Group>(null);
   const capMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const socketMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const glyphMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const rimMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const hoverCountRef = useRef(0);
   const hoveredRef = useRef(false);
   const pressedRef = useRef(false);
   const clickImpulseRef = useRef(0);
   const currentZRef = useRef(0);
-  const currentEmissiveRef = useRef(0.3);
+  const currentEmissiveRef = useRef(0.35);
 
   const capGeo = useMemo(() => createCapGeometry(shape, isHero), [shape, isHero]);
   const socketGeo = useMemo(() => createSocketGeometry(shape, isHero), [shape, isHero]);
+  const rimGeo = useMemo(() => createRimGeometry(shape, isHero), [shape, isHero]);
   const glyphGeo = useMemo(() => createGlyphGeometry(glyph), [glyph]);
 
   useEffect(() => {
     return () => {
       capGeo.dispose();
       socketGeo.dispose();
+      rimGeo.dispose();
       glyphGeo.dispose();
     };
-  }, [capGeo, socketGeo, glyphGeo]);
+  }, [capGeo, socketGeo, rimGeo, glyphGeo]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const lerpFactor = 1 - Math.exp(-22 * dt);
     const theme = useThemeStore.getState().theme;
     const { colors, glow, controls3D } = theme;
+    const t = state.clock.elapsedTime;
 
-    // Decay transient click impulse smoothly
     if (clickImpulseRef.current > 0.001) {
       clickImpulseRef.current *= Math.exp(-14 * dt);
     } else {
@@ -73,42 +200,49 @@ export function PhysicalButton3D({
     }
 
     // Physical Z-axis mechanical travel into the recessed socket
-    const hoverLift = hoveredRef.current ? 0.045 : 0;
+    const hoverLift = hoveredRef.current ? 0.04 : 0;
     const pressOffset =
       pressedRef.current || clickImpulseRef.current > 0.25
         ? -controls3D.pressDepth
         : isActive && !isHero
-          ? -controls3D.pressDepth * 0.35
+          ? -controls3D.pressDepth * 0.28
           : 0;
     const targetZ = hoverLift + pressOffset;
     currentZRef.current += (targetZ - currentZRef.current) * lerpFactor;
 
     if (capGroupRef.current) {
       capGroupRef.current.position.z = currentZRef.current;
-      // Subtle mechanical rock only while hovered/pressed, keeping real 3D perspective primary
-      const targetScale = hoveredRef.current ? 1.02 : 1;
+      const targetScale = hoveredRef.current ? 1.018 : 1;
       capGroupRef.current.scale.x += (targetScale - capGroupRef.current.scale.x) * lerpFactor;
       capGroupRef.current.scale.y += (targetScale - capGroupRef.current.scale.y) * lerpFactor;
     }
 
-    // Sync material colors & emissive directly without React re-renders
-    const baseEmissive = glow.enabled ? glow.emissive3D : 0.15;
+    // Controlled emissive curve (keeps legends crisp without washing out keycaps)
+    const baseEmissive = glow.enabled ? Math.min(glow.emissive3D, 1.35) : 0.22;
     const targetEmissive =
-      (isActive ? 1.35 : hoveredRef.current ? 0.95 : 0.45) * baseEmissive +
-      clickImpulseRef.current * 0.9;
+      (isActive ? 0.95 : hoveredRef.current ? 0.72 : 0.42) * baseEmissive +
+      clickImpulseRef.current * 0.45;
     currentEmissiveRef.current += (targetEmissive - currentEmissiveRef.current) * lerpFactor;
 
     if (capMatRef.current) {
       tmpColorA.set(colors.buttonBase);
+      if (materialPreset === 'gold') {
+        tmpColorA.lerp(tmpGold, 0.72);
+      } else if (isActive) {
+        // Subtle crisp accent tint on active cap instead of blinding bloom washout
+        tmpColorB.set(colors.accent);
+        tmpColorA.lerp(tmpColorB, materialPreset === 'neon' ? 0.42 : 0.14);
+      }
       capMatRef.current.color.lerp(tmpColorA, lerpFactor);
+
       tmpColorB.set(glow.color);
       capMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
       const bodyGlow =
         materialPreset === 'neon'
-          ? currentEmissiveRef.current * 0.45
+          ? currentEmissiveRef.current * (isActive ? 0.34 : 0.16)
           : isActive
-            ? currentEmissiveRef.current * 0.14
-            : 0.02;
+            ? currentEmissiveRef.current * 0.045
+            : 0;
       capMatRef.current.emissiveIntensity = bodyGlow;
     }
 
@@ -118,18 +252,64 @@ export function PhysicalButton3D({
     }
 
     if (glyphMatRef.current) {
-      tmpColorB.set(isActive ? colors.accent : colors.buttonGlyph);
-      glyphMatRef.current.color.lerp(tmpColorB, lerpFactor);
-      glyphMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
-      glyphMatRef.current.emissiveIntensity = currentEmissiveRef.current;
+      if (glyphStyle === 'etched') {
+        tmpColorB.set(tmpDarkEtch);
+        if (isActive) {
+          tmpColorC.set(colors.accent);
+          tmpColorB.lerp(tmpColorC, 0.28);
+        }
+        glyphMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissiveIntensity = isActive ? 0.18 : 0.02;
+      } else if (glyphStyle === 'dualTone') {
+        const wave = 0.5 + 0.5 * Math.sin(t * 1.4 + position[0] * 0.6);
+        tmpColorB.set(colors.accent);
+        tmpColorC.set(colors.accentSecondary);
+        tmpColorB.lerp(tmpColorC, wave);
+        glyphMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissiveIntensity = currentEmissiveRef.current * 0.75;
+      } else if (glyphStyle === 'neon') {
+        tmpColorB.set(isActive ? colors.accent : colors.buttonGlyph);
+        glyphMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissiveIntensity = currentEmissiveRef.current * 1.15;
+      } else {
+        // 'crisp' (default): ultra-legible razor-sharp legend with zero bloom washout
+        if (materialPreset === 'gold') {
+          tmpColorB.set('#0b0c10');
+        } else {
+          tmpColorB.set(isActive ? colors.accent : colors.buttonGlyph);
+        }
+        glyphMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
+        glyphMatRef.current.emissiveIntensity =
+          materialPreset === 'gold'
+            ? 0.04
+            : Math.min(0.65, currentEmissiveRef.current * 0.55);
+      }
     }
 
-    if (ringMatRef.current) {
-      tmpColorB.set(glow.color);
-      ringMatRef.current.color.lerp(tmpColorB, lerpFactor);
-      ringMatRef.current.opacity = glow.enabled
-        ? Math.min(0.85, (isActive ? 0.55 : hoveredRef.current ? 0.35 : 0.12) * glow.intensity)
-        : 0;
+    if (rimMatRef.current) {
+      if (rimStyle === 'none') {
+        rimMatRef.current.opacity = 0;
+      } else if (rimStyle === 'dualGlow') {
+        const wave = 0.5 + 0.5 * Math.sin(t * 1.6 + position[0]);
+        tmpColorB.set(colors.accent);
+        tmpColorC.set(colors.accentSecondary);
+        tmpColorB.lerp(tmpColorC, wave);
+        rimMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        rimMatRef.current.opacity = isActive ? 0.92 : hoveredRef.current ? 0.65 : 0.28;
+      } else if (rimStyle === 'underlight') {
+        tmpColorB.set(glow.enabled ? glow.color : colors.accent);
+        rimMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        rimMatRef.current.opacity = isActive ? 0.85 : hoveredRef.current ? 0.55 : 0.22;
+      } else {
+        // 'thin': razor-sharp subtle accent perimeter on active/hovered keys
+        tmpColorB.set(colors.accent);
+        rimMatRef.current.color.lerp(tmpColorB, lerpFactor);
+        rimMatRef.current.opacity = isActive ? 0.82 : hoveredRef.current ? 0.48 : 0.14;
+      }
     }
   });
 
@@ -187,39 +367,34 @@ export function PhysicalButton3D({
     }
   };
 
-  const matProps =
-    materialPreset === 'metal'
-      ? { metalness: 0.85, roughness: 0.22, clearcoat: 0.4, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
-      : materialPreset === 'chrome'
-        ? { metalness: 1, roughness: 0.06, clearcoat: 1, iridescence: 0.15, transmission: 0, opacity: 1, transparent: false }
-        : materialPreset === 'carbon'
-          ? { metalness: 0.45, roughness: 0.52, clearcoat: 0.25, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
-          : materialPreset === 'holographic'
-            ? { metalness: 0.65, roughness: 0.14, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.45, transmission: 0, opacity: 1, transparent: false }
-            : materialPreset === 'glass'
-              ? { metalness: 0.1, roughness: 0.12, clearcoat: 1, iridescence: 0.2, transmission: 0.45, opacity: 0.88, transparent: true }
-              : materialPreset === 'neon'
-                ? { metalness: 0.25, roughness: 0.3, clearcoat: 0.6, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
-                : { metalness: 0.15, roughness: 0.62, clearcoat: 0.12, iridescence: 0, transmission: 0, opacity: 1, transparent: false };
+  const matProps = getMaterialConfig(materialPreset);
+  const topZ = getCapTopZ(shape) + (glyphStyle === 'etched' ? -0.012 : 0.002);
 
   return (
     <group position={position}>
       {/* Fixed machined 3D socket / chassis bezel */}
-      <mesh geometry={socketGeo} receiveShadow>
-        <meshStandardMaterial ref={socketMatRef} roughness={0.75} metalness={0.35} />
+      <mesh geometry={socketGeo}>
+        <meshStandardMaterial ref={socketMatRef} roughness={0.82} metalness={0.22} />
       </mesh>
 
-      {/* Recessed socket floor plate + visible glowing LED rim inside cavity */}
-      <mesh position={[0, 0, -0.22]}>
-        <circleGeometry args={[isHero ? 0.56 : 0.45, 24]} />
-        <meshStandardMaterial color="#05070b" roughness={0.95} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, 0, 0.005]}>
-        <ringGeometry args={[isHero ? 0.44 : 0.35, isHero ? 0.52 : 0.42, 32]} />
-        <meshBasicMaterial ref={ringMatRef} transparent opacity={0.35} />
+      {/* Recessed socket floor plate */}
+      <mesh position={[0, 0, -0.21]}>
+        <circleGeometry args={[isHero ? 0.52 : 0.42, 32]} />
+        <meshStandardMaterial color="#04060a" roughness={0.96} metalness={0.1} />
       </mesh>
 
-      {/* Moving 3D physical button cap + extruded 3D glyph */}
+      {/* Precision shape-matched LED contour rim */}
+      {rimStyle !== 'none' && (
+        <mesh
+          geometry={rimGeo}
+          position={[0, 0, rimStyle === 'underlight' ? -0.01 : 0.008]}
+          scale={rimStyle === 'underlight' ? 1.04 : 1}
+        >
+          <meshBasicMaterial ref={rimMatRef} transparent opacity={0.25} />
+        </mesh>
+      )}
+
+      {/* Moving 3D physical button cap + crisp precision 3D glyph */}
       <group
         ref={capGroupRef}
         onPointerOver={handlePointerOver}
@@ -227,13 +402,17 @@ export function PhysicalButton3D({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
       >
-        <mesh geometry={capGeo} castShadow receiveShadow>
+        <mesh geometry={capGeo}>
           <meshPhysicalMaterial ref={capMatRef} {...matProps} />
         </mesh>
 
-        {/* Extruded 3D glyph seated flush on the top face of the cap */}
-        <mesh geometry={glyphGeo} position={[0, 0, 0.355]} scale={isHero ? 1.15 : 0.92}>
-          <meshStandardMaterial ref={glyphMatRef} roughness={0.25} metalness={0.2} />
+        {/* Precision laser-cut 3D glyph seated cleanly on top face */}
+        <mesh geometry={glyphGeo} position={[0, 0, topZ]} scale={isHero ? 1.18 : 0.96}>
+          <meshStandardMaterial
+            ref={glyphMatRef}
+            roughness={glyphStyle === 'etched' ? 0.78 : 0.35}
+            metalness={glyphStyle === 'etched' ? 0.1 : 0.08}
+          />
         </mesh>
       </group>
     </group>

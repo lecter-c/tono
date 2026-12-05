@@ -12,10 +12,13 @@ import {
   type ButtonMaterial,
   type ButtonShape,
   type CarouselAnimation,
+  type ChassisStyle,
   type ColorsConfig,
+  type GlyphStyle,
   type Light3DMode,
   type ListDockPosition,
   type ProgressBarStyle,
+  type RimStyle,
   type ShellDesign,
   type SidebarPosition,
   type UiButtonStyle,
@@ -48,16 +51,45 @@ const SHAPE_OPTIONS: Array<{ value: ButtonShape; label: string }> = [
   { value: 'disc', label: 'Disk' },
   { value: 'capsule', label: 'Kapsül' },
   { value: 'block', label: 'Blok' },
+  { value: 'octagon', label: '✦ Sekizgen' },
+  { value: 'diamond', label: '✦ Kristal Prizma' },
+  { value: 'arcade', label: '✦ Arcade Kubbe' },
+  { value: 'minimalTile', label: '✦ İnce Plaka' },
 ];
 
 const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
-  { value: 'matte', label: 'Mat' },
-  { value: 'metal', label: 'Metalik' },
+  { value: 'matte', label: 'Mat PBT' },
+  { value: 'ceramic', label: '✦ Seramik' },
+  { value: 'brushed', label: '✦ Fırçalı Alüminyum' },
+  { value: 'gold', label: '✦ Pirinç / Altın' },
+  { value: 'metal', label: 'Titanyum' },
   { value: 'chrome', label: 'Krom Ayna' },
-  { value: 'carbon', label: 'Karbon' },
+  { value: 'carbon', label: 'Karbon Fiber' },
   { value: 'holographic', label: 'Holografik' },
-  { value: 'glass', label: 'Cam' },
-  { value: 'neon', label: 'Neon' },
+  { value: 'glass', label: 'Buzlu Cam' },
+  { value: 'neon', label: 'Neon Akrilik' },
+];
+
+const CHASSIS_STYLE_OPTIONS: Array<{ value: ChassisStyle; label: string }> = [
+  { value: 'matte', label: 'Mat Anodize' },
+  { value: 'carbon', label: 'Karbon Şasi' },
+  { value: 'minimal', label: 'İnce Çerçeve' },
+  { value: 'glass', label: 'Füme Cam' },
+  { value: 'floating', label: 'Tablasız (Yüzen)' },
+];
+
+const GLYPH_STYLE_OPTIONS: Array<{ value: GlyphStyle; label: string }> = [
+  { value: 'crisp', label: 'Net Lazer' },
+  { value: 'neon', label: 'Parlak Neon' },
+  { value: 'etched', label: 'Oyma / Gömülü' },
+  { value: 'dualTone', label: 'Çift Ton' },
+];
+
+const RIM_STYLE_OPTIONS: Array<{ value: RimStyle; label: string }> = [
+  { value: 'none', label: 'Sade' },
+  { value: 'thin', label: 'İnce Hat' },
+  { value: 'underlight', label: 'Alt Işık' },
+  { value: 'dualGlow', label: 'Çift Renk' },
 ];
 
 const BG_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
@@ -863,6 +895,73 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
 
                 <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
                   <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Sembol Netlik & Işık Stili
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {GLYPH_STYLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setControls3D({ glyphStyle: opt.value })}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                          theme.controls3D.glyphStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-accent)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <h3 className="pt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Tuş Kenar Çerçeve Işığı (Rim)
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {RIM_STYLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setControls3D({ rimStyle: opt.value })}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                          theme.controls3D.rimStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-accent)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <h3 className="pt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
+                    Alt Tabla (Şasi) Stili
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {CHASSIS_STYLE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          setControls3D({
+                            chassisStyle: opt.value,
+                            showChassis: opt.value !== 'floating',
+                          })
+                        }
+                        className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                          theme.controls3D.chassisStyle === opt.value
+                            ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+                            : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] hover:border-[var(--color-accent)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="space-y-2 border-t border-[var(--color-border)] pt-4">
+                  <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
                     Karıştır & Tekrarla Modu
                   </h3>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -916,6 +1015,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     label="3D Donanım Alt Tablası (Chassis)"
                     checked={theme.controls3D.showChassis}
                     onChange={(v) => setControls3D({ showChassis: v })}
+                  />
+                  <ToggleRow
+                    label="Alt Tabla Ön LED Çizgisi"
+                    checked={theme.controls3D.showLedStrip}
+                    onChange={(v) => setControls3D({ showLedStrip: v })}
                   />
                   <ToggleRow
                     label="Çalarken Işık Nabzı"

@@ -4,9 +4,12 @@ import type {
   ButtonMaterial,
   ButtonShape,
   CarouselAnimation,
+  ChassisStyle,
+  GlyphStyle,
   Light3DMode,
   ListDockPosition,
   ProgressBarStyle,
+  RimStyle,
   SecondaryControlMode,
   ShellDesign,
   SidebarPosition,
@@ -18,9 +21,21 @@ import type {
   VolumeControlMode,
 } from '../types/theme';
 
-const VALID_SHAPES = new Set<ButtonShape>(['keycap', 'disc', 'capsule', 'block']);
+const VALID_SHAPES = new Set<ButtonShape>([
+  'keycap',
+  'disc',
+  'capsule',
+  'block',
+  'octagon',
+  'diamond',
+  'arcade',
+  'minimalTile',
+]);
 const VALID_MATERIALS = new Set<ButtonMaterial>([
   'matte',
+  'ceramic',
+  'brushed',
+  'gold',
   'metal',
   'glass',
   'neon',
@@ -28,6 +43,9 @@ const VALID_MATERIALS = new Set<ButtonMaterial>([
   'carbon',
   'holographic',
 ]);
+const VALID_CHASSIS = new Set<ChassisStyle>(['matte', 'carbon', 'minimal', 'glass', 'floating']);
+const VALID_GLYPH_STYLE = new Set<GlyphStyle>(['crisp', 'neon', 'etched', 'dualTone']);
+const VALID_RIM_STYLE = new Set<RimStyle>(['none', 'thin', 'underlight', 'dualGlow']);
 const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
 const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
@@ -251,6 +269,19 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       lightY: isFiniteNumber(controls3D.lightY)
         ? controls3D.lightY
         : DEFAULT_THEME.controls3D.lightY,
+      chassisStyle: VALID_CHASSIS.has(controls3D.chassisStyle as ChassisStyle)
+        ? (controls3D.chassisStyle as ChassisStyle)
+        : DEFAULT_THEME.controls3D.chassisStyle,
+      glyphStyle: VALID_GLYPH_STYLE.has(controls3D.glyphStyle as GlyphStyle)
+        ? (controls3D.glyphStyle as GlyphStyle)
+        : DEFAULT_THEME.controls3D.glyphStyle,
+      rimStyle: VALID_RIM_STYLE.has(controls3D.rimStyle as RimStyle)
+        ? (controls3D.rimStyle as RimStyle)
+        : DEFAULT_THEME.controls3D.rimStyle,
+      showLedStrip:
+        typeof controls3D.showLedStrip === 'boolean'
+          ? controls3D.showLedStrip
+          : DEFAULT_THEME.controls3D.showLedStrip,
     },
     layout: {
       gap: isFiniteNumber(rawLayout.gap) ? rawLayout.gap : DEFAULT_LAYOUT.gap,

@@ -1,19 +1,34 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { createChassisPlateGeometry } from './buttonGeometries';
 import { PhysicalButton3D } from './PhysicalButton3D';
 import { VolumeDial3D } from './VolumeDial3D';
+import type { ChassisStyle } from '../../types/theme';
 
 const deckPointer = { x: 0, y: 0 };
+
+function getChassisMatProps(style: ChassisStyle) {
+  switch (style) {
+    case 'carbon':
+      return { roughness: 0.68, metalness: 0.32, clearcoat: 0.08, opacity: 1, transparent: false };
+    case 'minimal':
+      return { roughness: 0.62, metalness: 0.4, clearcoat: 0.05, opacity: 1, transparent: false };
+    case 'glass':
+      return { roughness: 0.24, metalness: 0.06, clearcoat: 0.22, opacity: 0.56, transparent: true };
+    case 'matte':
+    default:
+      return { roughness: 0.84, metalness: 0.18, clearcoat: 0, opacity: 1, transparent: false };
+  }
+}
 
 function DeckRig() {
   const rigRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
-  const accentLightRef = useRef<THREE.PointLight>(null);
   const chassisMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const ledBarMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const tmpColor = useRef(new THREE.Color());
@@ -21,6 +36,10 @@ function DeckRig() {
 
   const shape = useThemeStore((s) => s.theme.controls3D.shape);
   const material = useThemeStore((s) => s.theme.controls3D.material);
+  const glyphStyle = useThemeStore((s) => s.theme.controls3D.glyphStyle);
+  const rimStyle = useThemeStore((s) => s.theme.controls3D.rimStyle);
+  const chassisStyle = useThemeStore((s) => s.theme.controls3D.chassisStyle);
+  const showLedStrip = useThemeStore((s) => s.theme.controls3D.showLedStrip);
   const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
   const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
   const showChassis = useThemeStore((s) => s.theme.controls3D.showChassis);
@@ -35,6 +54,24 @@ function DeckRig() {
   const nextTrack = usePlayerStore((s) => s.nextTrack);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
+
+  const showSecondary3D = secondaryMode === '3d';
+  const showVolume3D = volumeMode === '3d' || volumeMode === 'both';
+  const sp = buttonSpacing;
+  const chassisWidth = (showSecondary3D ? 8.75 : 6.15) * sp + (showVolume3D ? 1.1 : 0);
+  const chassisHeight = chassisStyle === 'minimal' ? 1.34 : 1.54;
+  const chassisDepth = chassisStyle === 'minimal' ? 0.14 : 0.22;
+
+  const chassisGeo = useMemo(
+    () => createChassisPlateGeometry(chassisWidth, chassisHeight, chassisDepth, 0.22),
+    [chassisWidth, chassisHeight, chassisDepth]
+  );
+
+  useEffect(() => {
+    return () => {
+      chassisGeo.dispose();
+    };
+  }, [chassisGeo]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -58,37 +95,18 @@ function DeckRig() {
       let targetY = controls3D.lightY;
 
       if (controls3D.lightMode === 'mouse') {
-        targetX = deckPointer.x * 7.5;
-        targetY = 4.8 - deckPointer.y * 2.4;
+        targetX = deckPointer.x * 6.5;
+        targetY = 4.6 - deckPointer.y * 2.0;
       } else if (controls3D.lightMode === 'orbit') {
-        const speed = playingNow ? 1.15 : 0.55;
-        targetX = Math.sin(t * speed) * 6.5;
-        targetY = 5.2 + Math.cos(t * speed * 0.7) * 1.4;
+        const speed = playingNow ? 1.0 : 0.48;
+        targetX = Math.sin(t * speed) * 6.0;
+        targetY = 5.0 + Math.cos(t * speed * 0.7) * 1.2;
       }
 
       keyLightRef.current.position.x += (targetX - keyLightRef.current.position.x) * lerp;
       keyLightRef.current.position.y += (targetY - keyLightRef.current.position.y) * lerp;
-      keyLightRef.current.intensity = 1.85 * controls3D.lightIntensity;
-    }
-
-    if (accentLightRef.current) {
-      tmpColor.current.set(glow.color);
-      accentLightRef.current.color.lerp(tmpColor.current, lerp);
-      const pulse =
-        controls3D.idlePulse && playingNow ? 1 + Math.sin(t * 3.2) * 0.25 : 1;
-      accentLightRef.current.intensity = glow.enabled
-        ? 2.4 * glow.intensity * controls3D.lightIntensity * pulse
-        : 0.45;
-      if (controls3D.lightMode === 'mouse') {
-        accentLightRef.current.position.x +=
-          (deckPointer.x * 3.2 - accentLightRef.current.position.x) * lerp;
-      } else if (controls3D.lightMode === 'orbit') {
-        accentLightRef.current.position.x +=
-          (Math.sin(t * 0.9) * 3.0 - accentLightRef.current.position.x) * lerp;
-      } else {
-        accentLightRef.current.position.x +=
-          (controls3D.lightX * 0.4 - accentLightRef.current.position.x) * lerp;
-      }
+      const pulse = controls3D.idlePulse && playingNow ? 1 + Math.sin(t * 2.8) * 0.08 : 1;
+      keyLightRef.current.intensity = 1.65 * controls3D.lightIntensity * pulse;
     }
 
     if (chassisMatRef.current) {
@@ -105,66 +123,53 @@ function DeckRig() {
       ledBarMatRef.current.color.lerp(tmpColor.current, lerp);
       ledBarMatRef.current.emissive.lerp(tmpColor.current, lerp);
       ledBarMatRef.current.emissiveIntensity = glow.enabled
-        ? (0.55 + rhythm.bass * 1.5) * glow.emissive3D
+        ? (0.45 + rhythm.bass * 1.1) * Math.min(glow.emissive3D, 1.4)
         : 0.2;
     }
   });
 
-  const showSecondary3D = secondaryMode === '3d';
-  const showVolume3D = volumeMode === '3d' || volumeMode === 'both';
-  const sp = buttonSpacing;
-  const chassisWidth = (showSecondary3D ? 8.8 : 6.2) * sp + (showVolume3D ? 1.1 : 0);
+  const renderChassis = showChassis && chassisStyle !== 'floating';
+  const chassisMatProps = getChassisMatProps(chassisStyle);
 
   return (
     <>
-      <ambientLight intensity={0.4} />
-      <directionalLight ref={keyLightRef} position={[0, 5.5, 6]} intensity={2.0} />
-      <directionalLight position={[-4.5, -2, 3.5]} intensity={0.55} color="#cbd5e1" />
-      <pointLight ref={accentLightRef} position={[0, 1.4, 2.4]} distance={10} intensity={2.2} />
+      {/* Clean glare-free studio lighting: zero harsh pointLight hotspot or overhead white reflection band */}
+      <hemisphereLight args={['#f1f5f9', '#0a0e17', 0.65]} />
+      <directionalLight ref={keyLightRef} position={[0, 5.2, 6.2]} intensity={1.65} color="#ffffff" />
+      <directionalLight position={[-5, -2.5, 4.5]} intensity={0.42} color="#cbd5e1" />
 
-      {/* Baked lightweight 128px studio softbox reflections for Chrome / Glass / Holographic / Metal */}
-      <Environment resolution={128}>
+      {/* Ultra-soft low-glare side reflections ONLY for metallic/chrome/glass depth (no glaring back strip) */}
+      <Environment resolution={64}>
         <Lightformer
-          form="rect"
-          intensity={1.6}
-          position={[0, 5, 4]}
-          scale={[10, 2, 1]}
-          color="#ffffff"
+          form="ring"
+          intensity={0.45}
+          position={[-8, 3, 2]}
+          rotation={[0, Math.PI / 2.2, 0]}
+          scale={[5, 5, 1]}
+          color="#cbd5e1"
         />
         <Lightformer
-          form="rect"
-          intensity={0.9}
-          position={[-6, 1, 3]}
-          rotation={[0, Math.PI / 3, 0]}
-          scale={[4, 3, 1]}
-          color="#e2e8f0"
-        />
-        <Lightformer
-          form="rect"
-          intensity={0.9}
-          position={[6, 1, 3]}
-          rotation={[0, -Math.PI / 3, 0]}
-          scale={[4, 3, 1]}
+          form="ring"
+          intensity={0.45}
+          position={[8, 3, 2]}
+          rotation={[0, -Math.PI / 2.2, 0]}
+          scale={[5, 5, 1]}
           color="#e2e8f0"
         />
       </Environment>
 
-      <group ref={rigRef} position={[0, -0.05, 0]}>
-        {showChassis && (
-          <group position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.36]}>
-            <mesh receiveShadow>
-              <boxGeometry args={[chassisWidth, 1.55, 0.22]} />
-              <meshPhysicalMaterial
-                ref={chassisMatRef}
-                roughness={0.42}
-                metalness={0.55}
-                clearcoat={0.45}
-              />
+      <group ref={rigRef} position={[0, -0.04, 0]}>
+        {renderChassis && (
+          <group position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.34]}>
+            <mesh geometry={chassisGeo}>
+              <meshPhysicalMaterial ref={chassisMatRef} {...chassisMatProps} />
             </mesh>
-            <mesh position={[0, -0.78, 0.02]}>
-              <boxGeometry args={[chassisWidth - 0.3, 0.06, 0.09]} />
-              <meshStandardMaterial ref={ledBarMatRef} roughness={0.2} metalness={0.1} />
-            </mesh>
+            {showLedStrip && (
+              <mesh position={[0, -(chassisHeight / 2 + 0.025), 0.015]}>
+                <boxGeometry args={[chassisWidth - 0.36, 0.045, 0.07]} />
+                <meshStandardMaterial ref={ledBarMatRef} roughness={0.25} metalness={0.08} />
+              </mesh>
+            )}
           </group>
         )}
 
@@ -174,6 +179,8 @@ function DeckRig() {
             glyph="shuffle"
             shape={shape}
             materialPreset={material}
+            glyphStyle={glyphStyle}
+            rimStyle={rimStyle}
             isActive={shuffle}
             onPress={() => void toggleShuffle()}
           />
@@ -184,6 +191,8 @@ function DeckRig() {
           glyph="prev"
           shape={shape}
           materialPreset={material}
+          glyphStyle={glyphStyle}
+          rimStyle={rimStyle}
           onPress={() => void prevTrack()}
         />
 
@@ -194,6 +203,8 @@ function DeckRig() {
           isActive={isPlaying}
           shape={shape}
           materialPreset={material}
+          glyphStyle={glyphStyle}
+          rimStyle={rimStyle}
           onPress={() => void togglePlay()}
         />
 
@@ -202,6 +213,8 @@ function DeckRig() {
           glyph="next"
           shape={shape}
           materialPreset={material}
+          glyphStyle={glyphStyle}
+          rimStyle={rimStyle}
           onPress={() => void nextTrack()}
         />
 
@@ -211,13 +224,18 @@ function DeckRig() {
             glyph="repeat"
             shape={shape}
             materialPreset={material}
+            glyphStyle={glyphStyle}
+            rimStyle={rimStyle}
             isActive={repeatMode !== 'off'}
             onPress={() => void cycleRepeat()}
           />
         )}
 
         {showVolume3D && (
-          <VolumeDial3D position={[(showSecondary3D ? 3.95 : 2.75) * sp, 0, 0]} />
+          <VolumeDial3D
+            position={[(showSecondary3D ? 3.95 : 2.75) * sp, 0, 0]}
+            materialPreset={material}
+          />
         )}
       </group>
     </>
@@ -236,13 +254,19 @@ export function Transport3DCanvas() {
 
   return (
     <div
-      className="relative h-[108px] w-full max-w-[660px] select-none"
+      className="relative h-[116px] w-full max-w-[680px] select-none"
       aria-label="3D Oynatma Kontrolleri"
     >
       <Canvas
-        dpr={[1, 2]}
-        camera={{ position: [0, 0.25, 5.1], fov: 32, near: 0.1, far: 30 }}
-        gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
+        dpr={[1.75, 2.5]}
+        camera={{ position: [0, 0.22, 4.85], fov: 30, near: 0.1, far: 30 }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          alpha: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.02,
+        }}
       >
         <DeckRig />
       </Canvas>

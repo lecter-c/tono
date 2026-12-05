@@ -3,15 +3,18 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import type { ButtonMaterial } from '../../types/theme';
 
 interface VolumeDial3DProps {
   position: [number, number, number];
+  materialPreset?: ButtonMaterial;
 }
 
 const tmpColor = new THREE.Color();
 const tmpGlow = new THREE.Color();
+const tmpGold = new THREE.Color('#d4af37');
 
-export function VolumeDial3D({ position }: VolumeDial3DProps) {
+export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3DProps) {
   const knobRef = useRef<THREE.Group>(null);
   const bodyMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const notchMatRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -31,7 +34,6 @@ export function VolumeDial3D({ position }: VolumeDial3DProps) {
     const { colors, glow } = useThemeStore.getState().theme;
 
     const effective = muted ? 0 : volume;
-    // Sweep 270 degrees from -135 deg to +135 deg
     const targetAngle = (0.5 - effective) * Math.PI * 1.5;
     angleRef.current += (targetAngle - angleRef.current) * lerp;
 
@@ -43,6 +45,9 @@ export function VolumeDial3D({ position }: VolumeDial3DProps) {
 
     if (bodyMatRef.current) {
       tmpColor.set(colors.buttonBase);
+      if (materialPreset === 'gold') {
+        tmpColor.lerp(tmpGold, 0.72);
+      }
       bodyMatRef.current.color.lerp(tmpColor, lerp);
     }
 
@@ -57,7 +62,7 @@ export function VolumeDial3D({ position }: VolumeDial3DProps) {
       notchMatRef.current.emissive.lerp(tmpGlow, lerp);
       notchMatRef.current.emissiveIntensity = muted
         ? 0.05
-        : (glow.enabled ? glow.emissive3D : 0.35) * 1.1;
+        : Math.min(0.85, (glow.enabled ? glow.emissive3D : 0.35) * 0.75);
     }
   });
 
@@ -96,15 +101,23 @@ export function VolumeDial3D({ position }: VolumeDial3DProps) {
     void usePlayerStore.getState().setVolume(curr + step);
   };
 
+  const isGlossy =
+    materialPreset === 'chrome' || materialPreset === 'ceramic' || materialPreset === 'glass';
+  const isMetallic =
+    materialPreset === 'metal' ||
+    materialPreset === 'brushed' ||
+    materialPreset === 'gold' ||
+    materialPreset === 'chrome';
+
   return (
     <group position={position}>
       {/* Recessed rotary dial collar */}
       <mesh position={[0, 0, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.48, 0.52, 0.22, 32]} />
-        <meshStandardMaterial ref={baseMatRef} roughness={0.75} metalness={0.35} />
+        <cylinderGeometry args={[0.48, 0.52, 0.22, 48]} />
+        <meshStandardMaterial ref={baseMatRef} roughness={0.82} metalness={0.22} />
       </mesh>
 
-      {/* Rotating 3D knurled encoder knob */}
+      {/* Rotating 3D precision encoder knob */}
       <group
         ref={knobRef}
         onPointerOver={(e) => {
@@ -120,21 +133,20 @@ export function VolumeDial3D({ position }: VolumeDial3DProps) {
         onPointerDown={onPointerDown}
         onWheel={onWheel}
       >
-        {/* Main cylindrical body */}
         <mesh position={[0, 0, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.36, 0.4, 0.36, 24]} />
+          <cylinderGeometry args={[0.37, 0.41, 0.36, 48]} />
           <meshPhysicalMaterial
             ref={bodyMatRef}
-            metalness={0.65}
-            roughness={0.28}
-            clearcoat={0.35}
+            metalness={isMetallic ? 0.85 : 0.22}
+            roughness={isGlossy ? 0.22 : 0.54}
+            clearcoat={isGlossy ? 0.55 : 0.12}
           />
         </mesh>
 
-        {/* Glowing LED position notch embedded on top */}
-        <mesh position={[0, 0.2, 0.36]}>
-          <boxGeometry args={[0.065, 0.18, 0.05]} />
-          <meshStandardMaterial ref={notchMatRef} roughness={0.2} />
+        {/* Crisp LED position notch embedded on top */}
+        <mesh position={[0, 0.21, 0.35]}>
+          <boxGeometry args={[0.058, 0.18, 0.036]} />
+          <meshStandardMaterial ref={notchMatRef} roughness={0.3} />
         </mesh>
       </group>
     </group>
