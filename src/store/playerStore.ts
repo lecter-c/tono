@@ -1,0 +1,618 @@
+import { create } from 'zustand';
+import {
+  DEMO_ALL_TRACKS,
+  DEMO_LIKED_TRACKS,
+  DEMO_PLAYLISTS,
+  DEMO_PLAYLIST_TRACKS,
+} from '../data/demoData';
+import { SpotifyApiClient, SpotifyAuthError } from '../lib/spotify-api';
+import { clearSavedTokens, refreshAccessToken, saveTokens } from '../lib/spotify-auth';
+import { SpotifyWebPlayerController } from '../lib/spotify-sdk';
+import type {
+  ConnectionMode,
+  LibraryTab,
+  PlaybackState,
+  Playlist,
+  RepeatMode,
+  SpotifyTokenSet,
+  ToastItem,
+  Track,
+} from '../types/spotify';
+
+const REPEAT_ORDER: RepeatMode[] = ['off', 'context', 'track'];
+
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let searchAbortController: AbortController | null = null;
+let searchRequestCounter = 0;
+
+function createDemoState() {
+  const demoPlaylistMap: Record<string, Track[]> = {};
+  for (const [k, list] of Object.entries(DEMO_PLAYLIST_TRACKS)) {
+    demoPlaylistMap[k] = [...list];
+  }
+  const firstTrack = DEMO_LIKED_TRACKS[0] ?? null;
+  return {
+    mode: 'demo' as ConnectionMode,
+    activeView: 'liked' as LibraryTab,
+    selectedPlaylistId: DEMO_PLAYLISTS[0]?.id ?? null,
+    searchQuery: '',
+    searchResults: [] as Track[],
+    isSearching: false,
+    likedTracks: [...DEMO_LIKED_TRACKS],
+    likedTotal: DEMO_LIKED_TRACKS.length,
+    isLoadingLibrary: false,
+    playlists: DEMO_PLAYLISTS.map((p) => ({ ...p })),
+    demoPlaylistTracks: demoPlaylistMap,
+    activePlaylistTracks: [...(demoPlaylistMap[DEMO_PLAYLISTS[0]?.id ?? ''] ?? [])],
+    savedTrackIds: new Set(DEMO_LIKED_TRACKS.map((t) => t.id)),
+    playback: {
+      currentTrack: firstTrack,
+      isPlaying: false,
+      positionMs: 42_000,
+      positionUpdatedAt: Date.now(),
+      durationMs: firstTrack?.durationMs ?? 0,
+      volume: 0.72,
+      muted: false,
+      shuffle: false,
+      repeatMode: 'off' as RepeatMode,
+      contextUri: 'demo:liked',
+    } satisfies PlaybackState,
+    tokens: null as SpotifyTokenSet | null,
+    deviceId: null as string | null,
+    sdkReady: false,
+    apiClient: null as SpotifyApiClient | null,
+    sdkController: null as SpotifyWebPlayerController | null,
+    toasts: [] as ToastItem[],
+    demoQueue: [...DEMO_LIKED_TRACKS],
+  };
+}
+
+export interface PlayerStoreState {
+  mode: ConnectionMode;
+  activeView: LibraryTab;
+  selectedPlaylistId: string | null;
+  searchQuery: string;
+  searchResults: Track[];
+  isSearching: boolean;
+  likedTracks: Track[];
+  likedTotal: number;
+  isLoadingLibrary: boolean;
+  playlists: Playlist[];
+  demoPlaylistTracks: Record<string, Track[]>;
+  activePlaylistTracks: Track[];
+  savedTrackIds: Set<string>;
+  playback: PlaybackState;
+  tokens: SpotifyTokenSet | null;
+  deviceId: string | null;
+  sdkReady: boolean;
+  apiClient: SpotifyApiClient | null;
+  sdkController: SpotifyWebPlayerController | null;
+  toasts: ToastItem[];
+  demoQueue: Track[];
+
+  setActiveView: (view: LibraryTab) => void;
+  selectPlaylist: (playlistId: string) => Promise<void>;
+  setSearchQuery: (query: string) => void;
+  runSearchNow: (query: string) => Promise<void>;
+  playTrack: (track: Track, contextTracks?: Track[], contextUri?: string | null) => Promise<void>;
+  togglePlay: () => Promise<void>;
+  nextTrack: () => Promise<void>;
+  prevTrack: () => Promise<void>;
+  seekTo: (positionMs: number) => Promise<void>;
+  setVolume: (volume: number) => Promise<void>;
+  toggleMute: () => Promise<void>;
+  toggleShuffle: () => Promise<void>;
+  cycleRepeat: () => Promise<void>;
+  toggleLike: (track: Track) => Promise<void>;
+  addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
+  connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
+  disconnectSpotify: () => void;
+  resetToDemo: () => void;
+  pushToast: (message: string, tone?: ToastItem['tone']) => void;
+  dismissToast: (id: string) => void;
+}
+
+export const usePlayerStore = create<PlayerStoreState>((set, get) => {
+  const pushToast = (message: string, tone: ToastItem['tone'] = 'info') => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
+    setTimeout(() => {
+      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+    }, 3600);
+  };
+
+  const handleApiError = (err: unknown, fallbackMessage: string) => {
+    if (err instanceof SpotifyAuthError) {
+      pushToast(err.message, 'error');
+      get().disconnectSpotify();
+      return;
+    }
+    const msg = err instanceof Error && err.message ? err.message : fallbackMessage;
+    pushToast(msg, 'error');
+  };
+
+  const getCurrentDemoPosition = (pb: PlaybackState): number => {
+    if (!pb.isPlaying) return pb.positionMs;
+    const elapsed = Date.now() - pb.positionUpdatedAt;
+    return Math.min(pb.durationMs, pb.positionMs + elapsed);
+  };
+
+  return {
+    ...createDemoState(),
+    pushToast,
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+    setActiveView: (view) => set({ activeView: view }),
+
+    selectPlaylist: async (playlistId) => {
+      set({ activeView: 'playlist', selectedPlaylistId: playlistId });
+      const { mode, demoPlaylistTracks, apiClient } = get();
+      if (mode === 'demo') {
+        set({ activePlaylistTracks: [...(demoPlaylistTracks[playlistId] ?? [])] });
+        return;
+      }
+      if (!apiClient) return;
+      set({ isLoadingLibrary: true });
+      try {
+        const res = await apiClient.getPlaylistTracks(playlistId, 0, 100);
+        const ids = res.items.map((t) => t.id);
+        const flags = await apiClient.checkSavedTracks(ids);
+        set((s) => {
+          const nextSaved = new Set(s.savedTrackIds);
+          ids.forEach((id, i) => {
+            if (flags[i]) nextSaved.add(id);
+            else nextSaved.delete(id);
+          });
+          return {
+            activePlaylistTracks: res.items,
+            savedTrackIds: nextSaved,
+            isLoadingLibrary: false,
+          };
+        });
+      } catch (err) {
+        set({ isLoadingLibrary: false });
+        handleApiError(err, 'Çalma listesi yüklenemedi.');
+      }
+    },
+
+    setSearchQuery: (query) => {
+      set({ searchQuery: query });
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+      if (!query.trim()) {
+        searchRequestCounter++;
+        searchAbortController?.abort();
+        set({ searchResults: [], isSearching: false });
+        return;
+      }
+      searchDebounceTimer = setTimeout(() => {
+        void get().runSearchNow(query);
+      }, 220);
+    },
+
+    runSearchNow: async (query) => {
+      const trimmed = query.trim();
+      const requestId = ++searchRequestCounter;
+      searchAbortController?.abort();
+
+      if (!trimmed) {
+        set({ searchResults: [], isSearching: false });
+        return;
+      }
+
+      const { mode, apiClient } = get();
+      if (mode === 'demo') {
+        const q = trimmed.toLocaleLowerCase('tr');
+        const matches = DEMO_ALL_TRACKS.filter(
+          (t) =>
+            t.name.toLocaleLowerCase('tr').includes(q) ||
+            t.artist.toLocaleLowerCase('tr').includes(q)
+        );
+        if (requestId === searchRequestCounter) {
+          set({ searchResults: matches, isSearching: false });
+        }
+        return;
+      }
+
+      if (!apiClient) return;
+      const controller = new AbortController();
+      searchAbortController = controller;
+      set({ isSearching: true });
+
+      try {
+        const results = await apiClient.searchTracks(trimmed, controller.signal);
+        if (requestId !== searchRequestCounter) return;
+        const ids = results.map((t) => t.id);
+        const savedFlags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        if (requestId !== searchRequestCounter) return;
+        set((s) => {
+          const nextSaved = new Set(s.savedTrackIds);
+          ids.forEach((id, i) => {
+            if (savedFlags[i]) nextSaved.add(id);
+            else nextSaved.delete(id);
+          });
+          return { searchResults: results, savedTrackIds: nextSaved, isSearching: false };
+        });
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        if (requestId === searchRequestCounter) {
+          set({ isSearching: false });
+          handleApiError(err, 'Arama yapılamadı.');
+        }
+      }
+    },
+
+    playTrack: async (track, contextTracks, contextUri = null) => {
+      const { mode, apiClient, deviceId } = get();
+      if (mode === 'demo') {
+        set((s) => ({
+          demoQueue: contextTracks && contextTracks.length > 0 ? [...contextTracks] : s.demoQueue,
+          playback: {
+            ...s.playback,
+            currentTrack: track,
+            isPlaying: true,
+            positionMs: 0,
+            positionUpdatedAt: Date.now(),
+            durationMs: track.durationMs,
+            contextUri: contextUri ?? s.playback.contextUri,
+          },
+        }));
+        return;
+      }
+
+      if (!apiClient) return;
+      try {
+        if (contextUri && contextUri.startsWith('spotify:playlist:')) {
+          await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
+        } else if (contextTracks && contextTracks.length > 0) {
+          const uris = contextTracks.slice(0, 50).map((t) => t.uri);
+          const hasTrack = uris.includes(track.uri);
+          await apiClient.play(deviceId, {
+            uris: hasTrack ? uris : [track.uri, ...uris.slice(0, 49)],
+            offset: { uri: track.uri },
+          });
+        } else {
+          await apiClient.play(deviceId, { uris: [track.uri] });
+        }
+        set((s) => ({
+          playback: {
+            ...s.playback,
+            currentTrack: track,
+            isPlaying: true,
+            positionMs: 0,
+            positionUpdatedAt: Date.now(),
+            durationMs: track.durationMs,
+          },
+        }));
+      } catch (err) {
+        handleApiError(err, 'Parça başlatılamadı.');
+      }
+    },
+
+    togglePlay: async () => {
+      const { mode, playback, sdkController } = get();
+      if (mode === 'demo') {
+        const pos = getCurrentDemoPosition(playback);
+        set({
+          playback: {
+            ...playback,
+            isPlaying: !playback.isPlaying,
+            positionMs: pos >= playback.durationMs ? 0 : pos,
+            positionUpdatedAt: Date.now(),
+          },
+        });
+        return;
+      }
+      try {
+        await sdkController?.togglePlay();
+      } catch (err) {
+        handleApiError(err, 'Oynatma durumu değiştirilemedi.');
+      }
+    },
+
+    nextTrack: async () => {
+      const { mode, playback, demoQueue, sdkController } = get();
+      if (mode === 'demo') {
+        if (demoQueue.length === 0) return;
+        const currentIdx = demoQueue.findIndex((t) => t.id === playback.currentTrack?.id);
+        let nextIdx = (currentIdx + 1) % demoQueue.length;
+        if (playback.shuffle && demoQueue.length > 1) {
+          nextIdx = (currentIdx + 1 + Math.floor(Math.random() * (demoQueue.length - 1))) % demoQueue.length;
+        }
+        const next = demoQueue[nextIdx];
+        set({
+          playback: {
+            ...playback,
+            currentTrack: next,
+            isPlaying: true,
+            positionMs: 0,
+            positionUpdatedAt: Date.now(),
+            durationMs: next.durationMs,
+          },
+        });
+        return;
+      }
+      try {
+        await sdkController?.nextTrack();
+      } catch (err) {
+        handleApiError(err, 'Sonraki parçaya geçilemedi.');
+      }
+    },
+
+    prevTrack: async () => {
+      const { mode, playback, demoQueue, sdkController } = get();
+      if (mode === 'demo') {
+        if (demoQueue.length === 0) return;
+        const pos = getCurrentDemoPosition(playback);
+        if (pos > 3500) {
+          set({
+            playback: { ...playback, positionMs: 0, positionUpdatedAt: Date.now() },
+          });
+          return;
+        }
+        const currentIdx = demoQueue.findIndex((t) => t.id === playback.currentTrack?.id);
+        const prevIdx = (currentIdx - 1 + demoQueue.length) % demoQueue.length;
+        const prev = demoQueue[prevIdx];
+        set({
+          playback: {
+            ...playback,
+            currentTrack: prev,
+            isPlaying: true,
+            positionMs: 0,
+            positionUpdatedAt: Date.now(),
+            durationMs: prev.durationMs,
+          },
+        });
+        return;
+      }
+      try {
+        await sdkController?.previousTrack();
+      } catch (err) {
+        handleApiError(err, 'Önceki parçaya geçilemedi.');
+      }
+    },
+
+    seekTo: async (positionMs) => {
+      const { mode, playback, sdkController } = get();
+      const clamped = Math.max(0, Math.min(playback.durationMs, Math.round(positionMs)));
+      set({
+        playback: { ...playback, positionMs: clamped, positionUpdatedAt: Date.now() },
+      });
+      if (mode === 'spotify') {
+        try {
+          await sdkController?.seek(clamped);
+        } catch (err) {
+          handleApiError(err, 'Konum değiştirilemedi.');
+        }
+      }
+    },
+
+    setVolume: async (volume) => {
+      const clamped = Math.max(0, Math.min(1, volume));
+      const { mode, sdkController } = get();
+      set((s) => ({
+        playback: { ...s.playback, volume: clamped, muted: clamped === 0 },
+      }));
+      if (mode === 'spotify') {
+        try {
+          await sdkController?.setVolume(clamped);
+        } catch {
+          // Non-fatal volume sync error
+        }
+      }
+    },
+
+    toggleMute: async () => {
+      const { playback, mode, sdkController } = get();
+      const nextMuted = !playback.muted;
+      const effectiveVol = nextMuted ? 0 : playback.volume || 0.6;
+      set({
+        playback: {
+          ...playback,
+          muted: nextMuted,
+          volume: nextMuted ? playback.volume : effectiveVol,
+        },
+      });
+      if (mode === 'spotify') {
+        try {
+          await sdkController?.setVolume(effectiveVol);
+        } catch {
+          // Non-fatal
+        }
+      }
+    },
+
+    toggleShuffle: async () => {
+      const { mode, playback, apiClient, deviceId } = get();
+      const nextShuffle = !playback.shuffle;
+      set({ playback: { ...playback, shuffle: nextShuffle } });
+      if (mode === 'spotify' && apiClient) {
+        try {
+          await apiClient.setShuffle(nextShuffle, deviceId);
+        } catch (err) {
+          set((s) => ({ playback: { ...s.playback, shuffle: !nextShuffle } }));
+          handleApiError(err, 'Karıştır durumu güncellenemedi.');
+        }
+      }
+    },
+
+    cycleRepeat: async () => {
+      const { mode, playback, apiClient, deviceId } = get();
+      const idx = REPEAT_ORDER.indexOf(playback.repeatMode);
+      const nextMode = REPEAT_ORDER[(idx + 1) % REPEAT_ORDER.length];
+      const prevMode = playback.repeatMode;
+      set({ playback: { ...playback, repeatMode: nextMode } });
+      if (mode === 'spotify' && apiClient) {
+        try {
+          await apiClient.setRepeat(nextMode, deviceId);
+        } catch (err) {
+          set((s) => ({ playback: { ...s.playback, repeatMode: prevMode } }));
+          handleApiError(err, 'Tekrarlama modu güncellenemedi.');
+        }
+      }
+    },
+
+    toggleLike: async (track) => {
+      const { mode, savedTrackIds, likedTracks, likedTotal, apiClient } = get();
+      const wasSaved = savedTrackIds.has(track.id);
+      const nextSaved = new Set(savedTrackIds);
+      if (wasSaved) nextSaved.delete(track.id);
+      else nextSaved.add(track.id);
+
+      const nextLiked = wasSaved
+        ? likedTracks.filter((t) => t.id !== track.id)
+        : [track, ...likedTracks.filter((t) => t.id !== track.id)];
+      const nextTotal = Math.max(0, likedTotal + (wasSaved ? -1 : 1));
+
+      set({ savedTrackIds: nextSaved, likedTracks: nextLiked, likedTotal: nextTotal });
+
+      if (mode === 'demo') {
+        pushToast(wasSaved ? 'Beğenilenlerden kaldırıldı.' : 'Beğenilenlere eklendi.', 'success');
+        return;
+      }
+
+      if (!apiClient) return;
+      try {
+        if (wasSaved) await apiClient.removeTrack(track.id);
+        else await apiClient.saveTrack(track.id);
+        pushToast(wasSaved ? 'Beğenilenlerden kaldırıldı.' : 'Beğenilenlere eklendi.', 'success');
+      } catch (err) {
+        set({ savedTrackIds, likedTracks, likedTotal });
+        handleApiError(err, 'Beğenme işlemi başarısız oldu.');
+      }
+    },
+
+    addTrackToPlaylist: async (playlistId, track) => {
+      const { mode, playlists, demoPlaylistTracks, selectedPlaylistId, activePlaylistTracks, apiClient } = get();
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return;
+
+      const prevPlaylists = playlists;
+      const prevDemoMap = demoPlaylistTracks;
+      const prevActiveTracks = activePlaylistTracks;
+
+      const nextPlaylists = playlists.map((p) =>
+        p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
+      );
+
+      if (mode === 'demo') {
+        const nextList = [...(demoPlaylistTracks[playlistId] ?? []), track];
+        set({
+          playlists: nextPlaylists,
+          demoPlaylistTracks: { ...demoPlaylistTracks, [playlistId]: nextList },
+          activePlaylistTracks: selectedPlaylistId === playlistId ? nextList : activePlaylistTracks,
+        });
+        pushToast(`"${target.name}" listesine eklendi.`, 'success');
+        return;
+      }
+
+      if (!apiClient) return;
+      set({
+        playlists: nextPlaylists,
+        activePlaylistTracks:
+          selectedPlaylistId === playlistId ? [...activePlaylistTracks, track] : activePlaylistTracks,
+      });
+      try {
+        await apiClient.addTrackToPlaylist(playlistId, track.uri);
+        pushToast(`"${target.name}" listesine eklendi.`, 'success');
+      } catch (err) {
+        set({
+          playlists: prevPlaylists,
+          demoPlaylistTracks: prevDemoMap,
+          activePlaylistTracks: prevActiveTracks,
+        });
+        handleApiError(err, 'Listeye eklenemedi.');
+      }
+    },
+
+    connectSpotifyWithTokens: async (initialTokens) => {
+      get().sdkController?.disconnect();
+
+      let activeTokens = initialTokens;
+      saveTokens(activeTokens);
+
+      const ensureFreshToken = async (): Promise<string | null> => {
+        if (Date.now() < activeTokens.expiresAt) return activeTokens.accessToken;
+        try {
+          activeTokens = await refreshAccessToken(activeTokens.clientId, activeTokens.refreshToken);
+          set({ tokens: activeTokens });
+          return activeTokens.accessToken;
+        } catch {
+          return null;
+        }
+      };
+
+      const apiClient = new SpotifyApiClient(
+        () => activeTokens.accessToken,
+        async () => {
+          try {
+            activeTokens = await refreshAccessToken(activeTokens.clientId, activeTokens.refreshToken);
+            set({ tokens: activeTokens });
+            return activeTokens.accessToken;
+          } catch {
+            return null;
+          }
+        }
+      );
+
+      const sdkController = new SpotifyWebPlayerController();
+      set({
+        mode: 'spotify',
+        tokens: activeTokens,
+        apiClient,
+        sdkController,
+        isLoadingLibrary: true,
+        sdkReady: false,
+      });
+
+      try {
+        await apiClient.getCurrentUserId();
+        const [likedRes, playlistsRes] = await Promise.all([
+          apiClient.getLikedTracks(0, 50),
+          apiClient.getUserPlaylists(0, 50),
+        ]);
+        set({
+          likedTracks: likedRes.items,
+          likedTotal: likedRes.total,
+          savedTrackIds: new Set(likedRes.items.map((t) => t.id)),
+          playlists: playlistsRes.items,
+          selectedPlaylistId: playlistsRes.items[0]?.id ?? null,
+          isLoadingLibrary: false,
+        });
+
+        await sdkController.init({
+          getAccessToken: async () => (await ensureFreshToken()) ?? '',
+          onReady: (deviceId) => {
+            set({ deviceId, sdkReady: true });
+            void apiClient.transferPlayback(deviceId).catch(() => {});
+            pushToast('Spotify oynatıcı bağlandı.', 'success');
+          },
+          onStateChange: (update) => {
+            set((s) => ({
+              playback: {
+                ...s.playback,
+                ...update,
+                positionUpdatedAt: Date.now(),
+              },
+            }));
+          },
+          onError: (msg) => pushToast(msg, 'error'),
+        });
+      } catch (err) {
+        set({ isLoadingLibrary: false });
+        handleApiError(err, 'Spotify kütüphanesi yüklenemedi.');
+      }
+    },
+
+    disconnectSpotify: () => {
+      get().sdkController?.disconnect();
+      clearSavedTokens();
+      set(createDemoState());
+      pushToast('Spotify bağlantısı kapatıldı. Demo moduna geçildi.', 'info');
+    },
+
+    resetToDemo: () => {
+      get().sdkController?.disconnect();
+      set(createDemoState());
+    },
+  };
+});
