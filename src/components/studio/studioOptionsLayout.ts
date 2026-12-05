@@ -75,9 +75,9 @@ export const PROGRESS_OPTIONS: Array<{ value: ProgressBarStyle; label: string }>
 ];
 
 export const ZEN_SCALE_OPTIONS: Array<{ value: ZenScale; label: string }> = [
-  { value: 'compact', label: 'Kompakt' },
-  { value: 'stage', label: 'Sahne' },
-  { value: 'panoramic', label: 'Panoramik' },
+  { value: 'compact', label: 'Odak' },
+  { value: 'stage', label: 'Vitrin' },
+  { value: 'panoramic', label: 'Sinema' },
 ];
 
 export const VU_METER_OPTIONS: Array<{ value: VuMeterStyle; label: string }> = [

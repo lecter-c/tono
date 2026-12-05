@@ -1,7 +1,9 @@
-import { Heart, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Heart, Minimize2, Moon, RotateCcw, SlidersHorizontal, Waves } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { AudioVisualizer } from '../player/AudioVisualizer';
+import { DitherOledCanvas } from './DitherOledCanvas';
 import { KineticRibbonCanvas } from './KineticRibbonCanvas';
 import { Sculpture3DCanvas } from './Sculpture3DCanvas';
 import { ProgressBar } from '../player/ProgressBar';
@@ -22,6 +24,7 @@ const VIZ_CYCLE: VisualizerStyle[] = [
   'orbitRings',
   'kineticRibbon',
   'sculpture3d',
+  'ditherOled',
   'off',
 ];
 const VIZ_LABELS: Record<VisualizerStyle, string> = {
@@ -29,15 +32,16 @@ const VIZ_LABELS: Record<VisualizerStyle, string> = {
   halo: 'Halo',
   wave: 'Dalga',
   orbitRings: 'Ritim Halkası',
-  kineticRibbon: 'Kinetik Şerit',
+  kineticRibbon: 'Möbius Şeridi',
   sculpture3d: '3D Heykel',
+  ditherOled: 'Dither OLED',
   off: 'Kapalı',
 };
 
 const ZEN_SCALE_OPTIONS: Array<{ value: ZenScale; label: string }> = [
-  { value: 'compact', label: 'Kompakt' },
-  { value: 'stage', label: 'Sahne' },
-  { value: 'panoramic', label: 'Panoramik' },
+  { value: 'compact', label: 'Odak' },
+  { value: 'stage', label: 'Vitrin' },
+  { value: 'panoramic', label: 'Sinema' },
 ];
 
 export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
@@ -56,19 +60,64 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
     ? Math.max(1, Math.ceil((sleepTimerEndsAt - Date.now()) / 60_000))
     : null;
 
+  const [resetSignal, setResetSignal] = useState(0);
+  const [chromeDimmed, setChromeDimmed] = useState(false);
+  const idleTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (zenScale !== 'panoramic') {
+      setChromeDimmed(false);
+      return;
+    }
+    const wake = () => {
+      setChromeDimmed(false);
+      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = window.setTimeout(() => setChromeDimmed(true), 3000);
+    };
+    wake();
+    window.addEventListener('pointermove', wake, { passive: true });
+    window.addEventListener('keydown', wake);
+    return () => {
+      if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+      window.removeEventListener('pointermove', wake);
+      window.removeEventListener('keydown', wake);
+    };
+  }, [zenScale]);
+
   const cycleVisualizer = () => {
     const idx = VIZ_CYCLE.indexOf(visualizerStyle);
     const next = VIZ_CYCLE[(idx + 1) % VIZ_CYCLE.length];
     setLayout({ visualizerStyle: next });
   };
 
-  const vizHeight = zenScale === 'compact' ? 130 : zenScale === 'panoramic' ? 250 : 190;
-  const titleSizeClass =
-    zenScale === 'compact'
-      ? 'text-[clamp(1.6rem,3.4vw,2.75rem)]'
-      : zenScale === 'panoramic'
-        ? 'text-[clamp(2.4rem,6vw,4.75rem)]'
-        : 'text-[clamp(2rem,4.6vw,3.75rem)]';
+  const vizHeight = zenScale === 'compact' ? 110 : zenScale === 'panoramic' ? 280 : 210;
+
+  const renderVisualizer = (h: number) => {
+    if (visualizerStyle === 'sculpture3d') return <Sculpture3DCanvas />;
+    if (visualizerStyle === 'kineticRibbon') {
+      return <KineticRibbonCanvas height={h} resetSignal={resetSignal} />;
+    }
+    if (visualizerStyle === 'ditherOled') {
+      return <DitherOledCanvas height={h} />;
+    }
+    return <AudioVisualizer height={h} />;
+  };
+
+  const trackActions = currentTrack && (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
+        onClick={() => void toggleLike(currentTrack)}
+        className={`uiverse-btn flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 ${
+          isSaved ? 'deck-glow-border text-[var(--color-accent)]' : 'text-[var(--color-muted)]'
+        }`}
+      >
+        <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
+      </button>
+      <AddToPlaylistPopover track={currentTrack} />
+    </div>
+  );
 
   return (
     <section
@@ -77,13 +126,16 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       aria-label="Zen Sahne Modu"
       className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between px-6 py-4"
     >
-      {/* Minimal floating top-right Zen controls + Scale selector + Focus Timer */}
-      <div className="flex w-full max-w-6xl flex-wrap items-center justify-between gap-2">
+      <div
+        className={`flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 transition-opacity duration-500 ${
+          chromeDimmed ? 'opacity-25 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'
+        }`}
+      >
         <div className="flex items-center gap-3">
           <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--color-muted)]">
-            ZEN SAHNE
+            ZEN · {ZEN_SCALE_OPTIONS.find((o) => o.value === zenScale)?.label}
           </span>
-          <FocusTimerWidget />
+          {zenScale !== 'compact' && <FocusTimerWidget />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="hidden items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 p-0.5 text-[11px] sm:flex">
@@ -147,55 +199,120 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
         </div>
       </div>
 
-      {/* Centerpiece: Adaptive Photo-Free Typography + Ambient Center Glow + Live Visualizer */}
-      <div className="relative flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 py-2 text-center">
+      {/* 3 GENUINELY DISTINCT COMPOSITIONS */}
+      {zenScale === 'compact' && (
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(circle, var(--color-accent) 0%, var(--color-accent-2, transparent) 55%, transparent 75%)',
-          }}
-        />
-        <div key={currentTrack?.id ?? 'zen-idle'} className="deck-kinetic-reveal max-w-3xl space-y-1.5 px-2">
-          <h1
-            className={`deck-dual-text deck-glow-text line-clamp-2 leading-tight tracking-tight ${titleSizeClass}`}
-            style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
-          >
-            {currentTrack ? currentTrack.name : 'Sessizlik'}
-          </h1>
-          <p className="truncate text-sm tracking-wide text-[var(--color-muted)] sm:text-base">
-            {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
-          </p>
-        </div>
-
-        {visualizerStyle === 'sculpture3d' ? (
-          <Sculpture3DCanvas />
-        ) : visualizerStyle === 'kineticRibbon' ? (
-          <KineticRibbonCanvas height={vizHeight} />
-        ) : (
-          <AudioVisualizer height={vizHeight} />
-        )}
-
-        {currentTrack && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
-              onClick={() => void toggleLike(currentTrack)}
-              className={`uiverse-btn flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 ${
-                isSaved ? 'deck-glow-border text-[var(--color-accent)]' : 'text-[var(--color-muted)]'
-              }`}
-            >
-              <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-            </button>
-            <AddToPlaylistPopover track={currentTrack} />
+          data-testid="zen-layout-focus"
+          className="grid min-h-0 w-full max-w-4xl flex-1 grid-cols-1 items-center gap-4 py-3 md:grid-cols-2"
+        >
+          <div className="deck-panel flex flex-col justify-between gap-3 p-4">
+            <div key={currentTrack?.id ?? 'zen-focus'} className="deck-kinetic-reveal space-y-1">
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-accent)]">
+                Odak Monitörü
+              </div>
+              <h1 className="deck-dual-text line-clamp-2 text-2xl font-semibold tracking-tight">
+                {currentTrack ? currentTrack.name : 'Sessizlik'}
+              </h1>
+              <p className="truncate text-xs text-[var(--color-muted)]">
+                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
+              </p>
+            </div>
+            <DitherOledCanvas height={96} pixelSize={4} />
+            <div className="flex items-center justify-between pt-1">
+              {trackActions}
+              <span className="font-mono text-[10px] text-[var(--color-muted)]">DITHER OLED</span>
+            </div>
           </div>
-        )}
-      </div>
+
+          <div className="deck-panel flex flex-col items-center justify-between gap-3 p-4">
+            <div className="flex w-full items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
+                Çalışma Zamanlayıcısı
+              </span>
+              <FocusTimerWidget />
+            </div>
+            <div className="flex w-full items-center justify-center">
+              {renderVisualizer(vizHeight)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {zenScale === 'stage' && (
+        <div
+          data-testid="zen-layout-showcase"
+          className="grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12"
+        >
+          <div className="flex flex-col items-start gap-4 text-left lg:col-span-5">
+            <div key={currentTrack?.id ?? 'zen-stage'} className="deck-kinetic-reveal space-y-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--color-accent)]">
+                Şimdi Çalıyor
+              </span>
+              <h1
+                className="deck-dual-text deck-glow-text line-clamp-2 text-[clamp(2rem,4vw,3.6rem)] leading-tight tracking-tight"
+                style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
+              >
+                {currentTrack ? currentTrack.name : 'Sessizlik'}
+              </h1>
+              <p className="truncate text-base text-[var(--color-muted)]">
+                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
+              </p>
+            </div>
+            {trackActions}
+          </div>
+
+          <div className="relative flex flex-col items-center justify-center lg:col-span-7">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl"
+              style={{
+                background:
+                  'radial-gradient(circle, var(--color-accent) 0%, var(--color-accent-2, transparent) 55%, transparent 75%)',
+              }}
+            />
+            {renderVisualizer(vizHeight)}
+            {visualizerStyle === 'kineticRibbon' && (
+              <button
+                type="button"
+                onClick={() => setResetSignal((n) => n + 1)}
+                className="mt-1 flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-2.5 py-0.5 text-[10px] text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Açıyı Sıfırla</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {zenScale === 'panoramic' && (
+        <div
+          data-testid="zen-layout-cinema"
+          className="relative flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center py-2"
+        >
+          <div className="flex w-full flex-1 items-center justify-center">
+            {renderVisualizer(vizHeight)}
+          </div>
+          <div className="flex w-full items-end justify-between gap-4 pb-2">
+            <div key={currentTrack?.id ?? 'zen-cinema'} className="deck-kinetic-reveal min-w-0 text-left">
+              <h1 className="deck-dual-text deck-glow-text line-clamp-1 text-[clamp(1.75rem,3.6vw,3rem)] font-semibold tracking-tight">
+                {currentTrack ? currentTrack.name : 'Sessizlik'}
+              </h1>
+              <p className="truncate text-sm text-[var(--color-muted)]">
+                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
+              </p>
+            </div>
+            {trackActions}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Floating Zen Transport Deck */}
-      <div className="deck-panel flex w-full max-w-3xl flex-col items-center gap-2 px-6 py-3">
+      <div
+        className={`deck-panel flex w-full shrink-0 flex-col items-center gap-2 px-6 py-3 transition-opacity duration-500 ${
+          zenScale === 'compact' ? 'max-w-2xl' : 'max-w-3xl'
+        } ${chromeDimmed ? 'opacity-25 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'}`}
+      >
         <ProgressBar />
         <Transport3DCanvas />
       </div>

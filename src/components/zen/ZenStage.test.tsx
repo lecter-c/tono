@@ -34,12 +34,17 @@ describe('ZenStage', () => {
     expect(onExitZen).toHaveBeenCalledTimes(1);
   });
 
-  it('switches adaptive zen scale between compact and panoramic', async () => {
+  it('switches between genuinely distinct Zen layouts (Odak / Vitrin / Sinema)', async () => {
     const user = userEvent.setup();
     render(<ZenStage onExitZen={() => {}} onOpenStudio={() => {}} />);
-    await user.click(screen.getByRole('button', { name: /Panoramik/i }));
+    expect(screen.getByTestId('zen-layout-showcase')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sinema/i }));
     expect(useThemeStore.getState().theme.layout.zenScale).toBe('panoramic');
-    await user.click(screen.getByRole('button', { name: /Kompakt/i }));
+    expect(screen.getByTestId('zen-layout-cinema')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Odak/i }));
     expect(useThemeStore.getState().theme.layout.zenScale).toBe('compact');
+    expect(screen.getByTestId('zen-layout-focus')).toBeInTheDocument();
   });
 });

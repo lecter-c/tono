@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { createChassisPlateGeometry } from './buttonGeometries';
+import { JogWheel3D } from './JogWheel3D';
 import { PhysicalButton3D } from './PhysicalButton3D';
 import { VolumeDial3D } from './VolumeDial3D';
 import type { ChassisStyle } from '../../types/theme';
@@ -26,7 +27,7 @@ function getChassisMatProps(style: ChassisStyle) {
   }
 }
 
-function DeckRig() {
+function DeckRig({ onScrubPreview }: { onScrubPreview?: (ms: number | null) => void }) {
   const rigRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const chassisMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
@@ -40,6 +41,7 @@ function DeckRig() {
   const rimStyle = useThemeStore((s) => s.theme.controls3D.rimStyle);
   const chassisStyle = useThemeStore((s) => s.theme.controls3D.chassisStyle);
   const showLedStrip = useThemeStore((s) => s.theme.controls3D.showLedStrip);
+  const showJogWheel = useThemeStore((s) => s.theme.controls3D.showJogWheel);
   const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
   const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
   const showChassis = useThemeStore((s) => s.theme.controls3D.showChassis);
@@ -58,7 +60,10 @@ function DeckRig() {
   const showSecondary3D = secondaryMode === '3d';
   const showVolume3D = volumeMode === '3d' || volumeMode === 'both';
   const sp = buttonSpacing;
-  const chassisWidth = (showSecondary3D ? 8.75 : 6.15) * sp + (showVolume3D ? 1.1 : 0);
+  const chassisWidth =
+    (showSecondary3D ? 8.75 : 6.15) * sp +
+    (showVolume3D ? 1.1 : 0) +
+    (showJogWheel ? 1.35 : 0);
   const chassisHeight = chassisStyle === 'minimal' ? 1.34 : 1.54;
   const chassisDepth = chassisStyle === 'minimal' ? 0.14 : 0.22;
 
@@ -173,7 +178,13 @@ function DeckRig() {
 
       <group ref={rigRef} position={[0, -0.04, 0]}>
         {renderChassis && (
-          <group position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.34]}>
+          <group
+            position={[
+              (showVolume3D ? 0.35 * sp : -0.35 * sp) - (showJogWheel ? 0.45 * sp : 0),
+              0,
+              -0.34,
+            ]}
+          >
             <mesh geometry={chassisGeo}>
               <meshPhysicalMaterial ref={chassisMatRef} {...chassisMatProps} />
             </mesh>
@@ -197,6 +208,14 @@ function DeckRig() {
               </mesh>
             )}
           </group>
+        )}
+
+        {showJogWheel && (
+          <JogWheel3D
+            position={[-(showSecondary3D ? 4.75 : 3.35) * sp, 0, 0]}
+            materialPreset={material}
+            onScrubPreview={onScrubPreview}
+          />
         )}
 
         {showSecondary3D && (
@@ -268,7 +287,16 @@ function DeckRig() {
   );
 }
 
+function formatScrubMs(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 export function Transport3DCanvas() {
+  const [scrubPreviewMs, setScrubPreviewMs] = useState<number | null>(null);
+
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       deckPointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -280,12 +308,17 @@ export function Transport3DCanvas() {
 
   return (
     <div
-      className="relative h-[116px] w-full max-w-[680px] select-none"
+      className="relative h-[116px] w-full max-w-[740px] select-none"
       aria-label="3D Oynatma Kontrolleri"
     >
+      {scrubPreviewMs !== null && (
+        <div className="pointer-events-none absolute -top-6 left-4 z-20 rounded-md border border-[var(--color-accent)] bg-[var(--color-surface)]/95 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--color-accent)] shadow-lg">
+          {formatScrubMs(scrubPreviewMs)}
+        </div>
+      )}
       <Canvas
         dpr={[1.75, 2.5]}
-        camera={{ position: [0, 0.22, 4.85], fov: 30, near: 0.1, far: 30 }}
+        camera={{ position: [0, 0.22, 5.05], fov: 30, near: 0.1, far: 30 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -294,7 +327,7 @@ export function Transport3DCanvas() {
           toneMappingExposure: 1.24,
         }}
       >
-        <DeckRig />
+        <DeckRig onScrubPreview={setScrubPreviewMs} />
       </Canvas>
     </div>
   );

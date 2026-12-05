@@ -77,7 +77,7 @@ const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', '
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
-const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'off']);
+const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'ditherOled', 'off']);
 const VALID_ZEN_SCALE = new Set<ZenScale>(['compact', 'stage', 'panoramic']);
 const VALID_VU_STYLE = new Set<VuMeterStyle>(['analog', 'led', 'off']);
 const VALID_LIGHT = new Set<Light3DMode>(['mouse', 'orbit', 'manual']);
@@ -292,6 +292,10 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         typeof controls3D.showLedStrip === 'boolean'
           ? controls3D.showLedStrip
           : DEFAULT_THEME.controls3D.showLedStrip,
+      showJogWheel:
+        typeof controls3D.showJogWheel === 'boolean'
+          ? controls3D.showJogWheel
+          : true,
     },
     layout: {
       gap: isFiniteNumber(rawLayout.gap) ? rawLayout.gap : DEFAULT_LAYOUT.gap,

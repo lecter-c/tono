@@ -201,3 +201,20 @@
     rgba(0, 0, 0, 0.72) 100%
   );
 }
+
+/* 7. Tactile Dock Micro-Lift & Playlist Typographic Hover Band */
+.deck-dock-icon {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, color 180ms ease;
+}
+
+.deck-dock-icon:hover,
+.deck-dock-icon:focus-visible {
+  transform: translateY(-2px) scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-dock-icon:hover,
+  .deck-dock-icon:focus-visible {
+    transform: none;
+  }
+}

@@ -63,6 +63,7 @@ export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
         keywords="ses tıklama ölçek aralık derinlik açı ışık mouse"
       >
         <ToggleRow label="3D Donanım Alt Tablası" checked={c.showChassis} onChange={(v) => setControls3D({ showChassis: v })} />
+        <ToggleRow label="3D Jog Wheel (Makara)" checked={c.showJogWheel} onChange={(v) => setControls3D({ showJogWheel: v })} />
         <ToggleRow label="Alt Tabla Ön LED Çizgisi" checked={c.showLedStrip} onChange={(v) => setControls3D({ showLedStrip: v })} />
         <ToggleRow label="Çalarken Işık Nabzı" checked={c.idlePulse} onChange={(v) => setControls3D({ idlePulse: v })} />
         <ToggleRow label="Mekanik 3D Tuş Sesleri" checked={c.tactileSound} onChange={(v) => setControls3D({ tactileSound: v })} />

@@ -50,7 +50,7 @@ export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
 export type ListDockPosition = 'top' | 'left' | 'right' | 'bottom';
-export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'orbitRings' | 'kineticRibbon' | 'sculpture3d' | 'off';
+export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'orbitRings' | 'kineticRibbon' | 'sculpture3d' | 'ditherOled' | 'off';
 export type ZenScale = 'compact' | 'stage' | 'panoramic';
 export type VuMeterStyle = 'analog' | 'led' | 'off';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
@@ -108,6 +108,7 @@ export interface Controls3DConfig {
   glyphStyle: GlyphStyle;
   rimStyle: RimStyle;
   showLedStrip: boolean;
+  showJogWheel: boolean;
 }
 
 export interface LayoutConfig {

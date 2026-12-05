@@ -12,7 +12,7 @@ interface ShortcutOptions {
   onToggleShortcutGuide?: () => void;
 }
 
-const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'off'];
+const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'orbitRings', 'kineticRibbon', 'sculpture3d', 'ditherOled', 'off'];
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;

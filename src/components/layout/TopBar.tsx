@@ -118,7 +118,7 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen
           aria-label="Arama"
           title="Arama (/)"
           onClick={() => setActiveView('search')}
-          className={`uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border ${
+          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
             activeView === 'search'
               ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
@@ -132,7 +132,7 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen
           aria-label="Beğendiklerim"
           title={`Beğendiklerim (${likedTotal})`}
           onClick={() => setActiveView('liked')}
-          className={`uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border ${
+          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
             activeView === 'liked'
               ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
               : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
@@ -147,7 +147,7 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onToggleZen
             aria-label="Zen Modu"
             title="Zen Sahne Modu (Z)"
             onClick={onToggleZen}
-            className="uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] hover:text-[var(--color-accent)]"
+            className="uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] hover:text-[var(--color-accent)]"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
