@@ -1,9 +1,84 @@
+import { useCallback, useEffect, useState } from 'react';
+import { TopBar } from './components/layout/TopBar';
+import { Sidebar } from './components/layout/Sidebar';
+import { LibraryView } from './components/library/LibraryView';
+import { TransportDock } from './components/player/TransportDock';
+import { CustomizationStudio } from './components/studio/CustomizationStudio';
+import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
+import { ToastStack } from './components/ui/Toast';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { applyThemeToDocument } from './lib/theme-css';
+import {
+  exchangeCodeForToken,
+  getSavedClientId,
+  loadSavedTokens,
+} from './lib/spotify-auth';
+import { useThemeStore } from './store/themeStore';
+import { usePlayerStore } from './store/playerStore';
+
 export default function App() {
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
+
+  const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
+  useKeyboardShortcuts({ onToggleStudio: toggleStudio });
+
+  // Ensure initial persisted theme is applied to documentElement
+  useEffect(() => {
+    applyThemeToDocument(useThemeStore.getState().theme);
+  }, []);
+
+  // Handle Spotify PKCE /callback or restore saved Spotify session
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    const error = url.searchParams.get('error');
+
+    if (error) {
+      window.history.replaceState({}, document.title, '/');
+      usePlayerStore.getState().pushToast('Spotify yetkilendirmesi iptal edildi.', 'error');
+      return;
+    }
+
+    if (code && url.pathname.endsWith('/callback')) {
+      const clientId = getSavedClientId();
+      window.history.replaceState({}, document.title, '/');
+      if (!clientId) {
+        usePlayerStore.getState().pushToast('Client ID bulunamadı. Lütfen tekrar bağlanın.', 'error');
+        return;
+      }
+      void exchangeCodeForToken(clientId, code)
+        .then((tokens) => usePlayerStore.getState().connectSpotifyWithTokens(tokens))
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message : 'Spotify bağlantısı kurulamadı.';
+          usePlayerStore.getState().pushToast(msg, 'error');
+        });
+      return;
+    }
+
+    const saved = loadSavedTokens();
+    if (saved) {
+      void usePlayerStore.getState().connectSpotifyWithTokens(saved);
+    }
+  }, []);
+
   return (
     <div className="flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
-      <header className="flex h-12 items-center justify-between border-b border-[var(--color-border)] px-4">
-        <span className="text-sm font-semibold tracking-widest">DECK</span>
-      </header>
+      <TopBar
+        onOpenStudio={() => setStudioOpen((v) => !v)}
+        onOpenConnect={() => setConnectOpen(true)}
+      />
+
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <LibraryView />
+      </div>
+
+      <TransportDock />
+
+      <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
+      <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />
+      <ToastStack />
     </div>
   );
 }
