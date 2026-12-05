@@ -5,6 +5,7 @@ interface ShortcutOptions {
   onToggleStudio: () => void;
   onToggleZen?: () => void;
   onExitZen?: () => void;
+  onTogglePalette?: () => void;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -23,9 +24,15 @@ export function useKeyboardShortcuts({
   onToggleStudio,
   onToggleZen,
   onExitZen,
+  onTogglePalette,
 }: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && onTogglePalette) {
+        e.preventDefault();
+        onTogglePalette();
+        return;
+      }
       if (e.defaultPrevented || e.repeat) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
@@ -119,5 +126,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onToggleStudio, onToggleZen, onExitZen]);
+  }, [onToggleStudio, onToggleZen, onExitZen, onTogglePalette]);
 }

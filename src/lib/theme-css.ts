@@ -40,7 +40,7 @@ const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', '
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
 const VALID_DOCK_POS = new Set<ListDockPosition>(['top', 'left', 'right', 'bottom']);
-const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'off']);
+const VALID_VIZ = new Set<VisualizerStyle>(['bars', 'halo', 'wave', 'sculpture3d', 'off']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -216,6 +216,13 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         typeof controls3D.idlePulse === 'boolean'
           ? controls3D.idlePulse
           : DEFAULT_THEME.controls3D.idlePulse,
+      tactileSound:
+        typeof controls3D.tactileSound === 'boolean'
+          ? controls3D.tactileSound
+          : DEFAULT_THEME.controls3D.tactileSound,
+      tactileVolume: isFiniteNumber(controls3D.tactileVolume)
+        ? controls3D.tactileVolume
+        : DEFAULT_THEME.controls3D.tactileVolume,
     },
     layout: {
       gap: isFiniteNumber(rawLayout.gap) ? rawLayout.gap : DEFAULT_LAYOUT.gap,

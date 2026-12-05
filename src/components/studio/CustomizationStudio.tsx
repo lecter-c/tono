@@ -884,6 +884,22 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                     checked={theme.controls3D.idlePulse}
                     onChange={(v) => setControls3D({ idlePulse: v })}
                   />
+                  <ToggleRow
+                    label="Mekanik 3D Tuş & Çark Sesleri"
+                    checked={theme.controls3D.tactileSound}
+                    onChange={(v) => setControls3D({ tactileSound: v })}
+                  />
+                  {theme.controls3D.tactileSound && (
+                    <SliderRow
+                      label="Mekanik Ses Şiddeti"
+                      valueText={`${Math.round(theme.controls3D.tactileVolume * 100)}%`}
+                      value={theme.controls3D.tactileVolume}
+                      min={0.05}
+                      max={1}
+                      step={0.05}
+                      onChange={(v) => setControls3D({ tactileVolume: v })}
+                    />
+                  )}
                   <SliderRow
                     label="Tuş Ölçeği"
                     valueText={`${Math.round(theme.controls3D.buttonScale * 100)}%`}

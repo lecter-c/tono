@@ -75,6 +75,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1,
         showChassis: true,
         idlePulse: true,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 18, floatingDock: true, shellDesign: 'hardware' },
       surface: {
@@ -131,6 +133,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1.04,
         showChassis: true,
         idlePulse: true,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 16, radius: 22, borderWidth: 1, floatingDock: true, progressStyle: 'neon', shellDesign: 'spatial' },
       surface: {
@@ -189,6 +193,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1,
         showChassis: true,
         idlePulse: false,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, shellDesign: 'editorial' },
       surface: {
@@ -245,6 +251,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1,
         showChassis: true,
         idlePulse: true,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 14, rowHeight: 40, floatingDock: true, progressStyle: 'segmented', shellDesign: 'tactical' },
       surface: {
@@ -303,6 +311,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1.02,
         showChassis: true,
         idlePulse: false,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 16, floatingDock: true, progressStyle: 'segmented', shellDesign: 'tactical' },
       surface: {
@@ -359,6 +369,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1,
         showChassis: false,
         idlePulse: false,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 22, floatingDock: true, progressStyle: 'line', shellDesign: 'editorial' },
       surface: {
@@ -415,6 +427,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 1.06,
         showChassis: true,
         idlePulse: true,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 14, radius: 20, floatingDock: true, progressStyle: 'neon', shellDesign: 'spatial' },
       surface: {
@@ -472,6 +486,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         buttonSpacing: 0.98,
         showChassis: true,
         idlePulse: false,
+        tactileSound: true,
+        tactileVolume: 0.35,
       },
       layout: { ...DEFAULT_LAYOUT, gap: 12, radius: 16, borderWidth: 1, rowHeight: 40, floatingDock: true, progressStyle: 'block', shellDesign: 'hardware' },
       surface: {

@@ -1,4 +1,5 @@
 import { useEffect, useState, type WheelEvent } from 'react';
+import { playWheelTick } from '../../lib/tactileSound';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { CarouselAnimation } from '../../types/theme';
@@ -152,6 +153,8 @@ export function SpatialPlaylistBar() {
 
   const stepFocus = (delta: number) => {
     if (count === 0) return;
+    const { tactileSound, tactileVolume } = useThemeStore.getState().theme.controls3D;
+    if (tactileSound) playWheelTick(tactileVolume);
     setFocusedIndex((prev) => ((prev + delta) % count + count) % count);
   };
 

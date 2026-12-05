@@ -20,7 +20,7 @@ export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
 export type ListDockPosition = 'top' | 'left' | 'right' | 'bottom';
-export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'off';
+export type VisualizerStyle = 'bars' | 'halo' | 'wave' | 'sculpture3d' | 'off';
 export type UiButtonStyle = 'pushable3d' | 'neonBeam' | 'cyberClip' | 'liquidGlass' | 'neumorph' | 'minimal';
 export type UiToggleStyle = 'neonPill' | 'tactile3d' | 'cyber' | 'minimal';
 export type UiInputStyle = 'glowFocus' | 'recessed' | 'cyber';
@@ -66,6 +66,8 @@ export interface Controls3DConfig {
   buttonSpacing: number; // 0.8 .. 1.3
   showChassis: boolean;
   idlePulse: boolean;
+  tactileSound: boolean;
+  tactileVolume: number; // 0 .. 1
 }
 
 export interface LayoutConfig {

@@ -26,6 +26,7 @@ let searchAbortController: AbortController | null = null;
 let searchRequestCounter = 0;
 let connectionAttemptCounter = 0;
 let playlistLoadCounter = 0;
+let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
 
 function createDemoState() {
   const demoPlaylistMap: Record<string, Track[]> = {};
@@ -63,6 +64,7 @@ function createDemoState() {
     deviceId: null as string | null,
     sdkReady: false,
     needsReconnect: false,
+    sleepTimerEndsAt: null as number | null,
     apiClient: null as SpotifyApiClient | null,
     sdkController: null as SpotifyWebPlayerController | null,
     toasts: [] as ToastItem[],
@@ -89,6 +91,7 @@ export interface PlayerStoreState {
   deviceId: string | null;
   sdkReady: boolean;
   needsReconnect: boolean;
+  sleepTimerEndsAt: number | null;
   apiClient: SpotifyApiClient | null;
   sdkController: SpotifyWebPlayerController | null;
   toasts: ToastItem[];
@@ -112,6 +115,7 @@ export interface PlayerStoreState {
   connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
   disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
+  setSleepTimer: (minutes: number | null) => void;
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: string) => void;
 }
@@ -746,8 +750,36 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     resetToDemo: () => {
+      if (sleepTimerHandle) {
+        clearTimeout(sleepTimerHandle);
+        sleepTimerHandle = null;
+      }
       get().sdkController?.disconnect();
       set(createDemoState());
+    },
+
+    setSleepTimer: (minutes) => {
+      if (sleepTimerHandle) {
+        clearTimeout(sleepTimerHandle);
+        sleepTimerHandle = null;
+      }
+      if (!minutes || minutes <= 0) {
+        set({ sleepTimerEndsAt: null });
+        pushToast('Uyku zamanlayıcısı kapatıldı.', 'info');
+        return;
+      }
+      const ms = minutes * 60_000;
+      set({ sleepTimerEndsAt: Date.now() + ms });
+      pushToast(`Uyku zamanlayıcısı: ${minutes} dakika ayarlandı.`, 'success');
+      sleepTimerHandle = setTimeout(() => {
+        sleepTimerHandle = null;
+        set({ sleepTimerEndsAt: null });
+        const st = get();
+        if (st.playback.isPlaying) {
+          void st.togglePlay();
+        }
+        pushToast('Uyku zamanlayıcısı doldu · Müzik duraklatıldı.', 'info');
+      }, ms);
     },
   };
 });

@@ -1,7 +1,8 @@
-import { Heart, Minimize2, SlidersHorizontal, Waves } from 'lucide-react';
+import { Heart, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { AudioVisualizer } from '../player/AudioVisualizer';
+import { Sculpture3DCanvas } from './Sculpture3DCanvas';
 import { ProgressBar } from '../player/ProgressBar';
 import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
@@ -12,23 +13,29 @@ interface ZenStageProps {
   onOpenStudio: () => void;
 }
 
-const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'off'];
+const VIZ_CYCLE: VisualizerStyle[] = ['bars', 'halo', 'wave', 'sculpture3d', 'off'];
 const VIZ_LABELS: Record<VisualizerStyle, string> = {
   bars: 'Spektrum',
   halo: 'Halo',
   wave: 'Dalga',
+  sculpture3d: '3D Heykel',
   off: 'Kapalı',
 };
 
 export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const savedTrackIds = usePlayerStore((s) => s.savedTrackIds);
+  const sleepTimerEndsAt = usePlayerStore((s) => s.sleepTimerEndsAt);
+  const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
   const toggleLike = usePlayerStore((s) => s.toggleLike);
 
   const visualizerStyle = useThemeStore((s) => s.theme.layout.visualizerStyle);
   const setLayout = useThemeStore((s) => s.setLayout);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
+  const remainingMin = sleepTimerEndsAt
+    ? Math.max(1, Math.ceil((sleepTimerEndsAt - Date.now()) / 60_000))
+    : null;
 
   const cycleVisualizer = () => {
     const idx = VIZ_CYCLE.indexOf(visualizerStyle);
@@ -48,6 +55,17 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
           ZEN SAHNE
         </span>
         <div className="flex items-center gap-2">
+          {remainingMin !== null && (
+            <button
+              type="button"
+              onClick={() => setSleepTimer(null)}
+              title="Uyku zamanlayıcısını iptal et"
+              className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-accent)] bg-[var(--color-surface)]/80 px-2.5 py-1 text-xs text-[var(--color-accent)]"
+            >
+              <Moon className="h-3 w-3" />
+              <span className="tabular-nums">{remainingMin} dk</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={cycleVisualizer}
@@ -96,7 +114,11 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
           </p>
         </div>
 
-        <AudioVisualizer height={160} />
+        {visualizerStyle === 'sculpture3d' ? (
+          <Sculpture3DCanvas />
+        ) : (
+          <AudioVisualizer height={160} />
+        )}
 
         {currentTrack && (
           <div className="flex items-center gap-2">

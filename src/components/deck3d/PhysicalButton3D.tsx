@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { playMechanicalClick } from '../../lib/tactileSound';
 import { useThemeStore } from '../../store/themeStore';
 import {
   createCapGeometry,
@@ -148,6 +149,12 @@ export function PhysicalButton3D({
     }
   };
 
+  const triggerPress = () => {
+    const { tactileSound, tactileVolume } = useThemeStore.getState().theme.controls3D;
+    if (tactileSound) playMechanicalClick(tactileVolume);
+    onPress();
+  };
+
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     pressedRef.current = true;
@@ -156,7 +163,7 @@ export function PhysicalButton3D({
         pressedRef.current = false;
         if (hoveredRef.current) {
           clickImpulseRef.current = 1;
-          onPress();
+          triggerPress();
         }
       }
       window.removeEventListener('pointerup', onWindowUp);
@@ -176,7 +183,7 @@ export function PhysicalButton3D({
     if (pressedRef.current) {
       pressedRef.current = false;
       clickImpulseRef.current = 1;
-      onPress();
+      triggerPress();
     }
   };
 

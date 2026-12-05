@@ -6,6 +6,7 @@ import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { TransportDock } from './components/player/TransportDock';
 import { ZenStage } from './components/zen/ZenStage';
+import { CommandPalette } from './components/command/CommandPalette';
 import { CustomizationStudio } from './components/studio/CustomizationStudio';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { ToastStack } from './components/ui/Toast';
@@ -32,6 +33,7 @@ const DROP_LABELS: Record<ListDockPosition, string> = {
 export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
   const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
@@ -45,10 +47,12 @@ export default function App() {
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
   const toggleZen = useCallback(() => setZenMode((v) => !v), []);
   const exitZen = useCallback(() => setZenMode(false), []);
+  const togglePalette = useCallback(() => setPaletteOpen((v) => !v), []);
   useKeyboardShortcuts({
     onToggleStudio: toggleStudio,
     onToggleZen: toggleZen,
     onExitZen: exitZen,
+    onTogglePalette: togglePalette,
   });
 
   useEffect(() => {
@@ -229,6 +233,12 @@ export default function App() {
       </div>
       )}
 
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onToggleZen={toggleZen}
+        onToggleStudio={toggleStudio}
+      />
       <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />
       <ToastStack />
