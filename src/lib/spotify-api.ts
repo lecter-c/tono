@@ -1,0 +1,222 @@
+import type { Playlist, RepeatMode, Track } from '../types/spotify';
+
+const API_BASE = 'https://api.spotify.com/v1';
+
+export class SpotifyAuthError extends Error {
+  constructor(message = 'Spotify oturumu sona erdi. Lütfen tekrar bağlanın.') {
+    super(message);
+    this.name = 'SpotifyAuthError';
+  }
+}
+
+interface RawTrack {
+  id: string;
+  uri: string;
+  name: string;
+  duration_ms: number;
+  artists: Array<{ name: string }>;
+}
+
+interface RawPlaylist {
+  id: string;
+  uri: string;
+  name: string;
+  collaborative: boolean;
+  owner: { id: string };
+  tracks: { total: number };
+}
+
+function mapTrack(raw: RawTrack): Track {
+  return {
+    id: raw.id,
+    uri: raw.uri,
+    name: raw.name,
+    artist: raw.artists.map((a) => a.name).join(', '),
+    durationMs: raw.duration_ms,
+  };
+}
+
+export class SpotifyApiClient {
+  private currentUserId: string | null = null;
+  private getToken: () => string;
+  private onRefreshToken: () => Promise<string | null>;
+
+  constructor(
+    getToken: () => string,
+    onRefreshToken: () => Promise<string | null>
+  ) {
+    this.getToken = getToken;
+    this.onRefreshToken = onRefreshToken;
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    allowRetry = true
+  ): Promise<T> {
+    const token = this.getToken();
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.headers ?? {}),
+      },
+    });
+
+    if (res.status === 401 && allowRetry) {
+      const nextToken = await this.onRefreshToken();
+      if (!nextToken) {
+        throw new SpotifyAuthError();
+      }
+      return this.request<T>(path, init, false);
+    }
+
+    if (res.status === 401) {
+      throw new SpotifyAuthError();
+    }
+
+    if (res.status === 429) {
+      const retryAfter = res.headers.get('Retry-After') ?? '2';
+      throw new Error(`Spotify hız sınırı aşıldı (${retryAfter} sn sonra tekrar deneyin).`);
+    }
+
+    if (!res.ok) {
+      throw new Error(`Spotify API hatası (${res.status}).`);
+    }
+
+    if (res.status === 204) {
+      return undefined as T;
+    }
+
+    const text = await res.text();
+    return text ? (JSON.parse(text) as T) : (undefined as T);
+  }
+
+  async getCurrentUserId(): Promise<string> {
+    if (this.currentUserId) return this.currentUserId;
+    const me = await this.request<{ id: string }>('/me');
+    this.currentUserId = me.id;
+    return me.id;
+  }
+
+  async searchTracks(query: string, signal?: AbortSignal): Promise<Track[]> {
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+    const params = new URLSearchParams({ q: trimmed, type: 'track', limit: '30' });
+    const data = await this.request<{ tracks: { items: RawTrack[] } }>(
+      `/search?${params.toString()}`,
+      { signal }
+    );
+    return (data.tracks?.items ?? []).filter(Boolean).map(mapTrack);
+  }
+
+  async getLikedTracks(offset = 0, limit = 50): Promise<{ items: Track[]; total: number }> {
+    const data = await this.request<{ items: Array<{ track: RawTrack | null }>; total: number }>(
+      `/me/tracks?offset=${offset}&limit=${limit}`
+    );
+    const items = (data.items ?? [])
+      .map((entry) => entry.track)
+      .filter((t): t is RawTrack => Boolean(t && t.id))
+      .map(mapTrack);
+    return { items, total: data.total ?? items.length };
+  }
+
+  async getUserPlaylists(offset = 0, limit = 50): Promise<{ items: Playlist[]; total: number }> {
+    const data = await this.request<{ items: RawPlaylist[]; total: number }>(
+      `/me/playlists?offset=${offset}&limit=${limit}`
+    );
+    const userId = this.currentUserId;
+    const items: Playlist[] = (data.items ?? [])
+      .filter(Boolean)
+      .map((pl) => ({
+        id: pl.id,
+        uri: pl.uri,
+        name: pl.name,
+        trackCount: pl.tracks?.total ?? 0,
+        ownerId: pl.owner?.id ?? '',
+        isWritable: !userId || pl.owner?.id === userId || Boolean(pl.collaborative),
+      }));
+    return { items, total: data.total ?? items.length };
+  }
+
+  async getPlaylistTracks(
+    playlistId: string,
+    offset = 0,
+    limit = 100
+  ): Promise<{ items: Track[]; total: number }> {
+    const data = await this.request<{ items: Array<{ track: RawTrack | null }>; total: number }>(
+      `/playlists/${encodeURIComponent(playlistId)}/tracks?offset=${offset}&limit=${limit}`
+    );
+    const items = (data.items ?? [])
+      .map((entry) => entry.track)
+      .filter((t): t is RawTrack => Boolean(t && t.id))
+      .map(mapTrack);
+    return { items, total: data.total ?? items.length };
+  }
+
+  async checkSavedTracks(ids: string[]): Promise<boolean[]> {
+    if (ids.length === 0) return [];
+    const results: boolean[] = [];
+    for (let i = 0; i < ids.length; i += 50) {
+      const chunk = ids.slice(i, i + 50);
+      const data = await this.request<boolean[]>(
+        `/me/tracks/contains?ids=${encodeURIComponent(chunk.join(','))}`
+      );
+      results.push(...data);
+    }
+    return results;
+  }
+
+  async saveTrack(id: string): Promise<void> {
+    await this.request<void>(`/me/tracks?ids=${encodeURIComponent(id)}`, { method: 'PUT' });
+  }
+
+  async removeTrack(id: string): Promise<void> {
+    await this.request<void>(`/me/tracks?ids=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  async addTrackToPlaylist(playlistId: string, trackUri: string): Promise<void> {
+    await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+      method: 'POST',
+      body: JSON.stringify({ uris: [trackUri] }),
+    });
+  }
+
+  async play(
+    deviceId: string | null,
+    body: { context_uri?: string; uris?: string[]; offset?: { uri: string } }
+  ): Promise<void> {
+    const q = deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    await this.request<void>(`/me/player/play${q}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async transferPlayback(deviceId: string): Promise<void> {
+    await this.request<void>('/me/player', {
+      method: 'PUT',
+      body: JSON.stringify({ device_ids: [deviceId], play: false }),
+    });
+  }
+
+  async setShuffle(state: boolean, deviceId?: string | null): Promise<void> {
+    const params = new URLSearchParams({ state: String(state) });
+    if (deviceId) params.set('device_id', deviceId);
+    await this.request<void>(`/me/player/shuffle?${params.toString()}`, { method: 'PUT' });
+  }
+
+  async setRepeat(mode: RepeatMode, deviceId?: string | null): Promise<void> {
+    const params = new URLSearchParams({ state: mode });
+    if (deviceId) params.set('device_id', deviceId);
+    await this.request<void>(`/me/player/repeat?${params.toString()}`, { method: 'PUT' });
+  }
+
+  async setVolume(percent: number, deviceId?: string | null): Promise<void> {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    const params = new URLSearchParams({ volume_percent: String(clamped) });
+    if (deviceId) params.set('device_id', deviceId);
+    await this.request<void>(`/me/player/volume?${params.toString()}`, { method: 'PUT' });
+  }
+}
