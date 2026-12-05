@@ -170,14 +170,21 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           offset += 100;
         }
         const ids = allItems.map((t) => t.id);
-        const flags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        let flags: boolean[] = [];
+        try {
+          flags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        } catch {
+          // Non-fatal: still display playlist tracks even if saved-status check fails
+        }
         if (reqId !== playlistLoadCounter) return;
         set((s) => {
           const nextSaved = new Set(s.savedTrackIds);
-          ids.forEach((id, i) => {
-            if (flags[i]) nextSaved.add(id);
-            else nextSaved.delete(id);
-          });
+          if (flags.length === ids.length) {
+            ids.forEach((id, i) => {
+              if (flags[i]) nextSaved.add(id);
+              else nextSaved.delete(id);
+            });
+          }
           return {
             activePlaylistTracks: allItems,
             savedTrackIds: nextSaved,
@@ -239,14 +246,21 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         const results = await apiClient.searchTracks(trimmed, controller.signal);
         if (requestId !== searchRequestCounter) return;
         const ids = results.map((t) => t.id);
-        const savedFlags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        let savedFlags: boolean[] = [];
+        try {
+          savedFlags = ids.length > 0 ? await apiClient.checkSavedTracks(ids) : [];
+        } catch {
+          // Non-fatal
+        }
         if (requestId !== searchRequestCounter) return;
         set((s) => {
           const nextSaved = new Set(s.savedTrackIds);
-          ids.forEach((id, i) => {
-            if (savedFlags[i]) nextSaved.add(id);
-            else nextSaved.delete(id);
-          });
+          if (savedFlags.length === ids.length) {
+            ids.forEach((id, i) => {
+              if (savedFlags[i]) nextSaved.add(id);
+              else nextSaved.delete(id);
+            });
+          }
           return { searchResults: results, savedTrackIds: nextSaved, isSearching: false };
         });
       } catch (err) {

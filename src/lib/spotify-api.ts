@@ -23,7 +23,8 @@ interface RawPlaylist {
   name: string;
   collaborative: boolean;
   owner: { id: string };
-  tracks: { total: number };
+  items?: { total: number };
+  tracks?: { total: number };
 }
 
 function mapTrack(raw: RawTrack): Track {
@@ -82,6 +83,12 @@ export class SpotifyApiClient {
       throw new Error(`Spotify hız sınırı aşıldı (${retryAfter} sn sonra tekrar deneyin).`);
     }
 
+    if (res.status === 403) {
+      throw new Error(
+        'Spotify API hatası (403): Geliştirici Modunda yalnızca kendi oluşturduğun veya ortak olduğun listelerin içeriği okunabilir.'
+      );
+    }
+
     if (!res.ok) {
       throw new Error(`Spotify API hatası (${res.status}).`);
     }
@@ -134,7 +141,7 @@ export class SpotifyApiClient {
         id: pl.id,
         uri: pl.uri,
         name: pl.name,
-        trackCount: pl.tracks?.total ?? 0,
+        trackCount: pl.items?.total ?? pl.tracks?.total ?? 0,
         ownerId: pl.owner?.id ?? '',
         isWritable: !userId || pl.owner?.id === userId || Boolean(pl.collaborative),
       }));
@@ -146,12 +153,15 @@ export class SpotifyApiClient {
     offset = 0,
     limit = 100
   ): Promise<{ items: Track[]; total: number }> {
-    const data = await this.request<{ items: Array<{ track: RawTrack | null }>; total: number }>(
-      `/playlists/${encodeURIComponent(playlistId)}/tracks?offset=${offset}&limit=${limit}`
+    const data = await this.request<{
+      items: Array<{ item?: RawTrack | null; track?: RawTrack | null }>;
+      total: number;
+    }>(
+      `/playlists/${encodeURIComponent(playlistId)}/items?offset=${offset}&limit=${limit}&additional_types=track`
     );
     const items = (data.items ?? [])
-      .map((entry) => entry.track)
-      .filter((t): t is RawTrack => Boolean(t && t.id))
+      .map((entry) => entry.item ?? entry.track)
+      .filter((t): t is RawTrack => Boolean(t && t.id && Array.isArray(t.artists)))
       .map(mapTrack);
     return { items, total: data.total ?? items.length };
   }
@@ -159,10 +169,10 @@ export class SpotifyApiClient {
   async checkSavedTracks(ids: string[]): Promise<boolean[]> {
     if (ids.length === 0) return [];
     const results: boolean[] = [];
-    for (let i = 0; i < ids.length; i += 50) {
-      const chunk = ids.slice(i, i + 50);
+    for (let i = 0; i < ids.length; i += 40) {
+      const uris = ids.slice(i, i + 40).map((id) => (id.startsWith('spotify:') ? id : `spotify:track:${id}`));
       const data = await this.request<boolean[]>(
-        `/me/tracks/contains?ids=${encodeURIComponent(chunk.join(','))}`
+        `/me/library/contains?uris=${encodeURIComponent(uris.join(','))}`
       );
       results.push(...data);
     }
@@ -170,15 +180,17 @@ export class SpotifyApiClient {
   }
 
   async saveTrack(id: string): Promise<void> {
-    await this.request<void>(`/me/tracks?ids=${encodeURIComponent(id)}`, { method: 'PUT' });
+    const uri = id.startsWith('spotify:') ? id : `spotify:track:${id}`;
+    await this.request<void>(`/me/library?uris=${encodeURIComponent(uri)}`, { method: 'PUT' });
   }
 
   async removeTrack(id: string): Promise<void> {
-    await this.request<void>(`/me/tracks?ids=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const uri = id.startsWith('spotify:') ? id : `spotify:track:${id}`;
+    await this.request<void>(`/me/library?uris=${encodeURIComponent(uri)}`, { method: 'DELETE' });
   }
 
   async addTrackToPlaylist(playlistId: string, trackUri: string): Promise<void> {
-    await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+    await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/items`, {
       method: 'POST',
       body: JSON.stringify({ uris: [trackUri] }),
     });

@@ -44,4 +44,84 @@ describe('spotify-auth & spotify-api', () => {
     expect(DEMO_PLAYLISTS.length).toBeGreaterThanOrEqual(3);
     expect(DEMO_LIKED_TRACKS.length).toBeGreaterThanOrEqual(10);
   });
+
+  it('uses Spotify 2026 /playlists/{id}/items and reads items.total on playlists', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'pl1',
+                uri: 'spotify:playlist:pl1',
+                name: 'yak bi cugara',
+                collaborative: false,
+                owner: { id: 'me' },
+                items: { total: 42 },
+              },
+            ],
+            total: 1,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                item: {
+                  id: 'tr1',
+                  uri: 'spotify:track:tr1',
+                  name: 'Test Track',
+                  duration_ms: 200000,
+                  artists: [{ name: 'Artist' }],
+                },
+              },
+            ],
+            total: 1,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const pls = await api.getUserPlaylists(0, 50);
+    expect(pls.items[0].trackCount).toBe(42);
+
+    const tracks = await api.getPlaylistTracks('pl1', 0, 100);
+    expect(fetchMock.mock.calls[1][0]).toContain('/playlists/pl1/items');
+    expect(tracks.items[0].name).toBe('Test Track');
+
+    await api.addTrackToPlaylist('pl1', 'spotify:track:tr1');
+    expect(fetchMock.mock.calls[2][0]).toContain('/playlists/pl1/items');
+  });
+
+  it('uses Spotify 2026 /me/library endpoints for save, remove, and contains', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([true]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const flags = await api.checkSavedTracks(['tr1']);
+    expect(flags).toEqual([true]);
+    expect(fetchMock.mock.calls[0][0]).toContain('/me/library/contains?uris=spotify%3Atrack%3Atr1');
+
+    await api.saveTrack('tr1');
+    expect(fetchMock.mock.calls[1][0]).toContain('/me/library?uris=spotify%3Atrack%3Atr1');
+
+    await api.removeTrack('tr1');
+    expect(fetchMock.mock.calls[2][0]).toContain('/me/library?uris=spotify%3Atrack%3Atr1');
+  });
 });
