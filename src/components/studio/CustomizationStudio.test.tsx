@@ -22,5 +22,14 @@ describe('CustomizationStudio', () => {
 
     await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
     expect(useThemeStore.getState().theme.controls3D.playerStyle).toBe('water');
+    await user.click(screen.getByRole('button', { name: /Derin Damla/i }));
+    await user.click(screen.getByRole('button', { name: /Renkli Sıvı/i }));
+    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
+    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.surfaceVariant).toBe('tinted');
+
+    // Switch to Liquid Glass and back to Water — Water's custom profile must be preserved
+    await user.click(screen.getByRole('button', { name: /Sıvı Cam/i }));
+    await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
+    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
   });
 });

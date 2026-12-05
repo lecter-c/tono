@@ -95,9 +95,28 @@ export interface TypographyConfig {
   tabularNumbers: boolean;
 }
 
+export type OrganicShapeVariant = 'primary' | 'alt1' | 'alt2';
+export type OrganicSurfaceVariant = 'pure' | 'tinted' | 'frosted';
+export type OrganicGlyphMode = 'crisp' | 'core' | 'glow' | 'etched';
+
+export interface OrganicFamilyProfile {
+  shapeVariant: OrganicShapeVariant;
+  surfaceVariant: OrganicSurfaceVariant;
+  glyphMode: OrganicGlyphMode;
+  rimStyle: RimStyle;
+  stiffness: number; // 0.5 .. 1.5
+  damping: number; // 0.5 .. 1.5
+  soundAuto: boolean;
+  soundProfile: PlayerEngineStyle;
+}
+
+export type OrganicFamilyKey = Exclude<PlayerEngineStyle, 'mechanical'>;
+export type OrganicProfilesMap = Record<OrganicFamilyKey, OrganicFamilyProfile>;
+
 export interface Controls3DConfig {
   playerStyle: PlayerEngineStyle;
   organicIntensity: number; // 0.2 .. 1.5
+  organicProfiles: OrganicProfilesMap;
   shape: ButtonShape;
   material: ButtonMaterial;
   pressDepth: number; // 0.08 .. 0.35

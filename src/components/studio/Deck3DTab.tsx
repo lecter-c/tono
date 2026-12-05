@@ -1,4 +1,5 @@
 import { useThemeStore } from '../../store/themeStore';
+import { OrganicFamilyControls } from './OrganicFamilyControls';
 import { PlayerGalleryCard } from './PlayerGalleryCard';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import {
@@ -18,6 +19,10 @@ export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
   return (
     <div className="space-y-3">
       <PlayerGalleryCard searchQuery={searchQuery} />
+
+      {c.playerStyle !== 'mechanical' && (
+        <OrganicFamilyControls family={c.playerStyle} searchQuery={searchQuery} />
+      )}
 
       {c.playerStyle === 'mechanical' && (
         <>

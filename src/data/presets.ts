@@ -1,4 +1,67 @@
-import type { LayoutConfig, SurfaceConfig, ThemeConfig, ThemePreset } from '../types/theme';
+import type { LayoutConfig, OrganicProfilesMap, SurfaceConfig, ThemeConfig, ThemePreset } from '../types/theme';
+
+export const DEFAULT_ORGANIC_PROFILES: OrganicProfilesMap = {
+  water: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'crisp',
+    rimStyle: 'thin',
+    stiffness: 1.0,
+    damping: 0.9,
+    soundAuto: true,
+    soundProfile: 'water',
+  },
+  smoke: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'glow',
+    rimStyle: 'underlight',
+    stiffness: 0.8,
+    damping: 0.75,
+    soundAuto: true,
+    soundProfile: 'smoke',
+  },
+  cloud: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'crisp',
+    rimStyle: 'thin',
+    stiffness: 0.85,
+    damping: 0.8,
+    soundAuto: true,
+    soundProfile: 'cloud',
+  },
+  ink: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'glow',
+    rimStyle: 'dualGlow',
+    stiffness: 1.05,
+    damping: 0.95,
+    soundAuto: true,
+    soundProfile: 'ink',
+  },
+  jelly: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'core',
+    rimStyle: 'underlight',
+    stiffness: 1.2,
+    damping: 0.65,
+    soundAuto: true,
+    soundProfile: 'jelly',
+  },
+  liquidGlass: {
+    shapeVariant: 'primary',
+    surfaceVariant: 'pure',
+    glyphMode: 'crisp',
+    rimStyle: 'thin',
+    stiffness: 1.4,
+    damping: 1.2,
+    soundAuto: true,
+    soundProfile: 'liquidGlass',
+  },
+};
 
 export const DEFAULT_LAYOUT: LayoutConfig = {
   gap: 12,
@@ -73,6 +136,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'keycap',
         material: 'glass',
         pressDepth: 0.2,
@@ -142,6 +206,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'capsule',
         material: 'glass',
         pressDepth: 0.22,
@@ -216,6 +281,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'capsule',
         material: 'matte',
         pressDepth: 0.22,
@@ -285,6 +351,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'block',
         material: 'neon',
         pressDepth: 0.18,
@@ -356,6 +423,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'keycap',
         material: 'metal',
         pressDepth: 0.21,
@@ -425,6 +493,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'disc',
         material: 'metal',
         pressDepth: 0.2,
@@ -494,6 +563,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'keycap',
         material: 'glass',
         pressDepth: 0.24,
@@ -564,6 +634,7 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
       controls3D: {
         playerStyle: 'mechanical',
         organicIntensity: 0.85,
+        organicProfiles: structuredClone(DEFAULT_ORGANIC_PROFILES),
         shape: 'block',
         material: 'matte',
         pressDepth: 0.2,

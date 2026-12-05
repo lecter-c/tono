@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUT, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
+import { DEFAULT_LAYOUT, DEFAULT_ORGANIC_PROFILES, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
 import type {
   BackgroundMode,
   ButtonMaterial,
@@ -8,6 +8,12 @@ import type {
   GlyphStyle,
   Light3DMode,
   ListDockPosition,
+  OrganicFamilyKey,
+  OrganicFamilyProfile,
+  OrganicGlyphMode,
+  OrganicProfilesMap,
+  OrganicShapeVariant,
+  OrganicSurfaceVariant,
   PlayerEngineStyle,
   ProgressBarStyle,
   RimStyle,
@@ -162,6 +168,41 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
+const VALID_ORGANIC_SHAPE = new Set<OrganicShapeVariant>(['primary', 'alt1', 'alt2']);
+const VALID_ORGANIC_SURFACE = new Set<OrganicSurfaceVariant>(['pure', 'tinted', 'frosted']);
+const VALID_ORGANIC_GLYPH = new Set<OrganicGlyphMode>(['crisp', 'core', 'glow', 'etched']);
+const ORGANIC_FAMILIES: OrganicFamilyKey[] = ['water', 'smoke', 'cloud', 'ink', 'jelly', 'liquidGlass'];
+
+function normalizeOrganicProfiles(raw: unknown): OrganicProfilesMap {
+  const src = isObject(raw) ? raw : {};
+  const out = structuredClone(DEFAULT_ORGANIC_PROFILES);
+  for (const key of ORGANIC_FAMILIES) {
+    const entry = isObject(src[key]) ? src[key] : {};
+    const def = DEFAULT_ORGANIC_PROFILES[key];
+    out[key] = {
+      shapeVariant: VALID_ORGANIC_SHAPE.has(entry.shapeVariant as OrganicShapeVariant)
+        ? (entry.shapeVariant as OrganicShapeVariant)
+        : def.shapeVariant,
+      surfaceVariant: VALID_ORGANIC_SURFACE.has(entry.surfaceVariant as OrganicSurfaceVariant)
+        ? (entry.surfaceVariant as OrganicSurfaceVariant)
+        : def.surfaceVariant,
+      glyphMode: VALID_ORGANIC_GLYPH.has(entry.glyphMode as OrganicGlyphMode)
+        ? (entry.glyphMode as OrganicGlyphMode)
+        : def.glyphMode,
+      rimStyle: VALID_RIM_STYLE.has(entry.rimStyle as RimStyle)
+        ? (entry.rimStyle as RimStyle)
+        : def.rimStyle,
+      stiffness: isFiniteNumber(entry.stiffness) ? Math.max(0.5, Math.min(1.5, entry.stiffness)) : def.stiffness,
+      damping: isFiniteNumber(entry.damping) ? Math.max(0.5, Math.min(1.5, entry.damping)) : def.damping,
+      soundAuto: typeof entry.soundAuto === 'boolean' ? entry.soundAuto : def.soundAuto,
+      soundProfile: VALID_PLAYER_STYLES.has(entry.soundProfile as PlayerEngineStyle)
+        ? (entry.soundProfile as PlayerEngineStyle)
+        : def.soundProfile,
+    } satisfies OrganicFamilyProfile;
+  }
+  return out;
+}
+
 export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
   if (!isObject(candidate)) return null;
   const { colors, glow, typography, controls3D } = candidate;
@@ -256,6 +297,7 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       organicIntensity: isFiniteNumber(controls3D.organicIntensity)
         ? Math.max(0.2, Math.min(1.5, controls3D.organicIntensity))
         : 0.85,
+      organicProfiles: normalizeOrganicProfiles(controls3D.organicProfiles),
       shape: controls3D.shape as ButtonShape,
       material: controls3D.material as ButtonMaterial,
       pressDepth: controls3D.pressDepth,

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { playMechanicalClick } from '../../lib/tactileSound';
+import { playButtonSound } from '../../lib/tactileSound';
 import { useThemeStore } from '../../store/themeStore';
-import type { PlayerEngineStyle } from '../../types/theme';
+import type { OrganicFamilyKey } from '../../types/theme';
 import { createGlyphGeometry, type GlyphType } from './buttonGeometries';
 import { OrganicButtonBody } from './OrganicButtonBody';
 import {
   createCloudClusterGeometry,
   createInkTeardropGeometry,
   createJellyBlockGeometry,
+  createOrganicRimGeometry,
   createPrismLensGeometry,
   createSmokeButtonShaderMaterial,
   createSmokeVortexGeometry,
@@ -20,7 +21,7 @@ import {
 interface OrganicButton3DProps {
   position: [number, number, number];
   glyph: GlyphType;
-  family: Exclude<PlayerEngineStyle, 'mechanical'>;
+  family: OrganicFamilyKey;
   isHero?: boolean;
   isActive?: boolean;
   onPress: () => void;
@@ -30,10 +31,12 @@ const tmpColorA = new THREE.Color();
 const tmpColorB = new THREE.Color();
 
 export function OrganicButton3D({ position, glyph, family, isHero = false, isActive = false, onPress }: OrganicButton3DProps) {
+  const profile = useThemeStore((s) => s.theme.controls3D.organicProfiles[family]);
   const bodyRef = useRef<THREE.Group>(null);
   const physMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const glyphMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const coreMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const rimMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const hoveredRef = useRef(false);
   const pressedRef = useRef(false);
   const pressImpulseRef = useRef(0);
@@ -41,26 +44,28 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
   const springVelRef = useRef(0);
   const reducedMotionRef = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-  const { bodyGeo, basePos, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat } = useMemo(() => {
+  const { bodyGeo, basePos, rimGeo, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat } = useMemo(() => {
+    const sv = profile.shapeVariant;
     let g: THREE.BufferGeometry;
-    if (family === 'water') g = createWaterSurfaceGeometry(isHero);
-    else if (family === 'smoke') g = createSmokeVortexGeometry(isHero);
-    else if (family === 'cloud') g = createCloudClusterGeometry(isHero);
-    else if (family === 'ink') g = createInkTeardropGeometry(isHero);
-    else if (family === 'jelly') g = createJellyBlockGeometry(isHero);
-    else g = createPrismLensGeometry(isHero);
+    if (family === 'water') g = createWaterSurfaceGeometry(isHero, sv);
+    else if (family === 'smoke') g = createSmokeVortexGeometry(isHero, sv);
+    else if (family === 'cloud') g = createCloudClusterGeometry(isHero, sv);
+    else if (family === 'ink') g = createInkTeardropGeometry(isHero, sv);
+    else if (family === 'jelly') g = createJellyBlockGeometry(isHero, sv);
+    else g = createPrismLensGeometry(isHero, sv);
 
     const bp = new Float32Array(g.attributes.position.array.length);
     bp.set(g.attributes.position.array);
     return {
       bodyGeo: g,
       basePos: bp,
-      waterBasinGeo: family === 'water' ? createWaterBasinRimGeometry(isHero) : null,
+      rimGeo: createOrganicRimGeometry(family, sv, isHero),
+      waterBasinGeo: family === 'water' ? createWaterBasinRimGeometry(isHero, sv) : null,
       jellyEdgesGeo: family === 'jelly' ? new THREE.EdgesGeometry(g, 24) : null,
       glyphGeo: createGlyphGeometry(glyph),
       smokeMat: family === 'smoke' ? createSmokeButtonShaderMaterial() : null,
     };
-  }, [family, isHero, glyph]);
+  }, [family, profile.shapeVariant, isHero, glyph]);
 
   useEffect(() => {
     const onDeckKey = (e: Event) => {
@@ -76,11 +81,12 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
 
   useEffect(() => () => {
     bodyGeo.dispose();
+    rimGeo.dispose();
     waterBasinGeo?.dispose();
     jellyEdgesGeo?.dispose();
     glyphGeo.dispose();
     smokeMat?.dispose();
-  }, [bodyGeo, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat]);
+  }, [bodyGeo, rimGeo, waterBasinGeo, jellyEdgesGeo, glyphGeo, smokeMat]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -92,7 +98,9 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
 
     pressImpulseRef.current = pressImpulseRef.current > 0.001 ? pressImpulseRef.current * Math.exp(-7 * dt) : 0;
     const targetRest = pressedRef.current ? -0.14 : hoveredRef.current ? 0.04 : 0;
-    springVelRef.current = (springVelRef.current + (targetRest - springPosRef.current) * 180 * dt) * Math.exp(-11 * dt);
+    const stiff = 165 * profile.stiffness;
+    const damp = 10 * profile.damping;
+    springVelRef.current = (springVelRef.current + (targetRest - springPosRef.current) * stiff * dt) * Math.exp(-damp * dt);
     springPosRef.current += springVelRef.current * dt;
 
     if (bodyRef.current) {
@@ -129,8 +137,13 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
       smokeMat.uniforms.uColor2.value.copy(tmpColorB);
     }
     if (physMatRef.current) {
-      if (family === 'cloud') tmpColorA.set('#e2e8f0').lerp(tmpColorB, isActive ? 0.25 : 0.08);
-      else if (family === 'ink') tmpColorA.set('#0b0f19').lerp(tmpColorB, isActive ? 0.35 : 0.14);
+      if (family === 'cloud') {
+        tmpColorA.set('#e2e8f0').lerp(tmpColorB, profile.surfaceVariant === 'tinted' ? 0.35 : isActive ? 0.2 : 0.06);
+      } else if (family === 'ink') {
+        tmpColorA.set('#0b0f19').lerp(tmpColorB, profile.surfaceVariant === 'tinted' ? 0.45 : isActive ? 0.32 : 0.12);
+      } else if (profile.surfaceVariant === 'pure') {
+        tmpColorA.set('#e0f2fe').lerp(tmpColorA, 0.28);
+      }
       physMatRef.current.color.lerp(tmpColorA, lerp);
     }
     if (coreMatRef.current) {
@@ -138,16 +151,23 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
       coreMatRef.current.emissive.lerp(tmpColorA, lerp);
       coreMatRef.current.emissiveIntensity = isActive ? 0.95 : hoveredRef.current ? 0.65 : 0.3;
     }
+    if (rimMatRef.current) {
+      rimMatRef.current.color.lerp(profile.rimStyle === 'dualGlow' ? tmpColorB : tmpColorA, lerp);
+      rimMatRef.current.opacity = isActive ? 0.72 : hoveredRef.current ? 0.48 : 0.22;
+    }
     if (glyphMatRef.current) {
       tmpColorA.set(family === 'cloud' ? '#0f172a' : isActive ? colors.accent : '#f8fafc');
       glyphMatRef.current.color.lerp(tmpColorA, lerp);
       glyphMatRef.current.emissive.lerp(tmpColorA, lerp);
-      glyphMatRef.current.emissiveIntensity = family === 'cloud' ? 0.05 : isActive ? 0.75 : 0.25;
+      glyphMatRef.current.emissiveIntensity =
+        profile.glyphMode === 'glow' ? (isActive ? 1.1 : 0.65) : profile.glyphMode === 'etched' ? 0.08 : isActive ? 0.7 : 0.22;
     }
   });
 
   const hitboxR = isHero ? 0.6 : 0.48;
-  const glyphZ = family === 'cloud' ? 0.28 : family === 'liquidGlass' ? 0.25 : 0.27;
+  const baseZ = family === 'cloud' ? 0.28 : family === 'liquidGlass' ? 0.25 : 0.27;
+  const glyphZ =
+    profile.glyphMode === 'core' ? 0.02 : profile.glyphMode === 'etched' ? baseZ - 0.03 : baseZ;
 
   return (
     <group position={position}>
@@ -161,7 +181,13 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
           if (pressedRef.current) {
             pressedRef.current = false;
             const { tactileSound, tactileVolume } = useThemeStore.getState().theme.controls3D;
-            if (tactileSound) playMechanicalClick(tactileVolume);
+            if (tactileSound) {
+              const snd = profile.soundAuto ? family : profile.soundProfile;
+              playButtonSound(snd, tactileVolume, {
+                shapeVariant: profile.shapeVariant,
+                surfaceVariant: profile.surfaceVariant,
+              });
+            }
             pressImpulseRef.current = 1;
             springVelRef.current = -5.5;
             onPress();
@@ -174,13 +200,17 @@ export function OrganicButton3D({ position, glyph, family, isHero = false, isAct
       <group ref={bodyRef}>
         <OrganicButtonBody
           family={family}
+          surfaceVariant={profile.surfaceVariant}
+          rimStyle={profile.rimStyle}
           isHero={isHero}
           bodyGeo={bodyGeo}
+          rimGeo={rimGeo}
           waterBasinGeo={waterBasinGeo}
           jellyEdgesGeo={jellyEdgesGeo}
           smokeMat={smokeMat}
           physMatRef={physMatRef}
           coreMatRef={coreMatRef}
+          rimMatRef={rimMatRef}
         />
         <mesh geometry={glyphGeo} position={[0, 0, glyphZ]} scale={isHero ? 1.15 : 0.95}>
           <meshStandardMaterial ref={glyphMatRef} roughness={0.3} metalness={0.1} />

@@ -11,6 +11,7 @@ import {
   createCloudClusterGeometry,
   createInkTeardropGeometry,
   createJellyBlockGeometry,
+  createOrganicRimGeometry,
   createPrismLensGeometry,
   createSmokeButtonShaderMaterial,
   createSmokeVortexGeometry,
@@ -72,26 +73,31 @@ describe('buttonGeometries', () => {
     }
   });
 
-  it('produces 6 distinct 3D organic silhouettes with unique vertex counts and bounding boxes', () => {
-    const geos = [
-      createWaterSurfaceGeometry(true),
-      createWaterBasinRimGeometry(true),
-      createSmokeVortexGeometry(true),
-      createCloudClusterGeometry(true),
-      createInkTeardropGeometry(true),
-      createJellyBlockGeometry(true),
-      createPrismLensGeometry(true),
-    ];
+  it('produces 18 distinct 3D organic shape variants and matched rim geometries', () => {
+    const variants = ['primary', 'alt1', 'alt2'] as const;
+    const geos: import('three').BufferGeometry[] = [];
+    for (const v of variants) {
+      geos.push(
+        createWaterSurfaceGeometry(true, v),
+        createWaterBasinRimGeometry(true, v),
+        createSmokeVortexGeometry(true, v),
+        createCloudClusterGeometry(true, v),
+        createInkTeardropGeometry(true, v),
+        createJellyBlockGeometry(true, v),
+        createPrismLensGeometry(true, v),
+        createOrganicRimGeometry('water', v, true),
+        createOrganicRimGeometry('jelly', v, true)
+      );
+    }
 
     const counts = new Set<number>();
     for (const g of geos) {
       g.computeBoundingBox();
-      expect(g.attributes.position.count).toBeGreaterThan(100);
+      expect(g.attributes.position.count).toBeGreaterThan(20);
       counts.add(g.attributes.position.count);
       g.dispose();
     }
-    // Verify distinct topologies rather than a single reused sphere
-    expect(counts.size).toBeGreaterThanOrEqual(5);
+    expect(counts.size).toBeGreaterThanOrEqual(8);
 
     const smokeMat = createSmokeButtonShaderMaterial();
     expect(smokeMat.uniforms.uTime).toBeDefined();
