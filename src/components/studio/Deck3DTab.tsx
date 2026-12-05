@@ -1,4 +1,5 @@
 import { useThemeStore } from '../../store/themeStore';
+import { PlayerGalleryCard } from './PlayerGalleryCard';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import {
   CHASSIS_STYLE_OPTIONS,
@@ -16,8 +17,12 @@ export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
 
   return (
     <div className="space-y-3">
-      <StudioCard
-        title="3D Tuş Şekli"
+      <PlayerGalleryCard searchQuery={searchQuery} />
+
+      {c.playerStyle === 'mechanical' && (
+        <>
+          <StudioCard
+            title="3D Tuş Şekli"
         badge={`${SHAPE_OPTIONS.length} Tip`}
         searchQuery={searchQuery}
         keywords="şekil rocker pad op1 mandal cam altıgen disk keycap"
@@ -94,6 +99,8 @@ export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
           </>
         )}
       </StudioCard>
+        </>
+      )}
     </div>
   );
 }

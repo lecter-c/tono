@@ -1,3 +1,11 @@
+export type PlayerEngineStyle =
+  | 'mechanical'
+  | 'water'
+  | 'smoke'
+  | 'cloud'
+  | 'ink'
+  | 'jelly'
+  | 'liquidGlass';
 export type ButtonShape =
   | 'keycap'
   | 'disc'
@@ -88,6 +96,8 @@ export interface TypographyConfig {
 }
 
 export interface Controls3DConfig {
+  playerStyle: PlayerEngineStyle;
+  organicIntensity: number; // 0.2 .. 1.5
   shape: ButtonShape;
   material: ButtonMaterial;
   pressDepth: number; // 0.08 .. 0.35

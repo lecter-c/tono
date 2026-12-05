@@ -19,5 +19,8 @@ describe('CustomizationStudio', () => {
     const rockerBtn = screen.getByRole('button', { name: /Stüdyo Rocker/i });
     await user.click(rockerBtn);
     expect(useThemeStore.getState().theme.controls3D.shape).toBe('rocker');
+
+    await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
+    expect(useThemeStore.getState().theme.controls3D.playerStyle).toBe('water');
   });
 });

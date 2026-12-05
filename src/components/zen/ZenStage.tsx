@@ -7,7 +7,7 @@ import { DitherOledCanvas } from './DitherOledCanvas';
 import { KineticRibbonCanvas } from './KineticRibbonCanvas';
 import { Sculpture3DCanvas } from './Sculpture3DCanvas';
 import { ProgressBar } from '../player/ProgressBar';
-import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
+import { PlayerEngineHost } from '../player/PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { FocusTimerWidget } from '../ui/FocusTimerWidget';
 import type { VisualizerStyle, ZenScale } from '../../types/theme';
@@ -314,7 +314,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
         } ${chromeDimmed ? 'opacity-25 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'}`}
       >
         <ProgressBar />
-        <Transport3DCanvas />
+        <PlayerEngineHost />
       </div>
     </section>
   );

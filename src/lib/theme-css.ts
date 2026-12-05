@@ -8,6 +8,7 @@ import type {
   GlyphStyle,
   Light3DMode,
   ListDockPosition,
+  PlayerEngineStyle,
   ProgressBarStyle,
   RimStyle,
   SecondaryControlMode,
@@ -23,6 +24,15 @@ import type {
   ZenScale,
 } from '../types/theme';
 
+const VALID_PLAYER_STYLES = new Set<PlayerEngineStyle>([
+  'mechanical',
+  'water',
+  'smoke',
+  'cloud',
+  'ink',
+  'jelly',
+  'liquidGlass',
+]);
 const VALID_SHAPES = new Set<ButtonShape>([
   'keycap',
   'disc',
@@ -240,6 +250,12 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       tabularNumbers: typography.tabularNumbers,
     },
     controls3D: {
+      playerStyle: VALID_PLAYER_STYLES.has(controls3D.playerStyle as PlayerEngineStyle)
+        ? (controls3D.playerStyle as PlayerEngineStyle)
+        : 'mechanical',
+      organicIntensity: isFiniteNumber(controls3D.organicIntensity)
+        ? Math.max(0.2, Math.min(1.5, controls3D.organicIntensity))
+        : 0.85,
       shape: controls3D.shape as ButtonShape,
       material: controls3D.material as ButtonMaterial,
       pressDepth: controls3D.pressDepth,

@@ -71,6 +71,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'keycap',
         material: 'glass',
         pressDepth: 0.2,
@@ -138,6 +140,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'capsule',
         material: 'glass',
         pressDepth: 0.22,
@@ -210,6 +214,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'capsule',
         material: 'matte',
         pressDepth: 0.22,
@@ -277,6 +283,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'block',
         material: 'neon',
         pressDepth: 0.18,
@@ -346,6 +354,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'keycap',
         material: 'metal',
         pressDepth: 0.21,
@@ -413,6 +423,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'disc',
         material: 'metal',
         pressDepth: 0.2,
@@ -480,6 +492,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'keycap',
         material: 'glass',
         pressDepth: 0.24,
@@ -548,6 +562,8 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
         tabularNumbers: true,
       },
       controls3D: {
+        playerStyle: 'mechanical',
+        organicIntensity: 0.85,
         shape: 'block',
         material: 'matte',
         pressDepth: 0.2,

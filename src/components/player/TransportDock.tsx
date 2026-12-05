@@ -2,7 +2,7 @@ import * as Slider from '@radix-ui/react-slider';
 import { Heart, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
-import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
+import { PlayerEngineHost } from './PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
 import { VuMeterWidget } from './VuMeterWidget';
@@ -111,7 +111,7 @@ export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: Tr
             </button>
           )}
 
-          <Transport3DCanvas />
+          <PlayerEngineHost />
 
           {secondaryMode === '2d' && (
             <button
