@@ -1,4 +1,4 @@
-import { SlidersHorizontal, Radio, Sparkles } from 'lucide-react';
+import { Heart, Radio, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -12,16 +12,20 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
   const needsReconnect = usePlayerStore((s) => s.needsReconnect);
+  const activeView = usePlayerStore((s) => s.activeView);
+  const likedTotal = usePlayerStore((s) => s.likedTotal);
+  const setActiveView = usePlayerStore((s) => s.setActiveView);
+
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const customPresets = useThemeStore((s) => s.customPresets);
   const applyPreset = useThemeStore((s) => s.applyPreset);
+  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
-  const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   return (
     <header
-      className={`deck-panel flex h-12 shrink-0 items-center justify-between px-4 ${
+      className={`deck-panel mx-auto flex h-12 w-full max-w-5xl shrink-0 items-center justify-between gap-3 px-4 ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
@@ -36,7 +40,7 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenConnect}
-          className={`uiverse-btn flex items-center gap-2 rounded-md border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] ${
+          className={`uiverse-btn flex items-center gap-2 rounded-full border bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] ${
             needsReconnect ? 'border-rose-500/70 text-rose-300' : 'border-[var(--color-border)]'
           }`}
         >
@@ -50,20 +54,51 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
                   : 'var(--color-accent)',
             }}
           />
-          <span>
+          <span className="hidden md:inline">
             {needsReconnect
               ? 'Oturum Süresi Doldu · Tekrar Bağlan'
               : mode === 'spotify'
                 ? sdkReady
                   ? 'Spotify Canlı'
                   : 'Spotify Bağlanıyor...'
-                : 'Demo Modu · Spotify Bağla'}
+                : 'Demo · Bağla'}
           </span>
         </button>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        <div className="hidden items-center gap-1.5 sm:flex">
+      {/* Spatial Center Navigation Pills: Arama & Beğendiklerim */}
+      <nav className="flex items-center gap-1.5" aria-label="Üst Gezinme">
+        <button
+          type="button"
+          onClick={() => setActiveView('search')}
+          className={`uiverse-btn flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+            activeView === 'search'
+              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
+          }`}
+        >
+          <Search className="h-3.5 w-3.5" />
+          <span>Arama</span>
+          <kbd className="hidden text-[10px] text-[var(--color-muted)] sm:inline">/</kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView('liked')}
+          className={`uiverse-btn flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+            activeView === 'liked'
+              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
+          }`}
+        >
+          <Heart className="h-3.5 w-3.5" />
+          <span>Beğendiklerim</span>
+          <span className="tabular-nums text-[10px] text-[var(--color-muted)]">{likedTotal}</span>
+        </button>
+      </nav>
+
+      <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-1.5 lg:flex">
           <Sparkles className="h-3.5 w-3.5 text-[var(--color-muted)]" />
           <select
             aria-label="Hızlı Tema Seçimi"
@@ -71,7 +106,7 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
             onChange={(e) => {
               if (e.target.value) applyPreset(e.target.value);
             }}
-            className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+            className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
           >
             {!activePresetId && <option value="">Özel Ayar</option>}
             {allPresets.map((preset) => (
@@ -85,11 +120,11 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenStudio}
-          className="uiverse-btn deck-glow-border flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--color-text)]"
+          className="uiverse-btn deck-glow-border flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--color-text)]"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-          <span>Özelleştir</span>
-          <kbd className="ml-1 rounded bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted)]">
+          <span className="hidden sm:inline">Özelleştir</span>
+          <kbd className="rounded bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] text-[var(--color-muted)]">
             C
           </kbd>
         </button>

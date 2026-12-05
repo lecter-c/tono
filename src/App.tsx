@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar } from './components/layout/Sidebar';
+import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { TransportDock } from './components/player/TransportDock';
@@ -87,8 +88,10 @@ export default function App() {
           />
         )}
 
+        <SpatialPlaylistBar />
+
         <div
-          className={`flex min-h-0 flex-1 ${sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
+          className={`mx-auto flex min-h-0 w-full max-w-5xl flex-1 ${sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'}`}
           style={{ gap: 'var(--deck-gap)' }}
         >
           {sidebarPosition !== 'hidden' && <Sidebar />}

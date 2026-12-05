@@ -12,7 +12,8 @@ import type {
   TypographyConfig,
 } from '../types/theme';
 
-const STORAGE_KEY = 'deck.theme.v1';
+const STORAGE_KEY = 'deck.theme.v2';
+const LEGACY_STORAGE_KEY = 'deck.theme.v1';
 
 interface PersistedThemeState {
   theme: ThemeConfig;
@@ -22,7 +23,48 @@ interface PersistedThemeState {
 
 function loadPersisted(): PersistedThemeState {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    const raw =
+      typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw && typeof localStorage !== 'undefined') {
+      // One-time Spatial UI migration from v1: preserve user colors/fonts/glow/3D & customPresets,
+      // while upgrading layout/surface to the new Spatial UI defaults.
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw) as Partial<PersistedThemeState>;
+        const norm = normalizeThemeConfig(legacy.theme);
+        if (norm) {
+          const migrated: ThemeConfig = {
+            ...norm,
+            layout: {
+              ...norm.layout,
+              gap: Math.max(10, norm.layout.gap),
+              radius: Math.max(14, norm.layout.radius),
+              sidebarPosition: 'hidden',
+              floatingDock: true,
+            },
+            surface: {
+              ...norm.surface,
+              panelBlur: Math.max(14, norm.surface.panelBlur),
+              panelOpacity: Math.min(0.84, norm.surface.panelOpacity),
+            },
+          };
+          const customPresets = Array.isArray(legacy.customPresets)
+            ? legacy.customPresets
+                .map((p) => {
+                  if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') return null;
+                  const pNorm = normalizeThemeConfig(p.theme);
+                  return pNorm ? { id: p.id, name: p.name, builtIn: false, theme: pNorm } : null;
+                })
+                .filter((p): p is ThemePreset => p !== null)
+            : [];
+          return {
+            theme: migrated,
+            activePresetId: typeof legacy.activePresetId === 'string' ? legacy.activePresetId : null,
+            customPresets,
+          };
+        }
+      }
+    }
     if (!raw) {
       return {
         theme: structuredClone(DEFAULT_THEME),

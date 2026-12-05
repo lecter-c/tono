@@ -43,10 +43,13 @@ export function LibraryView() {
     );
   }, [activeView, searchResults, likedTracks, activePlaylistTracks, localFilter]);
 
+  const viewTransitionKey = `${activeView}-${activeView === 'playlist' ? (selectedPlaylistId ?? 'none') : 'view'}`;
+
   if (activeView === 'search') {
     return (
       <main
-        className={`deck-panel flex min-h-0 flex-1 flex-col overflow-hidden ${
+        key={viewTransitionKey}
+        className={`deck-panel spatial-stage-transition flex min-h-0 flex-1 flex-col overflow-hidden ${
           animatedBorder ? 'deck-panel-animated' : ''
         }`}
       >
@@ -99,7 +102,8 @@ export function LibraryView() {
 
   return (
     <main
-      className={`deck-panel flex min-h-0 flex-1 flex-col overflow-hidden ${
+      key={viewTransitionKey}
+      className={`deck-panel spatial-stage-transition flex min-h-0 flex-1 flex-col overflow-hidden ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
