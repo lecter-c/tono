@@ -30,12 +30,35 @@ export function TopBar({ onOpenStudio, onOpenConnect }: TopBarProps) {
       }`}
     >
       <div className="flex items-center gap-3">
-        <span
-          className="deck-glow-text text-sm tracking-[0.22em] text-[var(--color-accent)]"
-          style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
-        >
-          DECK
-        </span>
+        <div className="flex items-center gap-2">
+          <svg
+            viewBox="0 0 32 32"
+            className="h-6 w-6 shrink-0"
+            aria-hidden="true"
+          >
+            <rect
+              x="1"
+              y="1"
+              width="30"
+              height="30"
+              rx="8"
+              fill="var(--color-surface-elevated)"
+              stroke="var(--color-border)"
+              strokeWidth="1.2"
+            />
+            <path
+              d="M7.5 23 L7.5 9.5 L11.5 9.5 L16 16.2 L20.5 9.5 L24.5 9.5 L24.5 23 L21.2 23 L21.2 14.5 L16 21.6 L10.8 14.5 L10.8 23 Z"
+              fill="var(--color-text)"
+            />
+            <polygon points="14.2,9.5 17.8,9.5 16,12.2" fill="var(--color-accent)" />
+          </svg>
+          <span
+            className="deck-glow-text text-sm tracking-[0.14em] text-[var(--color-text)]"
+            style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
+          >
+            Müzik
+          </span>
+        </div>
         <span className="h-3.5 w-px bg-[var(--color-border)]" />
         <button
           type="button"

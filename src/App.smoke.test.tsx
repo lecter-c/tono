@@ -7,9 +7,9 @@ vi.mock('./components/deck3d/Transport3DCanvas', () => ({
 }));
 
 describe('App smoke test', () => {
-  it('renders the Deck shell without images', () => {
+  it('renders the Müzik shell without images', () => {
     const { container } = render(<App />);
-    expect(screen.getByText(/DECK/i)).toBeInTheDocument();
+    expect(screen.getByText(/Müzik/i)).toBeInTheDocument();
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 });

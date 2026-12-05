@@ -102,7 +102,7 @@ export class SpotifyWebPlayerController {
 
     this.disconnect();
     const player = new window.Spotify.Player({
-      name: 'DECK Özel Arayüz',
+      name: 'Müzik',
       getOAuthToken: (cb) => {
         void callbacks.getAccessToken().then(cb).catch(() => cb(''));
       },

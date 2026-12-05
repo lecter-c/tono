@@ -1,7 +1,7 @@
 {
-  "name": "DECK — Özel Spotify Arayüzü",
-  "short_name": "DECK",
-  "description": "Fotoğrafsız, Linux-rice akıcılığında, Three.js 3D tuşlu özelleştirilebilir Spotify oynatıcısı",
+  "name": "Müzik",
+  "short_name": "Müzik",
+  "description": "Fotoğrafsız, Spatial UI tasarımlı, Three.js 3D tuşlu kişisel Spotify arayüzü",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#090b10",
