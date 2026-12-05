@@ -35,10 +35,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
   switch (materialPreset) {
     case 'ceramic':
       return {
-        metalness: 0.05,
-        roughness: 0.28,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.22,
+        metalness: 0.04,
+        roughness: 0.34,
+        clearcoat: 0.28,
+        clearcoatRoughness: 0.3,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -46,10 +46,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'brushed':
       return {
-        metalness: 0.78,
-        roughness: 0.34,
-        clearcoat: 0.12,
-        clearcoatRoughness: 0.3,
+        metalness: 0.72,
+        roughness: 0.42,
+        clearcoat: 0.04,
+        clearcoatRoughness: 0.4,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -57,10 +57,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'gold':
       return {
-        metalness: 0.92,
-        roughness: 0.24,
-        clearcoat: 0.28,
-        clearcoatRoughness: 0.2,
+        metalness: 0.86,
+        roughness: 0.34,
+        clearcoat: 0.1,
+        clearcoatRoughness: 0.32,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -68,10 +68,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'metal':
       return {
-        metalness: 0.84,
-        roughness: 0.26,
-        clearcoat: 0.2,
-        clearcoatRoughness: 0.25,
+        metalness: 0.78,
+        roughness: 0.34,
+        clearcoat: 0.08,
+        clearcoatRoughness: 0.35,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -79,21 +79,21 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'chrome':
       return {
-        metalness: 1,
-        roughness: 0.08,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.08,
-        iridescence: 0.12,
+        metalness: 0.96,
+        roughness: 0.14,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.14,
+        iridescence: 0.1,
         transmission: 0,
         opacity: 1,
         transparent: false,
       };
     case 'carbon':
       return {
-        metalness: 0.38,
-        roughness: 0.56,
-        clearcoat: 0.15,
-        clearcoatRoughness: 0.35,
+        metalness: 0.32,
+        roughness: 0.64,
+        clearcoat: 0,
+        clearcoatRoughness: 0.5,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -101,10 +101,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'holographic':
       return {
-        metalness: 0.6,
-        roughness: 0.18,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.14,
+        metalness: 0.52,
+        roughness: 0.24,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.22,
         iridescence: 1,
         iridescenceIOR: 1.45,
         transmission: 0,
@@ -113,21 +113,21 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
       };
     case 'glass':
       return {
-        metalness: 0.06,
-        roughness: 0.16,
-        clearcoat: 0.7,
-        clearcoatRoughness: 0.15,
-        iridescence: 0.18,
-        transmission: 0.35,
+        metalness: 0.05,
+        roughness: 0.22,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.24,
+        iridescence: 0.12,
+        transmission: 0.32,
         opacity: 0.88,
         transparent: true,
       };
     case 'neon':
       return {
-        metalness: 0.18,
-        roughness: 0.32,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.25,
+        metalness: 0.14,
+        roughness: 0.42,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.35,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -136,10 +136,10 @@ function getMaterialConfig(materialPreset: ButtonMaterial) {
     case 'matte':
     default:
       return {
-        metalness: 0.08,
-        roughness: 0.72,
+        metalness: 0.05,
+        roughness: 0.84,
         clearcoat: 0,
-        clearcoatRoughness: 0.6,
+        clearcoatRoughness: 0.75,
         iridescence: 0,
         transmission: 0,
         opacity: 1,
@@ -228,10 +228,9 @@ export function PhysicalButton3D({
       tmpColorA.set(colors.buttonBase);
       if (materialPreset === 'gold') {
         tmpColorA.lerp(tmpGold, 0.72);
-      } else if (isActive) {
-        // Subtle crisp accent tint on active cap instead of blinding bloom washout
+      } else if (isActive && materialPreset === 'neon') {
         tmpColorB.set(colors.accent);
-        tmpColorA.lerp(tmpColorB, materialPreset === 'neon' ? 0.42 : 0.14);
+        tmpColorA.lerp(tmpColorB, 0.24);
       }
       capMatRef.current.color.lerp(tmpColorA, lerpFactor);
 
@@ -239,10 +238,8 @@ export function PhysicalButton3D({
       capMatRef.current.emissive.lerp(tmpColorB, lerpFactor);
       const bodyGlow =
         materialPreset === 'neon'
-          ? currentEmissiveRef.current * (isActive ? 0.34 : 0.16)
-          : isActive
-            ? currentEmissiveRef.current * 0.045
-            : 0;
+          ? currentEmissiveRef.current * (isActive ? 0.22 : 0.1)
+          : 0;
       capMatRef.current.emissiveIntensity = bodyGlow;
     }
 

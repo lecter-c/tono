@@ -27,12 +27,11 @@
   pointer-events: none;
   z-index: 2;
   opacity: 0;
-  transition: opacity 260ms ease;
+  transition: opacity 280ms ease;
   background: radial-gradient(
-    280px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--color-accent) 16%, rgba(255, 255, 255, 0.12)) 0%,
-    color-mix(in srgb, var(--color-accent-2, var(--color-accent)) 6%, transparent) 42%,
-    transparent 74%
+    170px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 4%, rgba(255, 255, 255, 0.025)) 0%,
+    transparent 62%
   );
 }
 

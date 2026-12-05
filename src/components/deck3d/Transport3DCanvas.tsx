@@ -95,18 +95,18 @@ function DeckRig() {
       let targetY = controls3D.lightY;
 
       if (controls3D.lightMode === 'mouse') {
-        targetX = deckPointer.x * 6.5;
-        targetY = 4.6 - deckPointer.y * 2.0;
+        targetX = deckPointer.x * 2.6;
+        targetY = 6.8 - deckPointer.y * 0.9;
       } else if (controls3D.lightMode === 'orbit') {
-        const speed = playingNow ? 1.0 : 0.48;
-        targetX = Math.sin(t * speed) * 6.0;
-        targetY = 5.0 + Math.cos(t * speed * 0.7) * 1.2;
+        const speed = playingNow ? 0.9 : 0.45;
+        targetX = Math.sin(t * speed) * 4.5;
+        targetY = 6.6 + Math.cos(t * speed * 0.7) * 0.8;
       }
 
       keyLightRef.current.position.x += (targetX - keyLightRef.current.position.x) * lerp;
       keyLightRef.current.position.y += (targetY - keyLightRef.current.position.y) * lerp;
-      const pulse = controls3D.idlePulse && playingNow ? 1 + Math.sin(t * 2.8) * 0.08 : 1;
-      keyLightRef.current.intensity = 1.65 * controls3D.lightIntensity * pulse;
+      const pulse = controls3D.idlePulse && playingNow ? 1 + Math.sin(t * 2.6) * 0.04 : 1;
+      keyLightRef.current.intensity = 0.85 * controls3D.lightIntensity * pulse;
     }
 
     if (chassisMatRef.current) {
@@ -133,28 +133,28 @@ function DeckRig() {
 
   return (
     <>
-      {/* Clean glare-free studio lighting: zero harsh pointLight hotspot or overhead white reflection band */}
-      <hemisphereLight args={['#f1f5f9', '#0a0e17', 0.65]} />
-      <directionalLight ref={keyLightRef} position={[0, 5.2, 6.2]} intensity={1.65} color="#ffffff" />
-      <directionalLight position={[-5, -2.5, 4.5]} intensity={0.42} color="#cbd5e1" />
+      {/* Clean glare-free grazing studio lighting: angled high so flat keycaps never mirror-flash white */}
+      <hemisphereLight args={['#e2e8f0', '#0a0e17', 0.72]} />
+      <directionalLight ref={keyLightRef} position={[0, 7.2, 2.2]} intensity={0.85} color="#ffffff" />
+      <directionalLight position={[-5, -2.5, 2.8]} intensity={0.28} color="#94a3b8" />
 
-      {/* Ultra-soft low-glare side reflections ONLY for metallic/chrome/glass depth (no glaring back strip) */}
+      {/* Whisper-soft low-glare side fill ONLY for chrome/glass/metal depth */}
       <Environment resolution={64}>
         <Lightformer
           form="ring"
-          intensity={0.45}
-          position={[-8, 3, 2]}
-          rotation={[0, Math.PI / 2.2, 0]}
-          scale={[5, 5, 1]}
-          color="#cbd5e1"
+          intensity={0.18}
+          position={[-9, 3, -1]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[4, 4, 1]}
+          color="#94a3b8"
         />
         <Lightformer
           form="ring"
-          intensity={0.45}
-          position={[8, 3, 2]}
-          rotation={[0, -Math.PI / 2.2, 0]}
-          scale={[5, 5, 1]}
-          color="#e2e8f0"
+          intensity={0.18}
+          position={[9, 3, -1]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={[4, 4, 1]}
+          color="#cbd5e1"
         />
       </Environment>
 

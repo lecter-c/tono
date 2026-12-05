@@ -64,7 +64,7 @@ const SILK_FRAGMENT_SHADER = /* glsl */ `
     vec3 col = uBg;
     col = mix(col, dual * 0.45, sheen * 0.85);
     col += dual * ridge * 0.22 * (0.7 + uBeat * 0.5);
-    col += uColorA * exp(-dist * 3.1) * 0.16;
+    col += uColorA * exp(-dist * 4.2) * 0.03;
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -101,7 +101,7 @@ const PLASMA_FRAGMENT_SHADER = /* glsl */ `
     vec3 col = uBg;
     col += uColorA * crestA * (0.28 + uBeat * 0.24);
     col += uColorB * crestB * (0.24 + uBeat * 0.2);
-    col += mix(uColorA, uColorB, 0.5) * exp(-dMouse * 1.8) * 0.2;
+    col += mix(uColorA, uColorB, 0.5) * exp(-dMouse * 2.6) * 0.035;
 
     gl_FragColor = vec4(col, 1.0);
   }
