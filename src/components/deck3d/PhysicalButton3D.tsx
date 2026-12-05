@@ -189,12 +189,18 @@ export function PhysicalButton3D({
 
   const matProps =
     materialPreset === 'metal'
-      ? { metalness: 0.85, roughness: 0.22, clearcoat: 0.4, transmission: 0, opacity: 1, transparent: false }
-      : materialPreset === 'glass'
-        ? { metalness: 0.1, roughness: 0.12, clearcoat: 1, transmission: 0.45, opacity: 0.88, transparent: true }
-        : materialPreset === 'neon'
-          ? { metalness: 0.25, roughness: 0.3, clearcoat: 0.6, transmission: 0, opacity: 1, transparent: false }
-          : { metalness: 0.15, roughness: 0.62, clearcoat: 0.12, transmission: 0, opacity: 1, transparent: false };
+      ? { metalness: 0.85, roughness: 0.22, clearcoat: 0.4, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
+      : materialPreset === 'chrome'
+        ? { metalness: 1, roughness: 0.06, clearcoat: 1, iridescence: 0.15, transmission: 0, opacity: 1, transparent: false }
+        : materialPreset === 'carbon'
+          ? { metalness: 0.45, roughness: 0.52, clearcoat: 0.25, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
+          : materialPreset === 'holographic'
+            ? { metalness: 0.65, roughness: 0.14, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.45, transmission: 0, opacity: 1, transparent: false }
+            : materialPreset === 'glass'
+              ? { metalness: 0.1, roughness: 0.12, clearcoat: 1, iridescence: 0.2, transmission: 0.45, opacity: 0.88, transparent: true }
+              : materialPreset === 'neon'
+                ? { metalness: 0.25, roughness: 0.3, clearcoat: 0.6, iridescence: 0, transmission: 0, opacity: 1, transparent: false }
+                : { metalness: 0.15, roughness: 0.62, clearcoat: 0.12, iridescence: 0, transmission: 0, opacity: 1, transparent: false };
 
   return (
     <group position={position}>

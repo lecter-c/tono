@@ -65,6 +65,9 @@ function createDemoState() {
     sdkReady: false,
     needsReconnect: false,
     sleepTimerEndsAt: null as number | null,
+    queueTracks: [] as Track[],
+    sessionTracksPlayed: 0,
+    sessionStartedAt: Date.now(),
     apiClient: null as SpotifyApiClient | null,
     sdkController: null as SpotifyWebPlayerController | null,
     toasts: [] as ToastItem[],
@@ -92,6 +95,9 @@ export interface PlayerStoreState {
   sdkReady: boolean;
   needsReconnect: boolean;
   sleepTimerEndsAt: number | null;
+  queueTracks: Track[];
+  sessionTracksPlayed: number;
+  sessionStartedAt: number;
   apiClient: SpotifyApiClient | null;
   sdkController: SpotifyWebPlayerController | null;
   toasts: ToastItem[];
@@ -112,6 +118,10 @@ export interface PlayerStoreState {
   cycleRepeat: () => Promise<void>;
   toggleLike: (track: Track) => Promise<void>;
   addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
+  removeTrackFromPlaylist: (playlistId: string, track: Track) => Promise<void>;
+  createPlaylist: (name: string) => Promise<Playlist | null>;
+  addToQueue: (track: Track) => Promise<void>;
+  clearQueue: () => void;
   connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
   disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
@@ -281,6 +291,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       if (mode === 'demo') {
         set((s) => ({
           demoQueue: contextTracks && contextTracks.length > 0 ? [...contextTracks] : s.demoQueue,
+          sessionTracksPlayed: s.sessionTracksPlayed + 1,
           playback: {
             ...s.playback,
             currentTrack: track,
@@ -310,6 +321,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           await apiClient.play(deviceId, { uris: [track.uri] });
         }
         set((s) => ({
+          sessionTracksPlayed: s.sessionTracksPlayed + 1,
           playback: {
             ...s.playback,
             currentTrack: track,
@@ -586,6 +598,111 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         handleApiError(err, 'Listeye eklenemedi.');
       }
     },
+
+    removeTrackFromPlaylist: async (playlistId, track) => {
+      const { mode, playlists, apiClient } = get();
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return;
+
+      const prevActive = get().activePlaylistTracks;
+      set((s) => ({
+        playlists: s.playlists.map((p) =>
+          p.id === playlistId ? { ...p, trackCount: Math.max(0, p.trackCount - 1) } : p
+        ),
+        demoPlaylistTracks:
+          mode === 'demo'
+            ? {
+                ...s.demoPlaylistTracks,
+                [playlistId]: (s.demoPlaylistTracks[playlistId] ?? []).filter(
+                  (t) => t.id !== track.id
+                ),
+              }
+            : s.demoPlaylistTracks,
+        activePlaylistTracks:
+          s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+            ? s.activePlaylistTracks.filter((t) => t.id !== track.id)
+            : s.activePlaylistTracks,
+      }));
+
+      if (mode === 'demo') {
+        pushToast(`"${target.name}" listesinden çıkarıldı.`, 'info');
+        return;
+      }
+
+      if (!apiClient) return;
+      try {
+        await apiClient.removeTrackFromPlaylist(playlistId, track.uri);
+        pushToast(`"${target.name}" listesinden çıkarıldı.`, 'info');
+      } catch (err) {
+        set((s) => ({
+          playlists: s.playlists.map((p) =>
+            p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
+          ),
+          activePlaylistTracks:
+            s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+              ? prevActive
+              : s.activePlaylistTracks,
+        }));
+        handleApiError(err, 'Parça listeden çıkarılamadı.');
+      }
+    },
+
+    createPlaylist: async (name) => {
+      const clean = name.trim();
+      if (!clean) return null;
+      const { mode, apiClient } = get();
+
+      if (mode === 'demo') {
+        const id = `pl-custom-${Date.now()}`;
+        const pl: Playlist = {
+          id,
+          uri: `demo:playlist:${id}`,
+          name: clean,
+          trackCount: 0,
+          ownerId: 'demo-user',
+          isWritable: true,
+        };
+        set((s) => ({
+          playlists: [pl, ...s.playlists],
+          demoPlaylistTracks: { ...s.demoPlaylistTracks, [id]: [] },
+        }));
+        pushToast(`"${clean}" çalma listesi oluşturuldu.`, 'success');
+        return pl;
+      }
+
+      if (!apiClient) return null;
+      try {
+        const pl = await apiClient.createPlaylist(clean);
+        set((s) => ({ playlists: [pl, ...s.playlists] }));
+        pushToast(`"${clean}" çalma listesi oluşturuldu.`, 'success');
+        return pl;
+      } catch (err) {
+        handleApiError(err, 'Çalma listesi oluşturulamadı.');
+        return null;
+      }
+    },
+
+    addToQueue: async (track) => {
+      const { mode, apiClient, deviceId } = get();
+      set((s) => ({
+        queueTracks: [...s.queueTracks, track],
+        demoQueue: mode === 'demo' ? [...s.demoQueue, track] : s.demoQueue,
+      }));
+      if (mode === 'demo') {
+        pushToast(`"${track.name}" sıraya eklendi.`, 'success');
+        return;
+      }
+      if (!apiClient) return;
+      try {
+        await apiClient.addToQueue(track.uri, deviceId);
+        pushToast(`"${track.name}" sıraya eklendi.`, 'success');
+      } catch (err) {
+        set((s) => ({ queueTracks: s.queueTracks.filter((t) => t.id !== track.id) }));
+        handleApiError(err, 'Sıraya eklenemedi.');
+      }
+    },
+
+    clearQueue: () => set({ queueTracks: [] }),
 
     connectSpotifyWithTokens: async (initialTokens) => {
       const attemptId = ++connectionAttemptCounter;

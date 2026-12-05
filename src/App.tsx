@@ -4,6 +4,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
+import { QueueDrawer } from './components/library/QueueDrawer';
 import { TransportDock } from './components/player/TransportDock';
 import { ZenStage } from './components/zen/ZenStage';
 import { CommandPalette } from './components/command/CommandPalette';
@@ -34,6 +35,7 @@ export default function App() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
   const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
@@ -48,15 +50,23 @@ export default function App() {
   const toggleZen = useCallback(() => setZenMode((v) => !v), []);
   const exitZen = useCallback(() => setZenMode(false), []);
   const togglePalette = useCallback(() => setPaletteOpen((v) => !v), []);
+  const toggleQueue = useCallback(() => setQueueOpen((v) => !v), []);
   useKeyboardShortcuts({
     onToggleStudio: toggleStudio,
     onToggleZen: toggleZen,
     onExitZen: exitZen,
     onTogglePalette: togglePalette,
+    onToggleQueue: toggleQueue,
   });
 
   useEffect(() => {
     applyThemeToDocument(useThemeStore.getState().theme);
+    const syncAutoTheme = () => {
+      useThemeStore.getState().applyAutoThemeForHour(new Date().getHours());
+    };
+    syncAutoTheme();
+    const timer = setInterval(syncAutoTheme, 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -233,6 +243,7 @@ export default function App() {
       </div>
       )}
 
+      <QueueDrawer open={queueOpen} onOpenChange={setQueueOpen} />
       <CommandPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}

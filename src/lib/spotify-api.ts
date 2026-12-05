@@ -222,6 +222,34 @@ export class SpotifyApiClient {
     });
   }
 
+  async removeTrackFromPlaylist(playlistId: string, trackUri: string): Promise<void> {
+    await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}/items`, {
+      method: 'DELETE',
+      body: JSON.stringify({ items: [{ uri: trackUri }] }),
+    });
+  }
+
+  async createPlaylist(name: string): Promise<Playlist> {
+    const data = await this.request<RawPlaylist>('/me/playlists', {
+      method: 'POST',
+      body: JSON.stringify({ name: name.trim(), public: false }),
+    });
+    return {
+      id: data.id,
+      uri: data.uri,
+      name: data.name,
+      trackCount: 0,
+      ownerId: data.owner?.id ?? this.currentUserId ?? '',
+      isWritable: true,
+    };
+  }
+
+  async addToQueue(trackUri: string, deviceId?: string | null): Promise<void> {
+    const params = new URLSearchParams({ uri: trackUri });
+    if (deviceId) params.set('device_id', deviceId);
+    await this.request<void>(`/me/player/queue?${params.toString()}`, { method: 'POST' });
+  }
+
   async play(
     deviceId: string | null,
     body: { context_uri?: string; uris?: string[]; offset?: { uri: string } }

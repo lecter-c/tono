@@ -1,5 +1,5 @@
 export type ButtonShape = 'keycap' | 'disc' | 'capsule' | 'block';
-export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon';
+export type ButtonMaterial = 'matte' | 'metal' | 'glass' | 'neon' | 'chrome' | 'carbon' | 'holographic';
 export type SecondaryControlMode = '3d' | '2d';
 export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
@@ -109,6 +109,14 @@ export interface ThemeConfig {
   layout: LayoutConfig;
   surface: SurfaceConfig;
   customCss: string;
+}
+
+export interface AutoThemeConfig {
+  enabled: boolean;
+  dayPresetId: string;
+  nightPresetId: string;
+  dayStartHour: number; // 0..23
+  nightStartHour: number; // 0..23
 }
 
 export interface ThemePreset {

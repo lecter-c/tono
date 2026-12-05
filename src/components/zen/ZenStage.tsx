@@ -6,6 +6,7 @@ import { Sculpture3DCanvas } from './Sculpture3DCanvas';
 import { ProgressBar } from '../player/ProgressBar';
 import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
+import { FocusTimerWidget } from '../ui/FocusTimerWidget';
 import type { VisualizerStyle } from '../../types/theme';
 
 interface ZenStageProps {
@@ -49,11 +50,14 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       aria-label="Zen Sahne Modu"
       className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between px-6 py-5"
     >
-      {/* Minimal floating top-right Zen controls */}
-      <div className="flex w-full max-w-5xl items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--color-muted)]">
-          ZEN SAHNE
-        </span>
+      {/* Minimal floating top-right Zen controls + Pomodoro Focus & Session Telemetry */}
+      <div className="flex w-full max-w-5xl flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--color-muted)]">
+            ZEN SAHNE
+          </span>
+          <FocusTimerWidget />
+        </div>
         <div className="flex items-center gap-2">
           {remainingMin !== null && (
             <button

@@ -18,7 +18,15 @@ import type {
 } from '../types/theme';
 
 const VALID_SHAPES = new Set<ButtonShape>(['keycap', 'disc', 'capsule', 'block']);
-const VALID_MATERIALS = new Set<ButtonMaterial>(['matte', 'metal', 'glass', 'neon']);
+const VALID_MATERIALS = new Set<ButtonMaterial>([
+  'matte',
+  'metal',
+  'glass',
+  'neon',
+  'chrome',
+  'carbon',
+  'holographic',
+]);
 const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
 const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);

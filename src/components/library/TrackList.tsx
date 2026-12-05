@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Heart, Play } from 'lucide-react';
+import { Heart, ListPlus, Play, Trash2 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { AddToPlaylistPopover } from './AddToPlaylistPopover';
@@ -24,8 +24,18 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
   const currentTrackId = usePlayerStore((s) => s.playback.currentTrack?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const savedTrackIds = usePlayerStore((s) => s.savedTrackIds);
+  const activeView = usePlayerStore((s) => s.activeView);
+  const selectedPlaylistId = usePlayerStore((s) => s.selectedPlaylistId);
+  const playlists = usePlayerStore((s) => s.playlists);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const toggleLike = usePlayerStore((s) => s.toggleLike);
+  const addToQueue = usePlayerStore((s) => s.addToQueue);
+  const removeTrackFromPlaylist = usePlayerStore((s) => s.removeTrackFromPlaylist);
+
+  const canRemoveFromActivePlaylist =
+    activeView === 'playlist' &&
+    Boolean(selectedPlaylistId) &&
+    Boolean(playlists.find((p) => p.id === selectedPlaylistId)?.isWritable);
 
   const tabular = useThemeStore((s) => s.theme.typography.tabularNumbers);
   const rowHeight = useThemeStore((s) => s.theme.layout.rowHeight);
@@ -38,10 +48,10 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
     if (showRowIndex) cols.push('44px');
     cols.push('minmax(0, 1.4fr)');
     if (showArtist) cols.push('minmax(0, 1fr)');
-    cols.push('76px');
+    cols.push(canRemoveFromActivePlaylist ? '114px' : '92px');
     if (showDuration) cols.push('64px');
     return cols.join(' ');
-  }, [showRowIndex, showArtist, showDuration]);
+  }, [showRowIndex, showArtist, showDuration, canRemoveFromActivePlaylist]);
 
   const rowVirtualizer = useVirtualizer({
     count: tracks.length,
@@ -148,7 +158,33 @@ export function TrackList({ tracks, contextUri, emptyText }: TrackListProps) {
                   >
                     <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} />
                   </button>
+                  <button
+                    type="button"
+                    aria-label="Sıraya ekle"
+                    title="Sıraya ekle"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void addToQueue(track);
+                    }}
+                    className="rounded p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-bg)] hover:text-[var(--color-accent)]"
+                  >
+                    <ListPlus className="h-3.5 w-3.5" />
+                  </button>
                   <AddToPlaylistPopover track={track} />
+                  {canRemoveFromActivePlaylist && selectedPlaylistId && (
+                    <button
+                      type="button"
+                      aria-label="Listeden çıkar"
+                      title="Listeden çıkar"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void removeTrackFromPlaylist(selectedPlaylistId, track);
+                      }}
+                      className="rounded p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-bg)] hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {showDuration && (

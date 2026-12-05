@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Plus } from 'lucide-react';
+import { FolderPlus, Plus } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import type { Track } from '../../types/spotify';
 
@@ -10,10 +10,22 @@ interface AddToPlaylistPopoverProps {
 
 export function AddToPlaylistPopover({ track }: AddToPlaylistPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [newName, setNewName] = useState('');
   const playlists = usePlayerStore((s) => s.playlists);
   const addTrackToPlaylist = usePlayerStore((s) => s.addTrackToPlaylist);
+  const createPlaylist = usePlayerStore((s) => s.createPlaylist);
 
   const writable = playlists.filter((p) => p.isWritable);
+
+  const handleCreateAndAdd = async () => {
+    if (!newName.trim()) return;
+    const created = await createPlaylist(newName.trim());
+    setNewName('');
+    if (created) {
+      await addTrackToPlaylist(created.id, track);
+      setOpen(false);
+    }
+  };
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -34,17 +46,43 @@ export function AddToPlaylistPopover({ track }: AddToPlaylistPopoverProps) {
           sideOffset={6}
           align="end"
           onClick={(e) => e.stopPropagation()}
-          className="z-50 w-52 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-xl"
+          className="deck-panel z-50 w-56 p-2 shadow-xl"
         >
-          <div className="px-2 py-1 text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
+          <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
             Listeye Ekle
           </div>
+
+          <div className="mb-1.5 flex gap-1 px-1">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleCreateAndAdd();
+                }
+              }}
+              placeholder="Yeni liste adı..."
+              className="w-full rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+            />
+            <button
+              type="button"
+              aria-label="Yeni liste oluştur"
+              title="Oluştur ve ekle"
+              onClick={() => void handleCreateAndAdd()}
+              className="rounded border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+            >
+              <FolderPlus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
           {writable.length === 0 ? (
             <div className="px-2 py-2 text-xs text-[var(--color-muted)]">
               Yazılabilir liste yok.
             </div>
           ) : (
-            <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
+            <div className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
               {writable.map((pl) => (
                 <button
                   key={pl.id}

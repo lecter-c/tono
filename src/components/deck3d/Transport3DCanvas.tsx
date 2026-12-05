@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { PhysicalButton3D } from './PhysicalButton3D';
@@ -11,6 +12,7 @@ function DeckRig() {
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const accentLightRef = useRef<THREE.PointLight>(null);
   const chassisMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const ledBarMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const tmpColor = useRef(new THREE.Color());
   const tmpHousing = useRef(new THREE.Color());
 
@@ -67,6 +69,17 @@ function DeckRig() {
       tmpHousing.current.set(colors.buttonHousing);
       chassisMatRef.current.color.lerp(tmpHousing.current, lerp);
     }
+
+    if (ledBarMatRef.current) {
+      const pb = usePlayerStore.getState().playback;
+      const rhythm = sampleRhythmFrame(state.clock.elapsedTime, pb.isPlaying, pb.currentTrack?.id ?? null);
+      tmpColor.current.set(glow.enabled ? glow.color : colors.accent);
+      ledBarMatRef.current.color.lerp(tmpColor.current, lerp);
+      ledBarMatRef.current.emissive.lerp(tmpColor.current, lerp);
+      ledBarMatRef.current.emissiveIntensity = glow.enabled
+        ? (0.55 + rhythm.bass * 1.45) * glow.emissive3D
+        : 0.2;
+    }
   });
 
   const showSecondary3D = secondaryMode === '3d';
@@ -83,12 +96,18 @@ function DeckRig() {
       <pointLight ref={accentLightRef} position={[0, 1.4, 2.4]} distance={9} intensity={2.0} />
 
       <group ref={rigRef} position={[0, -0.05, 0]}>
-        {/* Optional machined 3D hardware chassis tray beneath all controls */}
+        {/* Optional machined 3D hardware chassis tray + rhythm-reactive 3D LED underglow bar */}
         {showChassis && (
-          <mesh position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.36]} receiveShadow>
-            <boxGeometry args={[chassisWidth, 1.55, 0.22]} />
-            <meshStandardMaterial ref={chassisMatRef} roughness={0.68} metalness={0.42} />
-          </mesh>
+          <group position={[showVolume3D ? 0.35 * sp : -0.35 * sp, 0, -0.36]}>
+            <mesh receiveShadow>
+              <boxGeometry args={[chassisWidth, 1.55, 0.22]} />
+              <meshStandardMaterial ref={chassisMatRef} roughness={0.68} metalness={0.42} />
+            </mesh>
+            <mesh position={[0, -0.78, 0.02]}>
+              <boxGeometry args={[chassisWidth - 0.3, 0.06, 0.09]} />
+              <meshStandardMaterial ref={ledBarMatRef} roughness={0.2} metalness={0.1} />
+            </mesh>
+          </group>
         )}
 
         {showSecondary3D && (

@@ -68,4 +68,20 @@ describe('playerStore', () => {
     const updated = usePlayerStore.getState().playlists.find((p) => p.id === playlist.id)!;
     expect(updated.trackCount).toBe(before + 1);
   });
+
+  it('creates a new playlist, removes a track from it, and queues tracks', async () => {
+    const created = await usePlayerStore.getState().createPlaylist('Gece Mix');
+    expect(created?.name).toBe('Gece Mix');
+    await usePlayerStore.getState().addTrackToPlaylist(created!.id, DEMO_LIKED_TRACKS[0]);
+    expect(
+      usePlayerStore.getState().playlists.find((p) => p.id === created!.id)?.trackCount
+    ).toBe(1);
+    await usePlayerStore.getState().removeTrackFromPlaylist(created!.id, DEMO_LIKED_TRACKS[0]);
+    expect(
+      usePlayerStore.getState().playlists.find((p) => p.id === created!.id)?.trackCount
+    ).toBe(0);
+
+    await usePlayerStore.getState().addToQueue(DEMO_LIKED_TRACKS[1]);
+    expect(usePlayerStore.getState().queueTracks.map((t) => t.id)).toEqual([DEMO_LIKED_TRACKS[1].id]);
+  });
 });

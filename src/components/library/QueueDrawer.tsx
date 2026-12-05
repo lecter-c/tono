@@ -1,0 +1,105 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import { ListOrdered, Trash2, X } from 'lucide-react';
+import { usePlayerStore } from '../../store/playerStore';
+import { formatDuration } from './TrackList';
+
+interface QueueDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
+  const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
+  const queueTracks = usePlayerStore((s) => s.queueTracks);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const clearQueue = usePlayerStore((s) => s.clearQueue);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
+      <Dialog.Portal>
+        <Dialog.Content
+          onInteractOutside={(e) => e.preventDefault()}
+          className="deck-panel fixed top-16 right-4 bottom-24 z-40 flex w-[320px] max-w-[90vw] flex-col overflow-hidden shadow-2xl outline-none"
+        >
+          <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <ListOrdered className="h-4 w-4 text-[var(--color-accent)]" />
+              <Dialog.Title className="text-sm font-semibold text-[var(--color-text)]">
+                Sıradaki Parçalar
+              </Dialog.Title>
+            </div>
+            <div className="flex items-center gap-1">
+              {queueTracks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearQueue}
+                  title="Sırayı temizle"
+                  className="rounded p-1 text-[var(--color-muted)] hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Kuyruğu kapat"
+                  className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+          </div>
+
+          <Dialog.Description className="sr-only">
+            Sıraya eklenen parçaların isim listesi
+          </Dialog.Description>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {currentTrack && (
+              <div className="mb-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-2">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
+                  Şu An Çalıyor
+                </div>
+                <div className="truncate text-xs font-medium text-[var(--color-text)]">
+                  {currentTrack.name}
+                </div>
+                <div className="truncate text-[11px] text-[var(--color-muted)]">
+                  {currentTrack.artist}
+                </div>
+              </div>
+            )}
+
+            {queueTracks.length === 0 ? (
+              <p className="py-8 text-center text-xs text-[var(--color-muted)]">
+                Sıraya eklenmiş parça yok. Herhangi bir parçanın yanındaki +Sıra ikonuna tıkla.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {queueTracks.map((t, idx) => (
+                  <li key={`${t.id}-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => void playTrack(t)}
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs hover:bg-[var(--color-surface-elevated)]"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[var(--color-text)]">{t.name}</div>
+                        <div className="truncate text-[10px] text-[var(--color-muted)]">
+                          {t.artist}
+                        </div>
+                      </div>
+                      <span className="tabular-nums shrink-0 text-[10px] text-[var(--color-muted)]">
+                        {formatDuration(t.durationMs)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -6,6 +6,7 @@ interface ShortcutOptions {
   onToggleZen?: () => void;
   onExitZen?: () => void;
   onTogglePalette?: () => void;
+  onToggleQueue?: () => void;
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -25,6 +26,7 @@ export function useKeyboardShortcuts({
   onToggleZen,
   onExitZen,
   onTogglePalette,
+  onToggleQueue,
 }: ShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -68,6 +70,12 @@ export function useKeyboardShortcuts({
       if (key === 'z' && onToggleZen) {
         e.preventDefault();
         onToggleZen();
+        return;
+      }
+
+      if (key === 'q' && onToggleQueue) {
+        e.preventDefault();
+        onToggleQueue();
         return;
       }
 
@@ -126,5 +134,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onToggleStudio, onToggleZen, onExitZen, onTogglePalette]);
+  }, [onToggleStudio, onToggleZen, onExitZen, onTogglePalette, onToggleQueue]);
 }

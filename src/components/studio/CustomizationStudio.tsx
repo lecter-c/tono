@@ -51,6 +51,9 @@ const SHAPE_OPTIONS: Array<{ value: ButtonShape; label: string }> = [
 const MATERIAL_OPTIONS: Array<{ value: ButtonMaterial; label: string }> = [
   { value: 'matte', label: 'Mat' },
   { value: 'metal', label: 'Metalik' },
+  { value: 'chrome', label: 'Krom Ayna' },
+  { value: 'carbon', label: 'Karbon' },
+  { value: 'holographic', label: 'Holografik' },
   { value: 'glass', label: 'Cam' },
   { value: 'neon', label: 'Neon' },
 ];
@@ -201,6 +204,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const theme = useThemeStore((s) => s.theme);
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const customPresets = useThemeStore((s) => s.customPresets);
+  const autoTheme = useThemeStore((s) => s.autoTheme);
   const setColor = useThemeStore((s) => s.setColor);
   const setGlow = useThemeStore((s) => s.setGlow);
   const setTypography = useThemeStore((s) => s.setTypography);
@@ -208,6 +212,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const setLayout = useThemeStore((s) => s.setLayout);
   const setSurface = useThemeStore((s) => s.setSurface);
   const setCustomCss = useThemeStore((s) => s.setCustomCss);
+  const setAutoTheme = useThemeStore((s) => s.setAutoTheme);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const saveCustomPreset = useThemeStore((s) => s.saveCustomPreset);
   const deleteCustomPreset = useThemeStore((s) => s.deleteCustomPreset);
@@ -1031,6 +1036,46 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                           </button>
                         </div>
                       ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="space-y-3 border-t border-[var(--color-border)] pt-4">
+                  <ToggleRow
+                    label="Otomatik Gündüz / Gece Teması"
+                    checked={autoTheme.enabled}
+                    onChange={(enabled) => setAutoTheme({ enabled })}
+                  />
+                  {autoTheme.enabled && (
+                    <div className="space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-2.5 text-xs">
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--color-muted)]">Gündüz ({autoTheme.dayStartHour}:00)</span>
+                        <select
+                          value={autoTheme.dayPresetId}
+                          onChange={(e) => setAutoTheme({ dayPresetId: e.target.value })}
+                          className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[11px] text-[var(--color-text)]"
+                        >
+                          {[...BUILT_IN_PRESETS, ...customPresets].map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--color-muted)]">Gece ({autoTheme.nightStartHour}:00)</span>
+                        <select
+                          value={autoTheme.nightPresetId}
+                          onChange={(e) => setAutoTheme({ nightPresetId: e.target.value })}
+                          className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[11px] text-[var(--color-text)]"
+                        >
+                          {[...BUILT_IN_PRESETS, ...customPresets].map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
                   )}
                 </section>

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
 import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson } from '../lib/theme-css';
 import type {
+  AutoThemeConfig,
   ColorsConfig,
   Controls3DConfig,
   GlowConfig,
@@ -15,10 +16,19 @@ import type {
 const STORAGE_KEY = 'deck.theme.v2';
 const LEGACY_STORAGE_KEY = 'deck.theme.v1';
 
+const DEFAULT_AUTO_THEME: AutoThemeConfig = {
+  enabled: false,
+  dayPresetId: 'alabaster-clean',
+  nightPresetId: 'hyprland-void',
+  dayStartHour: 7,
+  nightStartHour: 19,
+};
+
 interface PersistedThemeState {
   theme: ThemeConfig;
   activePresetId: string | null;
   customPresets: ThemePreset[];
+  autoTheme: AutoThemeConfig;
 }
 
 function loadPersisted(): PersistedThemeState {
@@ -61,6 +71,7 @@ function loadPersisted(): PersistedThemeState {
             theme: migrated,
             activePresetId: typeof legacy.activePresetId === 'string' ? legacy.activePresetId : null,
             customPresets,
+            autoTheme: { ...DEFAULT_AUTO_THEME },
           };
         }
       }
@@ -70,6 +81,7 @@ function loadPersisted(): PersistedThemeState {
         theme: structuredClone(DEFAULT_THEME),
         activePresetId: BUILT_IN_PRESETS[0].id,
         customPresets: [],
+        autoTheme: { ...DEFAULT_AUTO_THEME },
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedThemeState>;
@@ -84,16 +96,33 @@ function loadPersisted(): PersistedThemeState {
           })
           .filter((p): p is ThemePreset => p !== null)
       : [];
+    const autoTheme: AutoThemeConfig = parsed.autoTheme
+      ? {
+          enabled: Boolean(parsed.autoTheme.enabled),
+          dayPresetId: parsed.autoTheme.dayPresetId || DEFAULT_AUTO_THEME.dayPresetId,
+          nightPresetId: parsed.autoTheme.nightPresetId || DEFAULT_AUTO_THEME.nightPresetId,
+          dayStartHour:
+            typeof parsed.autoTheme.dayStartHour === 'number'
+              ? parsed.autoTheme.dayStartHour
+              : DEFAULT_AUTO_THEME.dayStartHour,
+          nightStartHour:
+            typeof parsed.autoTheme.nightStartHour === 'number'
+              ? parsed.autoTheme.nightStartHour
+              : DEFAULT_AUTO_THEME.nightStartHour,
+        }
+      : { ...DEFAULT_AUTO_THEME };
     return {
       theme,
       activePresetId: typeof parsed.activePresetId === 'string' ? parsed.activePresetId : null,
       customPresets,
+      autoTheme,
     };
   } catch {
     return {
       theme: structuredClone(DEFAULT_THEME),
       activePresetId: BUILT_IN_PRESETS[0].id,
       customPresets: [],
+      autoTheme: { ...DEFAULT_AUTO_THEME },
     };
   }
 }
@@ -112,6 +141,7 @@ export interface ThemeStoreState {
   theme: ThemeConfig;
   activePresetId: string | null;
   customPresets: ThemePreset[];
+  autoTheme: AutoThemeConfig;
   setColor: <K extends keyof ColorsConfig>(key: K, value: ColorsConfig[K]) => void;
   setGlow: (patch: Partial<GlowConfig>) => void;
   setTypography: (patch: Partial<TypographyConfig>) => void;
@@ -119,6 +149,8 @@ export interface ThemeStoreState {
   setLayout: (patch: Partial<LayoutConfig>) => void;
   setSurface: (patch: Partial<SurfaceConfig>) => void;
   setCustomCss: (css: string) => void;
+  setAutoTheme: (patch: Partial<AutoThemeConfig>) => void;
+  applyAutoThemeForHour: (hour: number) => void;
   applyPreset: (presetId: string) => void;
   saveCustomPreset: (name: string) => ThemePreset;
   deleteCustomPreset: (presetId: string) => void;
@@ -131,7 +163,15 @@ const initial = loadPersisted();
 applyThemeToDocument(initial.theme);
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => {
-  const commit = (next: PersistedThemeState) => {
+  const commit = (partial: Partial<PersistedThemeState>) => {
+    const cur = get();
+    const next: PersistedThemeState = {
+      theme: partial.theme ?? cur.theme,
+      activePresetId:
+        partial.activePresetId !== undefined ? partial.activePresetId : cur.activePresetId,
+      customPresets: partial.customPresets ?? cur.customPresets,
+      autoTheme: partial.autoTheme ?? cur.autoTheme,
+    };
     applyThemeToDocument(next.theme);
     persistState(next);
     set(next);
@@ -201,6 +241,24 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         activePresetId: null,
         customPresets,
       });
+    },
+
+    setAutoTheme: (patch) => {
+      const nextAuto = { ...get().autoTheme, ...patch };
+      commit({ autoTheme: nextAuto });
+      if (nextAuto.enabled) {
+        get().applyAutoThemeForHour(new Date().getHours());
+      }
+    },
+
+    applyAutoThemeForHour: (hour) => {
+      const { autoTheme, activePresetId } = get();
+      if (!autoTheme.enabled) return;
+      const isDay = hour >= autoTheme.dayStartHour && hour < autoTheme.nightStartHour;
+      const targetId = isDay ? autoTheme.dayPresetId : autoTheme.nightPresetId;
+      if (targetId && targetId !== activePresetId) {
+        get().applyPreset(targetId);
+      }
     },
 
     applyPreset: (presetId) => {
