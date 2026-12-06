@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileAudio, FolderPlus, GripHorizontal, Search, Trash2, X } from 'lucide-react';
+import * as Select from '@radix-ui/react-select';
+import { ArrowDownUp, Check, ChevronDown, Crosshair, FileAudio, FolderPlus, GripHorizontal, Search, Trash2, X } from 'lucide-react';
 import {
   isDirectoryPickerSupported,
   saveDirectoryHandle,
@@ -30,13 +31,18 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
 
   const [localFilter, setLocalFilter] = useState('');
+  const [sortBy, setSortBy] = useState<'default' | 'name' | 'artist' | 'duration'>('default');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [scrollSignal, setScrollSignal] = useState(0);
   const [smartCollection, setSmartCollection] = useState<'all' | 'long'>('all');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showFilterBar = useThemeStore((s) => s.theme.layout.showFilterBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+  const currentTrackId = usePlayerStore((s) => s.playback.currentTrack?.id ?? null);
 
   useEffect(() => {
     setLocalFilter('');
+    setSortBy('default');
     if (activeView === 'search') {
       searchInputRef.current?.focus();
     }
@@ -44,22 +50,46 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
 
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
-  const displayedTracks = useMemo(() => {
+  const baseTracks = useMemo(() => {
     if (activeView === 'search') return searchResults;
-    const base =
-      activeView === 'liked'
-        ? likedTracks
-        : activeView === 'local'
-          ? localTracks
-          : activePlaylistTracks;
+    return activeView === 'liked'
+      ? likedTracks
+      : activeView === 'local'
+        ? localTracks
+        : activePlaylistTracks;
+  }, [activeView, searchResults, likedTracks, localTracks, activePlaylistTracks]);
+
+  const displayedTracks = useMemo(() => {
     const f = localFilter.trim().toLocaleLowerCase('tr');
-    if (!f) return base;
-    return base.filter(
-      (t) =>
-        t.name.toLocaleLowerCase('tr').includes(f) ||
-        t.artist.toLocaleLowerCase('tr').includes(f)
-    );
-  }, [activeView, searchResults, likedTracks, localTracks, activePlaylistTracks, localFilter]);
+    const filtered = f
+      ? baseTracks.filter(
+          (t) =>
+            t.name.toLocaleLowerCase('tr').includes(f) ||
+            t.artist.toLocaleLowerCase('tr').includes(f)
+        )
+      : baseTracks;
+    if (sortBy === 'default') return filtered;
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortBy === 'duration') return a.durationMs - b.durationMs;
+      if (sortBy === 'artist') return a.artist.localeCompare(b.artist, 'tr');
+      return a.name.localeCompare(b.name, 'tr');
+    });
+    return sortDir === 'desc' ? sorted.reverse() : sorted;
+  }, [baseTracks, localFilter, sortBy, sortDir]);
+
+  const currentTrackInBase = Boolean(
+    currentTrackId && baseTracks.some((t) => t.id === currentTrackId)
+  );
+  const currentTrackVisible = Boolean(
+    currentTrackId && displayedTracks.some((t) => t.id === currentTrackId)
+  );
+
+  const handleJumpToPlaying = () => {
+    if (!currentTrackVisible && localFilter.trim()) {
+      setLocalFilter('');
+    }
+    setScrollSignal((n) => n + 1);
+  };
 
   const viewTransitionKey = `${activeView}-${activeView === 'playlist' ? (selectedPlaylistId ?? 'none') : 'view'}`;
 
@@ -260,35 +290,141 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
           )}
           <div className="flex items-baseline gap-3">
             <h1
-              className="deck-glow-text text-xl tracking-tight text-[var(--color-text)]"
-              style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
+              className="deck-glow-text tono-heading text-xl text-[var(--color-text)]"
             >
               {title}
             </h1>
-            <span className="tabular-nums text-xs text-[var(--color-muted)]">{count} parça</span>
+            <span className="tabular-nums text-xs text-[var(--color-muted)]">
+              {localFilter.trim()
+                ? `${displayedTracks.length} eşleşme / ${baseTracks.length} parça`
+                : `${count} parça`}
+            </span>
           </div>
         </div>
 
-        {showFilterBar && (
-          <input
-            type="text"
-            value={localFilter}
-            onChange={(e) => setLocalFilter(e.target.value)}
-            placeholder="Liste içinde filtrele..."
-            className="uiverse-input w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {currentTrackInBase && (
+            <button
+              type="button"
+              onClick={handleJumpToPlaying}
+              title={currentTrackVisible ? 'Çalan parçaya git' : 'Filtreyi temizle ve çalan parçaya git'}
+              aria-label="Çalan parçaya git"
+              className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2.5 py-1 text-[11px] text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+            >
+              <Crosshair className="h-3 w-3 text-[var(--color-accent)]" />
+              <span className="hidden sm:inline">Çalan Parça</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-1">
+            <Select.Root
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as 'default' | 'name' | 'artist' | 'duration')}
+            >
+              <Select.Trigger
+                aria-label="Parçaları sırala"
+                className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2.5 py-1 text-[11px] text-[var(--color-text)] outline-none transition-colors hover:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+              >
+                <ArrowDownUp className="h-3 w-3 text-[var(--color-muted)]" />
+                <Select.Value />
+                <Select.Icon>
+                  <ChevronDown className="h-3 w-3 text-[var(--color-muted)]" />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content
+                  position="popper"
+                  sideOffset={6}
+                  align="end"
+                  className="deck-panel tono-panel-pop z-50 min-w-[152px] overflow-hidden p-1 shadow-2xl outline-none"
+                >
+                  <Select.Viewport>
+                    {[
+                      { value: 'default', label: 'Varsayılan' },
+                      { value: 'name', label: 'Parça Adı' },
+                      { value: 'artist', label: 'Sanatçı' },
+                      { value: 'duration', label: 'Süre' },
+                    ].map((opt) => (
+                      <Select.Item
+                        key={opt.value}
+                        value={opt.value}
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none select-none data-[highlighted]:bg-[var(--color-surface-elevated)] data-[highlighted]:text-[var(--color-accent)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--color-accent)]"
+                      >
+                        <Select.ItemText>{opt.label}</Select.ItemText>
+                        <Select.ItemIndicator>
+                          <Check className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
+
+            {sortBy !== 'default' && (
+              <button
+                type="button"
+                aria-label="Sıralama yönünü değiştir"
+                title={sortDir === 'asc' ? 'Artan sıralama' : 'Azalan sıralama'}
+                onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2 py-1 font-mono text-[10px] text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+              >
+                {sortBy === 'duration'
+                  ? sortDir === 'asc'
+                    ? 'Kısa → Uzun'
+                    : 'Uzun → Kısa'
+                  : sortDir === 'asc'
+                    ? 'A → Z'
+                    : 'Z → A'}
+              </button>
+            )}
+          </div>
+
+          {showFilterBar && (
+            <div className="relative">
+              <input
+                type="text"
+                value={localFilter}
+                onChange={(e) => setLocalFilter(e.target.value)}
+                placeholder="Liste içinde filtrele..."
+                aria-label="Liste içinde filtrele"
+                className="uiverse-input w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] py-1.5 pr-7 pl-3 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none sm:w-56"
+              />
+              {localFilter && (
+                <button
+                  type="button"
+                  aria-label="Filtreyi temizle"
+                  onClick={() => setLocalFilter('')}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {isLoadingLibrary ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-[var(--color-muted)]">
-          Yükleniyor...
+        <div className="flex-1 space-y-2 p-4" aria-label="Parçalar yükleniyor">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-10 animate-pulse rounded-md bg-[var(--color-surface-elevated)]/65"
+            />
+          ))}
         </div>
       ) : (
         <TrackList
           tracks={displayedTracks}
+          playbackTracks={baseTracks}
           contextUri={contextUri}
-          emptyText="Bu listede parça bulunmuyor."
+          scrollSignal={scrollSignal}
+          emptyText={
+            localFilter.trim()
+              ? 'Filtreyle eşleşen parça bulunamadı.'
+              : 'Bu listede parça bulunmuyor.'
+          }
         />
       )}
     </main>

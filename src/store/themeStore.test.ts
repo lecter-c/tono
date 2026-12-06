@@ -9,10 +9,11 @@ describe('themeStore & theme-css', () => {
     useThemeStore.getState().resetTheme();
   });
 
-  it('provides 18 valid built-in presets with unique IDs and diverse 3D deck variations', () => {
-    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(18);
+  it('provides 30 valid built-in presets with unique IDs and diverse 3D deck & organic variations', () => {
+    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(30);
     expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Hyprland Void');
-    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Catppuccin Mocha');
+    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Petrol Copper');
+    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Opal Nocturne');
     const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
     expect(ids.size).toBe(BUILT_IN_PRESETS.length);
     for (const preset of BUILT_IN_PRESETS) {
@@ -21,7 +22,22 @@ describe('themeStore & theme-css', () => {
     const shapes = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.shape));
     const engines = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.playerStyle));
     expect(shapes.size).toBeGreaterThanOrEqual(10);
-    expect(engines.size).toBeGreaterThanOrEqual(6);
+    expect(engines.size).toBeGreaterThanOrEqual(7);
+  });
+
+  it('tracks favorites, recent presets, and preserves user layout when preserveLayoutOnPreset is enabled', () => {
+    useThemeStore.getState().setLayout({ listDockPosition: 'left', zenScale: 'panoramic' });
+    useThemeStore.getState().setPreserveLayoutOnPreset(true);
+    useThemeStore.getState().applyPreset('opal-nocturne');
+
+    expect(useThemeStore.getState().theme.layout.listDockPosition).toBe('left');
+    expect(useThemeStore.getState().theme.layout.zenScale).toBe('panoramic');
+    expect(useThemeStore.getState().recentPresetIds[0]).toBe('opal-nocturne');
+
+    useThemeStore.getState().toggleFavoritePreset('opal-nocturne');
+    expect(useThemeStore.getState().favoritePresetIds).toContain('opal-nocturne');
+    useThemeStore.getState().toggleFavoritePreset('opal-nocturne');
+    expect(useThemeStore.getState().favoritePresetIds).not.toContain('opal-nocturne');
   });
 
   it('writes colors, glow, and typography to CSS custom properties', () => {
@@ -105,5 +121,21 @@ describe('themeStore & theme-css', () => {
     applyThemeToDocument(useThemeStore.getState().theme, el);
     expect(el.dataset.glint).toBe('off');
     expect(useThemeStore.getState().theme.surface.backgroundMode).toBe('plasmaShader');
+  });
+
+  it('supports visual undo/redo and per-section reset without touching playback state', () => {
+    const initialBg = useThemeStore.getState().theme.colors.bg;
+    useThemeStore.getState().setColor('bg', '#112233');
+    expect(useThemeStore.getState().theme.colors.bg).toBe('#112233');
+    expect(useThemeStore.getState().pastThemes.length).toBeGreaterThanOrEqual(1);
+
+    useThemeStore.getState().undoTheme();
+    expect(useThemeStore.getState().theme.colors.bg).toBe(initialBg);
+
+    useThemeStore.getState().redoTheme();
+    expect(useThemeStore.getState().theme.colors.bg).toBe('#112233');
+
+    useThemeStore.getState().resetThemeSection('colors');
+    expect(useThemeStore.getState().theme.colors.bg).toBe(DEFAULT_THEME.colors.bg);
   });
 });

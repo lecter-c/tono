@@ -1,24 +1,29 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-export interface ShowcaseMeshProps {
-  isPlaying: boolean;
+export interface RhythmValues {
   bass: number;
   mid: number;
   energy: number;
+}
+
+export interface ShowcaseMeshProps {
+  isPlaying: boolean;
+  rhythmRef: MutableRefObject<RhythmValues>;
   c1: THREE.Color;
   c2: THREE.Color;
   reduced: boolean;
 }
 
-export function GyroscopeMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function GyroscopeMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const r1 = useRef<THREE.Mesh>(null);
   const r2 = useRef<THREE.Mesh>(null);
   const r3 = useRef<THREE.Mesh>(null);
   const core = useRef<THREE.Mesh>(null);
   useFrame((_, delta) => {
     if (reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     const spd = isPlaying ? 1.1 + mid * 1.4 : 0.25;
     if (r1.current) { r1.current.rotation.x += dt * spd * 0.8; r1.current.rotation.y += dt * spd * 0.4; }
@@ -36,10 +41,11 @@ export function GyroscopeMesh({ isPlaying, bass, mid, c1, c2, reduced }: Showcas
   );
 }
 
-export function KineticIrisMesh({ isPlaying, bass, c1, c2, reduced }: ShowcaseMeshProps) {
+export function KineticIrisMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     grp.current.rotation.z += dt * (isPlaying ? 0.45 : 0.1);
     const open = isPlaying ? 0.32 + bass * 0.35 : 0.22 + 0.06 * Math.sin(state.clock.elapsedTime);
@@ -61,11 +67,12 @@ export function KineticIrisMesh({ isPlaying, bass, c1, c2, reduced }: ShowcaseMe
   );
 }
 
-export function DoubleHelixMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function DoubleHelixMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   const pairs = useMemo(() => Array.from({ length: 12 }, (_, i) => i), []);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     grp.current.rotation.y += dt * (isPlaying ? 0.9 + mid * 0.8 : 0.22);
     grp.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.5) * 0.18;
@@ -98,7 +105,7 @@ export function DoubleHelixMesh({ isPlaying, bass, mid, c1, c2, reduced }: Showc
   );
 }
 
-export function CrystalClusterMesh({ isPlaying, bass, energy, c1, c2, reduced }: ShowcaseMeshProps) {
+export function CrystalClusterMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   const dirs = useMemo(
     () => [
@@ -114,6 +121,7 @@ export function CrystalClusterMesh({ isPlaying, bass, energy, c1, c2, reduced }:
   );
   useFrame((_, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, energy } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     grp.current.rotation.y += dt * (isPlaying ? 0.55 + energy * 0.6 : 0.15);
     const spread = 0.45 + (isPlaying ? bass * 0.45 : 0);
@@ -134,10 +142,11 @@ export function CrystalClusterMesh({ isPlaying, bass, energy, c1, c2, reduced }:
   );
 }
 
-export function OrigamiFlowerMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function OrigamiFlowerMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     grp.current.rotation.y += dt * (isPlaying ? 0.5 + mid * 0.4 : 0.12);
     const bloom = isPlaying ? 0.45 + bass * 0.55 : 0.38 + 0.08 * Math.sin(state.clock.elapsedTime);

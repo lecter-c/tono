@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ListOrdered, RefreshCw, Trash2, X } from 'lucide-react';
+import { ListOrdered, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
-import { formatDuration } from './TrackList';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { formatDuration } from '../library/TrackList';
 
 interface QueueDrawerProps {
   open: boolean;
@@ -17,6 +18,8 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const playTrack = usePlayerStore((s) => s.playTrack);
   const clearQueue = usePlayerStore((s) => s.clearQueue);
   const refreshSpotifyQueue = usePlayerStore((s) => s.refreshSpotifyQueue);
+  const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
+  const setPinnedQueuePanel = useUiPreferencesStore((s) => s.setPinnedQueuePanel);
 
   useEffect(() => {
     if (open && mode === 'spotify') {
@@ -29,7 +32,9 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
       <Dialog.Portal>
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
-          className="deck-panel fixed top-16 right-4 bottom-24 z-40 flex w-[320px] max-w-[90vw] flex-col overflow-hidden shadow-2xl outline-none"
+          className={`deck-panel fixed right-4 z-40 flex w-[320px] max-w-[90vw] flex-col overflow-hidden shadow-2xl outline-none ${
+            pinnedQueuePanel ? 'top-4 bottom-4' : 'top-16 bottom-24'
+          }`}
         >
           <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
             <div className="flex items-center gap-2">
@@ -39,6 +44,19 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               </Dialog.Title>
             </div>
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPinnedQueuePanel(!pinnedQueuePanel)}
+                aria-label={pinnedQueuePanel ? 'Sabitlemeyi kaldır' : 'Yan panele sabitle'}
+                title={pinnedQueuePanel ? 'Çekmece moduna dön' : 'Geniş ekranda yan panele sabitle'}
+                className={`hidden rounded p-1 xl:inline-flex ${
+                  pinnedQueuePanel
+                    ? 'text-[var(--color-accent)]'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {pinnedQueuePanel ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+              </button>
               {mode === 'spotify' && (
                 <button
                   type="button"

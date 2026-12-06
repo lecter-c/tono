@@ -18,10 +18,11 @@ function hexToRgb(hex: string): [number, number, number] {
 
 interface AudioVisualizerProps {
   styleMode?: VisualizerStyle;
+  width?: number;
   height?: number;
 }
 
-export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProps) {
+export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const storeMode = useThemeStore((s) => s.theme.layout.visualizerStyle);
   const activeMode = styleMode ?? storeMode;
@@ -175,13 +176,16 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', resize, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(canvas);
     rafId = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(rafId);
+      ro?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
-  }, [activeMode, height]);
+  }, [activeMode, height, width]);
 
   if (activeMode === 'off') return null;
 
@@ -190,8 +194,11 @@ export function AudioVisualizer({ styleMode, height = 150 }: AudioVisualizerProp
       ref={canvasRef}
       data-testid="audio-visualizer"
       data-viz-style={activeMode}
-      style={{ height: `${height}px` }}
-      className="w-full max-w-2xl"
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+      }}
+      className={width ? 'max-w-full' : 'w-full max-w-2xl'}
     />
   );
 }

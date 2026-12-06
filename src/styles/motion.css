@@ -1,0 +1,63 @@
+/* ============================================================================
+   TONO — Shared Motion & Transition Language
+   Unified durations, easing curves, and reduced-motion safeguards.
+   ============================================================================ */
+
+:root {
+  --motion-fast: 160ms;
+  --motion-panel: 220ms;
+  --motion-stage: 280ms;
+  --motion-color: 300ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tono-viz-stage {
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    transform var(--motion-stage) var(--motion-ease),
+    width var(--motion-panel) var(--motion-ease),
+    height var(--motion-panel) var(--motion-ease);
+}
+
+.tono-viz-stage[data-dragging="true"] {
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.tono-viz-stage[data-swapping="true"] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.tono-panel-pop {
+  animation: tono-panel-in var(--motion-panel) var(--motion-ease) both;
+}
+
+@keyframes tono-panel-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tono-row-actions {
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tono-viz-stage,
+  .tono-panel-pop,
+  .tono-row-actions,
+  .deck-kinetic-reveal,
+  .spatial-stage-transition {
+    animation: none !important;
+    transition: opacity 80ms linear !important;
+  }
+
+  .tono-viz-stage[data-swapping="true"] {
+    transform: none;
+  }
+}

@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Heart, Minimize2, Moon, RotateCcw, SlidersHorizontal, Waves } from 'lucide-react';
-import { VIZ_CYCLE_LIST, VIZ_LABELS_MAP, VISUALIZER_CATALOG } from '../../data/visualizerCatalog';
+import * as Switch from '@radix-ui/react-switch';
+import { Heart, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
+import { VIZ_CYCLE_LIST, VIZ_LABELS_MAP } from '../../data/visualizerCatalog';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
-import { AudioVisualizer } from '../player/AudioVisualizer';
+import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import { DitherOledCanvas } from './DitherOledCanvas';
-import { KineticRibbonCanvas } from './KineticRibbonCanvas';
-import { Sculpture3DCanvas } from './Sculpture3DCanvas';
-import { SHOWCASE_3D_MODES, Showcase3DCanvas, type Showcase3DMode } from './Showcase3DCanvas';
+import { ZenVisualizerViewport } from './ZenVisualizerViewport';
 import { ProgressBar } from '../player/ProgressBar';
 import { PlayerEngineHost } from '../player/PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { FocusTimerWidget } from '../ui/FocusTimerWidget';
+import { VisualizerGallery } from '../ui/VisualizerGallery';
 import type { ZenScale } from '../../types/theme';
 
 interface ZenStageProps {
@@ -36,18 +36,20 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
   const visualizerStyle = useThemeStore((s) => s.theme.layout.visualizerStyle);
   const zenScale = useThemeStore((s) => s.theme.layout.zenScale);
   const setLayout = useThemeStore((s) => s.setLayout);
+  const balanceBackground = useZenPreferencesStore((s) => s.balanceBackground);
+  const setBalanceBackground = useZenPreferencesStore((s) => s.setBalanceBackground);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
   const remainingMin = sleepTimerEndsAt
     ? Math.max(1, Math.ceil((sleepTimerEndsAt - Date.now()) / 60_000))
     : null;
 
-  const [resetSignal, setResetSignal] = useState(0);
   const [chromeDimmed, setChromeDimmed] = useState(false);
+  const [scalePopoverOpen, setScalePopoverOpen] = useState(false);
   const idleTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (zenScale !== 'panoramic') {
+    if (zenScale !== 'panoramic' || scalePopoverOpen) {
       setChromeDimmed(false);
       return;
     }
@@ -64,28 +66,12 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       window.removeEventListener('pointermove', wake);
       window.removeEventListener('keydown', wake);
     };
-  }, [zenScale]);
+  }, [zenScale, scalePopoverOpen]);
 
   const cycleVisualizer = () => {
     const idx = VIZ_CYCLE_LIST.indexOf(visualizerStyle);
     const next = VIZ_CYCLE_LIST[(idx + 1) % VIZ_CYCLE_LIST.length];
     setLayout({ visualizerStyle: next });
-  };
-
-  const vizHeight = zenScale === 'compact' ? 110 : zenScale === 'panoramic' ? 280 : 210;
-
-  const renderVisualizer = (h: number) => {
-    if (visualizerStyle === 'sculpture3d') return <Sculpture3DCanvas />;
-    if (visualizerStyle === 'kineticRibbon') {
-      return <KineticRibbonCanvas height={h} resetSignal={resetSignal} />;
-    }
-    if (visualizerStyle === 'ditherOled') {
-      return <DitherOledCanvas height={h} />;
-    }
-    if (SHOWCASE_3D_MODES.has(visualizerStyle)) {
-      return <Showcase3DCanvas mode={visualizerStyle as Showcase3DMode} height={h} />;
-    }
-    return <AudioVisualizer height={h} />;
   };
 
   const trackActions = currentTrack && (
@@ -163,26 +149,21 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
               </button>
             </Popover.Trigger>
             <Popover.Portal>
-              <Popover.Content sideOffset={8} align="end" className="deck-panel z-50 max-h-[60vh] w-72 overflow-y-auto p-2.5 shadow-2xl outline-none">
-                <div className="mb-1.5 px-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                  Vitrin & Görselleştiriciler
-                </div>
-                <div className="grid grid-cols-1 gap-1">
-                  {VISUALIZER_CATALOG.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setLayout({ visualizerStyle: item.id })}
-                      className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs ${
-                        visualizerStyle === item.id
-                          ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-                          : 'text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]/60'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      <span className="text-[10px] text-[var(--color-muted)]">{item.category.toUpperCase()}</span>
-                    </button>
-                  ))}
+              <Popover.Content sideOffset={8} align="end" className="deck-panel tono-panel-pop z-50 max-h-[68vh] w-[min(92vw,370px)] overflow-y-auto p-3 shadow-2xl outline-none">
+                <VisualizerGallery
+                  value={visualizerStyle}
+                  onChange={(style) => setLayout({ visualizerStyle: style })}
+                />
+                <div className="mt-3 flex items-center justify-between border-t border-[var(--color-border)] pt-2.5 text-xs">
+                  <span className="text-[var(--color-text)]">Arka planı dengele</span>
+                  <Switch.Root
+                    checked={balanceBackground}
+                    onCheckedChange={setBalanceBackground}
+                    aria-label="Arka planı dengele"
+                    className="uiverse-toggle relative h-5 w-9 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
+                  >
+                    <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
+                  </Switch.Root>
                 </div>
               </Popover.Content>
             </Popover.Portal>
@@ -237,16 +218,18 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             </div>
           </div>
 
-          <div className="deck-panel flex flex-col items-center justify-between gap-3 p-4">
+          <div className="deck-panel flex h-full min-h-[240px] flex-col items-center justify-between gap-2 p-4">
             <div className="flex w-full items-center justify-between">
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
                 Çalışma Zamanlayıcısı
               </span>
               <FocusTimerWidget />
             </div>
-            <div className="flex w-full items-center justify-center">
-              {renderVisualizer(vizHeight)}
-            </div>
+            <ZenVisualizerViewport
+              zenScale="compact"
+              visualizerStyle={visualizerStyle}
+              onScalePopoverOpenChange={setScalePopoverOpen}
+            />
           </div>
         </div>
       )}
@@ -254,7 +237,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       {zenScale === 'stage' && (
         <div
           data-testid="zen-layout-showcase"
-          className="grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12"
+          className="grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12"
         >
           <div className="flex flex-col items-start gap-4 text-left lg:col-span-5">
             <div key={currentTrack?.id ?? 'zen-stage'} className="deck-kinetic-reveal space-y-2">
@@ -274,26 +257,12 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             {trackActions}
           </div>
 
-          <div className="relative flex flex-col items-center justify-center lg:col-span-7">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-1/2 -z-10 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl"
-              style={{
-                background:
-                  'radial-gradient(circle, var(--color-accent) 0%, var(--color-accent-2, transparent) 55%, transparent 75%)',
-              }}
+          <div className="relative flex h-full min-h-[260px] w-full flex-col items-center justify-center lg:col-span-7">
+            <ZenVisualizerViewport
+              zenScale="stage"
+              visualizerStyle={visualizerStyle}
+              onScalePopoverOpenChange={setScalePopoverOpen}
             />
-            {renderVisualizer(vizHeight)}
-            {visualizerStyle === 'kineticRibbon' && (
-              <button
-                type="button"
-                onClick={() => setResetSignal((n) => n + 1)}
-                className="mt-1 flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-2.5 py-0.5 text-[10px] text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Açıyı Sıfırla</span>
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -301,11 +270,14 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       {zenScale === 'panoramic' && (
         <div
           data-testid="zen-layout-cinema"
-          className="relative flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center py-2"
+          className="relative flex min-h-0 w-full max-w-7xl flex-1 flex-col items-center justify-center py-2"
         >
-          <div className="flex w-full flex-1 items-center justify-center">
-            {renderVisualizer(vizHeight)}
-          </div>
+          <ZenVisualizerViewport
+            zenScale="panoramic"
+            visualizerStyle={visualizerStyle}
+            chromeDimmed={chromeDimmed}
+            onScalePopoverOpenChange={setScalePopoverOpen}
+          />
           <div className="flex w-full items-end justify-between gap-4 pb-2">
             <div key={currentTrack?.id ?? 'zen-cinema'} className="deck-kinetic-reveal min-w-0 text-left">
               <h1 className="deck-dual-text deck-glow-text line-clamp-1 text-[clamp(1.75rem,3.6vw,3rem)] font-semibold tracking-tight">

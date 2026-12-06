@@ -149,9 +149,11 @@ function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
 }
 
 export function KineticRibbonCanvas({
+  width,
   height = 220,
   resetSignal = 0,
 }: {
+  width?: number;
   height?: number;
   resetSignal?: number;
 }) {
@@ -159,8 +161,11 @@ export function KineticRibbonCanvas({
     <div
       data-testid="kinetic-ribbon-canvas"
       title="Möbius Şeridi · Sürükleyerek döndürebilirsin"
-      style={{ height: `${height}px` }}
-      className="w-full max-w-lg cursor-grab select-none active:cursor-grabbing"
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+      }}
+      className="max-w-full cursor-grab select-none active:cursor-grabbing"
     >
       <Canvas
         dpr={[1, 2]}

@@ -1,5 +1,6 @@
 import { VISUALIZER_CATALOG } from '../../data/visualizerCatalog';
 import { useThemeStore } from '../../store/themeStore';
+import { VisualizerGallery } from '../ui/VisualizerGallery';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import {
   BG_3D_OPTIONS,
@@ -38,8 +39,8 @@ export function VisualTab({ searchQuery }: { searchQuery: string }) {
       </StudioCard>
 
       <StudioCard title="Vitrin 3D Objeleri & Görselleştirici" badge={`${VISUALIZER_CATALOG.length}`} defaultOpen={false} searchQuery={searchQuery} keywords="vitrin 3d obje jiroskop iris sarmal kristal origami metaball">
-        <OptionGrid
-          options={VISUALIZER_CATALOG.map((v) => ({ value: v.id, label: v.label }))}
+        <VisualizerGallery
+          compact
           value={layout.visualizerStyle}
           onChange={(visualizerStyle) => setLayout({ visualizerStyle })}
         />

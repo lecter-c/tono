@@ -29,6 +29,9 @@ interface PersistedThemeState {
   activePresetId: string | null;
   customPresets: ThemePreset[];
   autoTheme: AutoThemeConfig;
+  favoritePresetIds: string[];
+  recentPresetIds: string[];
+  preserveLayoutOnPreset: boolean;
 }
 
 function loadPersisted(): PersistedThemeState {
@@ -72,6 +75,9 @@ function loadPersisted(): PersistedThemeState {
             activePresetId: typeof legacy.activePresetId === 'string' ? legacy.activePresetId : null,
             customPresets,
             autoTheme: { ...DEFAULT_AUTO_THEME },
+            favoritePresetIds: [],
+            recentPresetIds: [],
+            preserveLayoutOnPreset: true,
           };
         }
       }
@@ -82,6 +88,9 @@ function loadPersisted(): PersistedThemeState {
         activePresetId: BUILT_IN_PRESETS[0].id,
         customPresets: [],
         autoTheme: { ...DEFAULT_AUTO_THEME },
+        favoritePresetIds: [],
+        recentPresetIds: [],
+        preserveLayoutOnPreset: true,
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedThemeState>;
@@ -96,6 +105,14 @@ function loadPersisted(): PersistedThemeState {
           })
           .filter((p): p is ThemePreset => p !== null)
       : [];
+    const favoritePresetIds = Array.isArray(parsed.favoritePresetIds)
+      ? parsed.favoritePresetIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    const recentPresetIds = Array.isArray(parsed.recentPresetIds)
+      ? parsed.recentPresetIds.filter((id): id is string => typeof id === 'string').slice(0, 6)
+      : [];
+    const preserveLayoutOnPreset =
+      typeof parsed.preserveLayoutOnPreset === 'boolean' ? parsed.preserveLayoutOnPreset : true;
     const autoTheme: AutoThemeConfig = parsed.autoTheme
       ? {
           enabled: Boolean(parsed.autoTheme.enabled),
@@ -116,6 +133,9 @@ function loadPersisted(): PersistedThemeState {
       activePresetId: typeof parsed.activePresetId === 'string' ? parsed.activePresetId : null,
       customPresets,
       autoTheme,
+      favoritePresetIds,
+      recentPresetIds,
+      preserveLayoutOnPreset,
     };
   } catch {
     return {
@@ -123,6 +143,9 @@ function loadPersisted(): PersistedThemeState {
       activePresetId: BUILT_IN_PRESETS[0].id,
       customPresets: [],
       autoTheme: { ...DEFAULT_AUTO_THEME },
+      favoritePresetIds: [],
+      recentPresetIds: [],
+      preserveLayoutOnPreset: true,
     };
   }
 }
@@ -142,6 +165,11 @@ export interface ThemeStoreState {
   activePresetId: string | null;
   customPresets: ThemePreset[];
   autoTheme: AutoThemeConfig;
+  favoritePresetIds: string[];
+  recentPresetIds: string[];
+  preserveLayoutOnPreset: boolean;
+  pastThemes: ThemeConfig[];
+  futureThemes: ThemeConfig[];
   setColor: <K extends keyof ColorsConfig>(key: K, value: ColorsConfig[K]) => void;
   setGlow: (patch: Partial<GlowConfig>) => void;
   setTypography: (patch: Partial<TypographyConfig>) => void;
@@ -152,6 +180,11 @@ export interface ThemeStoreState {
   setAutoTheme: (patch: Partial<AutoThemeConfig>) => void;
   applyAutoThemeForHour: (hour: number) => void;
   applyPreset: (presetId: string) => void;
+  toggleFavoritePreset: (presetId: string) => void;
+  setPreserveLayoutOnPreset: (preserve: boolean) => void;
+  undoTheme: () => void;
+  redoTheme: () => void;
+  resetThemeSection: (section: 'colors' | 'glow' | 'typography' | 'controls3D' | 'layout' | 'surface') => void;
   saveCustomPreset: (name: string) => ThemePreset;
   deleteCustomPreset: (presetId: string) => void;
   importThemeJson: (raw: string) => { ok: boolean; error?: string };
@@ -163,22 +196,54 @@ const initial = loadPersisted();
 applyThemeToDocument(initial.theme);
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => {
-  const commit = (partial: Partial<PersistedThemeState>) => {
+  let lastHistoryPushAt = 0;
+
+  const commit = (
+    partial: Partial<PersistedThemeState> & {
+      pastThemes?: ThemeConfig[];
+      futureThemes?: ThemeConfig[];
+    },
+    recordHistory = false
+  ) => {
     const cur = get();
-    const next: PersistedThemeState = {
+    let nextPast = partial.pastThemes ?? cur.pastThemes;
+    let nextFuture = partial.futureThemes ?? cur.futureThemes;
+
+    if (recordHistory && partial.theme) {
+      const now = Date.now();
+      if (now - lastHistoryPushAt > 350 || nextPast.length === 0) {
+        nextPast = [...cur.pastThemes, structuredClone(cur.theme)].slice(-25);
+      }
+      lastHistoryPushAt = now;
+      nextFuture = [];
+    }
+
+    const nextPersisted: PersistedThemeState = {
       theme: partial.theme ?? cur.theme,
       activePresetId:
         partial.activePresetId !== undefined ? partial.activePresetId : cur.activePresetId,
       customPresets: partial.customPresets ?? cur.customPresets,
       autoTheme: partial.autoTheme ?? cur.autoTheme,
+      favoritePresetIds: partial.favoritePresetIds ?? cur.favoritePresetIds,
+      recentPresetIds: partial.recentPresetIds ?? cur.recentPresetIds,
+      preserveLayoutOnPreset:
+        partial.preserveLayoutOnPreset !== undefined
+          ? partial.preserveLayoutOnPreset
+          : cur.preserveLayoutOnPreset,
     };
-    applyThemeToDocument(next.theme);
-    persistState(next);
-    set(next);
+    applyThemeToDocument(nextPersisted.theme);
+    persistState(nextPersisted);
+    set({
+      ...nextPersisted,
+      pastThemes: nextPast,
+      futureThemes: nextFuture,
+    });
   };
 
   return {
     ...initial,
+    pastThemes: [],
+    futureThemes: [],
 
     setColor: (key, value) => {
       const { theme, customPresets } = get();
@@ -186,7 +251,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, colors: { ...theme.colors, [key]: value } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setGlow: (patch) => {
@@ -195,7 +260,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, glow: { ...theme.glow, ...patch } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setTypography: (patch) => {
@@ -204,7 +269,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, typography: { ...theme.typography, ...patch } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setControls3D: (patch) => {
@@ -213,7 +278,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, controls3D: { ...theme.controls3D, ...patch } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setLayout: (patch) => {
@@ -222,7 +287,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, layout: { ...theme.layout, ...patch } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setSurface: (patch) => {
@@ -231,7 +296,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: { ...theme, surface: { ...theme.surface, ...patch } },
         activePresetId: null,
         customPresets,
-      });
+      }, true);
     },
 
     setCustomCss: (customCss) => {
@@ -262,14 +327,82 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
     },
 
     applyPreset: (presetId) => {
-      const { customPresets } = get();
+      const { customPresets, theme: curTheme, preserveLayoutOnPreset, recentPresetIds } = get();
       const preset = [...BUILT_IN_PRESETS, ...customPresets].find((p) => p.id === presetId);
       if (!preset) return;
+      const nextTheme = structuredClone(preset.theme);
+      if (preserveLayoutOnPreset) {
+        nextTheme.layout = {
+          ...nextTheme.layout,
+          listDockPosition: curTheme.layout.listDockPosition,
+          sidebarPosition: curTheme.layout.sidebarPosition,
+          sidebarWidth: curTheme.layout.sidebarWidth,
+          floatingDock: curTheme.layout.floatingDock,
+          showTopBar: curTheme.layout.showTopBar,
+          showRowIndex: curTheme.layout.showRowIndex,
+          showArtist: curTheme.layout.showArtist,
+          showDuration: curTheme.layout.showDuration,
+          showFilterBar: curTheme.layout.showFilterBar,
+          showShortcutGuide: curTheme.layout.showShortcutGuide,
+          zenScale: curTheme.layout.zenScale,
+        };
+      }
+      const nextRecents = [preset.id, ...recentPresetIds.filter((id) => id !== preset.id)].slice(0, 6);
       commit({
-        theme: structuredClone(preset.theme),
+        theme: nextTheme,
         activePresetId: preset.id,
         customPresets,
+        recentPresetIds: nextRecents,
       });
+    },
+
+    toggleFavoritePreset: (presetId) => {
+      const { favoritePresetIds } = get();
+      const exists = favoritePresetIds.includes(presetId);
+      const nextFavs = exists
+        ? favoritePresetIds.filter((id) => id !== presetId)
+        : [...favoritePresetIds, presetId];
+      commit({ favoritePresetIds: nextFavs });
+    },
+
+    setPreserveLayoutOnPreset: (preserve) => {
+      commit({ preserveLayoutOnPreset: Boolean(preserve) });
+    },
+
+    undoTheme: () => {
+      const { pastThemes, futureThemes, theme } = get();
+      if (pastThemes.length === 0) return;
+      const prev = pastThemes[pastThemes.length - 1];
+      commit({
+        theme: structuredClone(prev),
+        activePresetId: null,
+        pastThemes: pastThemes.slice(0, -1),
+        futureThemes: [structuredClone(theme), ...futureThemes].slice(0, 25),
+      });
+    },
+
+    redoTheme: () => {
+      const { pastThemes, futureThemes, theme } = get();
+      if (futureThemes.length === 0) return;
+      const next = futureThemes[0];
+      commit({
+        theme: structuredClone(next),
+        activePresetId: null,
+        pastThemes: [...pastThemes, structuredClone(theme)].slice(-25),
+        futureThemes: futureThemes.slice(1),
+      });
+    },
+
+    resetThemeSection: (section) => {
+      const { theme, customPresets } = get();
+      commit({
+        theme: {
+          ...theme,
+          [section]: structuredClone(DEFAULT_THEME[section]),
+        },
+        activePresetId: null,
+        customPresets,
+      }, true);
     },
 
     saveCustomPreset: (name) => {

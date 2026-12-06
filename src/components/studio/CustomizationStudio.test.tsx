@@ -32,4 +32,12 @@ describe('CustomizationStudio', () => {
     await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
     expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
   });
+
+  it('renders schematic mini deck previews on theme cards without any images', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<CustomizationStudio open onOpenChange={() => {}} />);
+    await user.click(screen.getByRole('tab', { name: /Temalar/i }));
+    expect(screen.getAllByTestId('theme-deck-preview').length).toBeGreaterThanOrEqual(18);
+    expect(container.querySelectorAll('img')).toHaveLength(0);
+  });
 });

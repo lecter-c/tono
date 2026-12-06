@@ -1,5 +1,7 @@
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
+import { SHOWCASE_3D_MODES } from '../zen/Showcase3DCanvas';
 import { Ambient3DCanvas } from './Ambient3DCanvas';
 import { ShaderBackground, type ShaderBgMode } from './ShaderBackground';
 import {
@@ -29,10 +31,19 @@ const SHADER_MODES = new Set<ShaderBgMode>([
   'grainGradient',
 ]);
 
-export function AmbientBackground() {
+export function AmbientBackground({ zenMode = false }: { zenMode?: boolean }) {
   const mode = useThemeStore((s) => s.theme.surface.backgroundMode);
   const intensity = useThemeStore((s) => s.theme.surface.backgroundIntensity);
+  const visualizerStyle = useThemeStore((s) => s.theme.layout.visualizerStyle);
+  const balanceBackground = useZenPreferencesStore((s) => s.balanceBackground);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
+
+  const is3DViz =
+    visualizerStyle === 'sculpture3d' ||
+    visualizerStyle === 'kineticRibbon' ||
+    SHOWCASE_3D_MODES.has(visualizerStyle);
+  const isZenBalanced = zenMode && balanceBackground && is3DViz;
+  const effectiveIntensity = isZenBalanced ? intensity * 0.65 : intensity;
 
   const is3D = mode === 'orbs3d' || mode === 'wave3d' || mode === 'particles3d';
   const isInteractive = INTERACTIVE_MODES.has(mode as InteractiveBgMode);
@@ -40,11 +51,13 @@ export function AmbientBackground() {
 
   return (
     <>
-      {mode !== 'solid' && intensity > 0.01 && (
+      {mode !== 'solid' && effectiveIntensity > 0.01 && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-          style={{ opacity: intensity }}
+          data-testid="ambient-bg-layer"
+          data-zen-balanced={isZenBalanced ? 'true' : 'false'}
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-300"
+          style={{ opacity: effectiveIntensity }}
         >
           {isShader && <ShaderBackground mode={mode as ShaderBgMode} />}
           {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} />}
@@ -104,6 +117,16 @@ export function AmbientBackground() {
         />
       )}
         </div>
+      )}
+
+      {/* Theme-aware Zen depth veil when 3D showcase is active */}
+      {isZenBalanced && (
+        <div
+          aria-hidden="true"
+          data-testid="zen-bg-veil"
+          className="pointer-events-none fixed inset-0 z-[1] transition-opacity duration-300"
+          style={{ backgroundColor: 'var(--color-bg)', opacity: 0.24 }}
+        />
       )}
 
       {/* Analog OLED Film Grain & Cinematic Vignette */}

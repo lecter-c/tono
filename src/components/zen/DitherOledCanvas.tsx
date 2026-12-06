@@ -24,10 +24,12 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 export function DitherOledCanvas({
+  width,
   height = 140,
   pixelSize = 4,
   className = '',
 }: {
+  width?: number;
   height?: number;
   pixelSize?: number;
   className?: string;
@@ -113,19 +115,25 @@ export function DitherOledCanvas({
     raf = requestAnimationFrame(renderFrame);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', resize, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(canvas);
     return () => {
       cancelAnimationFrame(raf);
+      ro?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
-  }, [height, pixelSize]);
+  }, [height, pixelSize, width]);
 
   return (
     <canvas
       ref={canvasRef}
       data-testid="dither-oled-canvas"
-      style={{ height: `${height}px` }}
-      className={`w-full rounded-lg border border-[var(--color-border)] bg-[#05070c] ${className}`}
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+      }}
+      className={`max-w-full rounded-lg border border-[var(--color-border)] bg-[#05070c] ${className}`}
     />
   );
 }

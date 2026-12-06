@@ -23,18 +23,19 @@ export function ColorFontTab({ searchQuery }: { searchQuery: string }) {
   const theme = useThemeStore((s) => s.theme);
   const setGlow = useThemeStore((s) => s.setGlow);
   const setTypography = useThemeStore((s) => s.setTypography);
+  const resetThemeSection = useThemeStore((s) => s.resetThemeSection);
   const [customFontInput, setCustomFontInput] = useState('');
 
   return (
     <div className="space-y-3">
-      <StudioCard title="Arayüz & 3D Renk Paleti" searchQuery={searchQuery} keywords="renk palet vurgu arka plan metin tuş">
+      <StudioCard title="Arayüz & 3D Renk Paleti" searchQuery={searchQuery} keywords="renk palet vurgu arka plan metin tuş" onReset={() => resetThemeSection('colors')}>
         <div className="text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">Arayüz Renkleri</div>
         <ColorGrid items={UI_COLORS} />
         <div className="pt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">3D Donanım Renkleri</div>
         <ColorGrid items={DECK_COLORS} />
       </StudioCard>
 
-      <StudioCard title="Glow & Işık Yayılımı" defaultOpen={false} searchQuery={searchQuery} keywords="glow parlama emisyon">
+      <StudioCard title="Glow & Işık Yayılımı" defaultOpen={false} searchQuery={searchQuery} keywords="glow parlama emisyon" onReset={() => resetThemeSection('glow')}>
         <ToggleRow label="Glow (Parlama) Açık" checked={theme.glow.enabled} onChange={(checked) => setGlow({ enabled: checked })} />
         <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs">
           <span>Glow Rengi</span>
@@ -45,7 +46,7 @@ export function ColorFontTab({ searchQuery }: { searchQuery: string }) {
         <SliderRow label="3D Tuş Işık Emisyonu" valueText={theme.glow.emissive3D.toFixed(2)} value={theme.glow.emissive3D} min={0} max={2} step={0.05} onChange={(v) => setGlow({ emissive3D: v })} />
       </StudioCard>
 
-      <StudioCard title="Yazı Tipi & Tipografi" searchQuery={searchQuery} keywords="font yazı tipi ölçek harf aralığı">
+      <StudioCard title="Yazı Tipi & Tipografi" searchQuery={searchQuery} keywords="font yazı tipi ölçek harf aralığı" onReset={() => resetThemeSection('typography')}>
         <div className="grid grid-cols-1 gap-1.5">
           {CURATED_FONTS.map((f) => (
             <button

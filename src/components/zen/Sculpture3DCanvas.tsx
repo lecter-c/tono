@@ -25,7 +25,7 @@ function SculptureMesh() {
 
   useEffect(() => {
     const aspect = size.height > 0 ? size.width / size.height : 1;
-    camera.position.z = computeSafeCameraDistance(1.28, 38, aspect, 1.38, 1.15);
+    camera.position.z = computeSafeCameraDistance(1.28, 38, aspect, 1.42, 1.18);
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height]);
 
@@ -127,12 +127,22 @@ function SculptureMesh() {
   );
 }
 
-export function Sculpture3DCanvas() {
+export function Sculpture3DCanvas({
+  width,
+  height = 240,
+}: {
+  width?: number;
+  height?: number;
+}) {
   return (
     <div
       data-testid="sculpture-3d-canvas"
       title="3D Ses Heykeli · Sürükleyerek döndürebilirsin"
-      className="h-[210px] w-[260px] cursor-grab select-none active:cursor-grabbing"
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+      }}
+      className="max-w-full cursor-grab select-none active:cursor-grabbing"
     >
       <Canvas
         dpr={[1, 2]}

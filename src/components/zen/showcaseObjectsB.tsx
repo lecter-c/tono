@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { ParametricGeometry } from 'three/examples/jsm/geometries/ParametricGeometry.js';
 import type { ShowcaseMeshProps } from './showcaseObjectsA';
 
-export function TensegrityMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function TensegrityMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     grp.current.rotation.y += dt * (isPlaying ? 0.6 + mid * 0.5 : 0.14);
     grp.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.8) * (0.15 + bass * 0.18);
@@ -44,12 +45,13 @@ class LissajousCurve extends THREE.Curve<THREE.Vector3> {
   }
 }
 
-export function LissajousMesh({ isPlaying, bass, mid, c1, reduced }: ShowcaseMeshProps) {
+export function LissajousMesh({ isPlaying, rhythmRef, c1, reduced }: ShowcaseMeshProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const geo = useMemo(() => new THREE.TubeGeometry(new LissajousCurve(), 180, 0.065, 12, true), []);
   useEffect(() => () => geo.dispose(), [geo]);
   useFrame((_, delta) => {
     if (!meshRef.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     meshRef.current.rotation.y += dt * (isPlaying ? 0.65 + mid * 0.6 : 0.16);
     meshRef.current.rotation.x += dt * 0.25;
@@ -62,7 +64,7 @@ export function LissajousMesh({ isPlaying, bass, mid, c1, reduced }: ShowcaseMes
   );
 }
 
-export function HelicoidMesh({ isPlaying, bass, mid, c1, reduced }: ShowcaseMeshProps) {
+export function HelicoidMesh({ isPlaying, rhythmRef, c1, reduced }: ShowcaseMeshProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const geo = useMemo(() => {
     const g = new ParametricGeometry(
@@ -80,6 +82,7 @@ export function HelicoidMesh({ isPlaying, bass, mid, c1, reduced }: ShowcaseMesh
   useEffect(() => () => geo.dispose(), [geo]);
   useFrame((_, delta) => {
     if (!meshRef.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const dt = Math.min(delta, 0.05);
     meshRef.current.rotation.y += dt * (isPlaying ? 0.85 + mid * 0.7 : 0.2);
     meshRef.current.scale.setScalar(1 + bass * 0.1);
@@ -91,10 +94,11 @@ export function HelicoidMesh({ isPlaying, bass, mid, c1, reduced }: ShowcaseMesh
   );
 }
 
-export function MetaballOrganismMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function MetaballOrganismMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const t = state.clock.elapsedTime;
     grp.current.rotation.y += Math.min(delta, 0.05) * (isPlaying ? 0.45 : 0.12);
     grp.current.children.forEach((ch, idx) => {
@@ -117,10 +121,11 @@ export function MetaballOrganismMesh({ isPlaying, bass, mid, c1, c2, reduced }: 
   );
 }
 
-export function WaveDiscMesh({ isPlaying, bass, mid, c1, c2, reduced }: ShowcaseMeshProps) {
+export function WaveDiscMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
   useFrame((state, delta) => {
     if (!grp.current || reduced) return;
+    const { bass, mid } = rhythmRef.current;
     const t = state.clock.elapsedTime;
     grp.current.rotation.z += Math.min(delta, 0.05) * (isPlaying ? 0.4 : 0.1);
     grp.current.children.forEach((ch, idx) => {

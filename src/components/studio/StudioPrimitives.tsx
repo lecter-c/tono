@@ -9,6 +9,7 @@ export function StudioCard({
   defaultOpen = true,
   searchQuery = '',
   keywords = '',
+  onReset,
   children,
 }: {
   title: string;
@@ -16,6 +17,7 @@ export function StudioCard({
   defaultOpen?: boolean;
   searchQuery?: string;
   keywords?: string;
+  onReset?: () => void;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -51,6 +53,17 @@ export function StudioCard({
       {isOpen && (
         <div className="space-y-3 border-t border-[var(--color-border)]/70 px-3.5 py-3">
           {children}
+          {onReset && (
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={onReset}
+                className="text-[10px] text-[var(--color-muted)] underline-offset-2 hover:text-[var(--color-accent)] hover:underline"
+              >
+                Bu bölümü sıfırla
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

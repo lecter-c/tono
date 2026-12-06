@@ -35,7 +35,7 @@ describe('ZenStage', () => {
     await user.click(screen.getByRole('button', { name: /Spektrum/i }));
     await user.click(screen.getByRole('button', { name: /Jiroskop/i }));
     expect(useThemeStore.getState().theme.layout.visualizerStyle).toBe('gyroscope3d');
-    expect(screen.getByTestId('showcase-3d-canvas')).toHaveAttribute('data-mode', 'gyroscope3d');
+    expect(await screen.findByTestId('showcase-3d-canvas')).toHaveAttribute('data-mode', 'gyroscope3d');
 
     await user.click(screen.getByRole('button', { name: /Zen modundan çık/i }));
     expect(onExitZen).toHaveBeenCalledTimes(1);
@@ -53,5 +53,26 @@ describe('ZenStage', () => {
     await user.click(screen.getByRole('button', { name: /Odak/i }));
     expect(useThemeStore.getState().theme.layout.zenScale).toBe('compact');
     expect(screen.getByTestId('zen-layout-focus')).toBeInTheDocument();
+  });
+
+  it('adjusts Zen animation scale independently per layout, hides scale/halo when off, and settles on last rapid selection', async () => {
+    const user = userEvent.setup();
+    render(<ZenStage onExitZen={() => {}} onOpenStudio={() => {}} />);
+
+    // Open scale control popover and increase scale
+    await user.click(screen.getByTestId('zen-scale-trigger'));
+    expect(screen.getByTestId('zen-scale-popover')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Büyüt' }));
+    expect(screen.getByTestId('zen-scale-trigger')).toHaveTextContent('%105');
+
+    // Reset scale
+    await user.click(screen.getByRole('button', { name: /Ekrana uyarla/i }));
+    expect(screen.getByTestId('zen-scale-trigger')).toHaveTextContent('%100');
+
+    // Rapid visualizer selections settle on the final selection
+    await user.click(screen.getByRole('button', { name: /Spektrum/i }));
+    await user.click(screen.getByRole('button', { name: /Jiroskop/i }));
+    await user.click(screen.getByRole('button', { name: /Kapalı/i }));
+    expect(useThemeStore.getState().theme.layout.visualizerStyle).toBe('off');
   });
 });

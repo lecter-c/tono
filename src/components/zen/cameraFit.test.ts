@@ -39,4 +39,19 @@ describe('computeSafeCameraDistance', () => {
     }
     geo.dispose();
   });
+
+  it('keeps Sculpture3D inside NDC [-1, 1] across ultrawide, square, and narrow aspect ratios at max rhythm expansion', () => {
+    const aspects = [21 / 9, 16 / 9, 1, 3 / 4];
+    const dists = aspects.map((a) => computeSafeCameraDistance(1.28, 38, a, 1.42, 1.18));
+    dists.forEach((d, idx) => {
+      const cam = new THREE.PerspectiveCamera(38, aspects[idx], 0.1, 100);
+      cam.position.set(0, 0, d);
+      cam.updateMatrixWorld();
+      const maxExtent = 1.28 * 1.42;
+      const top = new THREE.Vector3(0, maxExtent, 0).project(cam);
+      const right = new THREE.Vector3(maxExtent, 0, 0).project(cam);
+      expect(Math.abs(top.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(right.x)).toBeLessThanOrEqual(1);
+    });
+  });
 });

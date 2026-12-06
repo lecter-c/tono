@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Box, LayoutGrid, Palette, RotateCcw, Search, Sparkles, SwatchBook, X } from 'lucide-react';
+import { Box, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, SwatchBook, Undo2, X } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { ColorFontTab } from './ColorFontTab';
 import { Deck3DTab } from './Deck3DTab';
 import { LayoutCodeTab } from './LayoutCodeTab';
@@ -24,6 +25,12 @@ const TAB_ITEMS = [
 
 export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioProps) {
   const resetTheme = useThemeStore((s) => s.resetTheme);
+  const undoTheme = useThemeStore((s) => s.undoTheme);
+  const redoTheme = useThemeStore((s) => s.redoTheme);
+  const canUndo = useThemeStore((s) => s.pastThemes.length > 0);
+  const canRedo = useThemeStore((s) => s.futureThemes.length > 0);
+  const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
+  const setWorkspaceDensity = useUiPreferencesStore((s) => s.setWorkspaceDensity);
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
@@ -34,20 +41,70 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
           className="fixed top-0 right-0 bottom-0 z-40 flex w-[430px] max-w-[95vw] flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)]/95 shadow-2xl backdrop-blur-xl outline-none"
         >
           <div className="space-y-2.5 border-b border-[var(--color-border)] px-4 py-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <Dialog.Title className="text-sm font-semibold text-[var(--color-text)]">
-                  Özelleştirme Stüdyosu
+                  Özelleştirme
                 </Dialog.Title>
                 <Dialog.Description className="text-[11px] text-[var(--color-muted)]">
-                  Canlı 3D donanım, yüzey efektleri, tema ve düzen kontrolü
+                  Tema, 3B oynatıcı ve yerleşim ayarları
                 </Dialog.Description>
               </div>
-              <Dialog.Close asChild>
-                <button type="button" aria-label="Stüdyoyu kapat" className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]">
-                  <X className="h-4 w-4" />
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={undoTheme}
+                  disabled={!canUndo}
+                  aria-label="Görünüm değişikliğini geri al"
+                  title="Geri al"
+                  className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)] disabled:opacity-35"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
                 </button>
-              </Dialog.Close>
+                <button
+                  type="button"
+                  onClick={redoTheme}
+                  disabled={!canRedo}
+                  aria-label="Görünüm değişikliğini yinele"
+                  title="Yinele"
+                  className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)] disabled:opacity-35"
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                </button>
+                <Dialog.Close asChild>
+                  <button type="button" aria-label="Stüdyoyu kapat" className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]">
+                    <X className="h-4 w-4" />
+                  </button>
+                </Dialog.Close>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 px-2.5 py-1.5 text-[11px]">
+              <span className="text-[var(--color-muted)]">Çalışma Alanı</span>
+              <div className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceDensity('balanced')}
+                  className={`rounded px-2 py-0.5 transition-colors ${
+                    workspaceDensity === 'balanced'
+                      ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
+                      : 'text-[var(--color-muted)]'
+                  }`}
+                >
+                  Dengeli
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceDensity('wide')}
+                  className={`rounded px-2 py-0.5 transition-colors ${
+                    workspaceDensity === 'wide'
+                      ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
+                      : 'text-[var(--color-muted)]'
+                  }`}
+                >
+                  Geniş
+                </button>
+              </div>
             </div>
 
             <div className="relative">

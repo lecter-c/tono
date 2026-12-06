@@ -63,7 +63,7 @@ function ShowcaseRig({ mode }: { mode: Showcase3DMode }) {
 
   useEffect(() => {
     const aspect = size.height > 0 ? size.width / size.height : 1;
-    camera.position.z = computeSafeCameraDistance(1.45, 36, aspect, 1.18, 1.18);
+    camera.position.z = computeSafeCameraDistance(1.52, 36, aspect, 1.24, 1.18);
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height]);
 
@@ -76,9 +76,7 @@ function ShowcaseRig({ mode }: { mode: Showcase3DMode }) {
 
   const props = {
     isPlaying,
-    bass: frameRef.current.bass,
-    mid: frameRef.current.mid,
-    energy: frameRef.current.energy,
+    rhythmRef: frameRef,
     c1,
     c2,
     reduced,
@@ -98,9 +96,25 @@ function ShowcaseRig({ mode }: { mode: Showcase3DMode }) {
   }
 }
 
-export function Showcase3DCanvas({ mode, height = 220 }: { mode: Showcase3DMode; height?: number }) {
+export function Showcase3DCanvas({
+  mode,
+  width,
+  height = 220,
+}: {
+  mode: Showcase3DMode;
+  width?: number;
+  height?: number;
+}) {
   return (
-    <div data-testid="showcase-3d-canvas" data-showcase-mode={mode} style={{ height: `${height}px` }} className="w-full max-w-lg select-none">
+    <div
+      data-testid="showcase-3d-canvas"
+      data-showcase-mode={mode}
+      style={{
+        height: `${height}px`,
+        width: width ? `${width}px` : '100%',
+      }}
+      className="max-w-full select-none"
+    >
       <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 6.2], fov: 36 }} gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}>
         <ambientLight intensity={0.75} />
         <directionalLight position={[4, 5, 4]} intensity={1.45} />

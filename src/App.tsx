@@ -25,6 +25,7 @@ import {
 } from './lib/spotify-auth';
 import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
+import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import type { ListDockPosition } from './types/theme';
 
 let spotifyBootstrapped = false;
@@ -46,13 +47,22 @@ export default function App() {
   const [zenMode, setZenMode] = useState(false);
   const [shortcutGuideExpanded, setShortcutGuideExpanded] = useState(false);
   const [draggingList, setDraggingList] = useState(false);
+  const [draggingSplit, setDraggingSplit] = useState(false);
   const [hoverZone, setHoverZone] = useState<ListDockPosition | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
   const workspaceRef = useRef<HTMLDivElement>(null);
 
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const sidebarPosition = useThemeStore((s) => s.theme.layout.sidebarPosition);
   const listDockPosition = useThemeStore((s) => s.theme.layout.listDockPosition);
   const setLayout = useThemeStore((s) => s.setLayout);
+
+  const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
+  const sideSplitRatio = useUiPreferencesStore((s) => s.sideSplitRatio);
+  const setSideSplitRatio = useUiPreferencesStore((s) => s.setSideSplitRatio);
+  const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
 
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
   const toggleZen = useCallback(() => setZenMode((v) => !v), []);
@@ -86,6 +96,8 @@ export default function App() {
       panel.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
       panel.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
     };
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const unsubMedia = usePlayerStore.subscribe((st) => {
@@ -117,6 +129,7 @@ export default function App() {
 
     return () => {
       clearInterval(timer);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       unsubMedia();
       cleanMediaHandlers();
@@ -197,39 +210,100 @@ export default function App() {
     };
   }, [draggingList, listDockPosition, setLayout]);
 
-  const isSideBySide = listDockPosition === 'left' || listDockPosition === 'right';
+  useEffect(() => {
+    if (!draggingSplit) return;
+    let latestRatio = sideSplitRatio;
+    const onMove = (e: PointerEvent) => {
+      const rect = workspaceRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const raw = (e.clientX - rect.left) / rect.width;
+      latestRatio = listDockPosition === 'right' ? 1 - raw : raw;
+      setSideSplitRatio(latestRatio, false);
+    };
+    const onUp = () => {
+      setSideSplitRatio(latestRatio, true);
+      setDraggingSplit(false);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [draggingSplit, listDockPosition, sideSplitRatio, setSideSplitRatio]);
+
+  const isNarrow = viewportWidth < 940;
+  const isSideBySide = !isNarrow && (listDockPosition === 'left' || listDockPosition === 'right');
+  const maxWidthClass = workspaceDensity === 'wide' ? 'max-w-[1520px]' : 'max-w-6xl';
+  const dockSideDockReserve =
+    viewportWidth >= 1200
+      ? studioOpen
+        ? '436px'
+        : queueOpen && pinnedQueuePanel
+          ? '340px'
+          : undefined
+      : undefined;
 
   const libraryBlock = (
     <div
       className={`flex min-h-0 min-w-0 flex-1 ${
         sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'
       }`}
-      style={{ gap: 'var(--deck-gap)' }}
+      style={{
+        gap: 'var(--deck-gap)',
+        flexBasis: isSideBySide ? `${Math.round(sideSplitRatio * 100)}%` : undefined,
+      }}
     >
       {sidebarPosition !== 'hidden' && <Sidebar />}
       <LibraryView onStartDragList={() => setDraggingList(true)} />
     </div>
   );
 
+  const splitResizer = isSideBySide ? (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Kütüphane ve oynatıcı oranını ayarla"
+      data-testid="workspace-resizer"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        setDraggingSplit(true);
+      }}
+      className="group flex w-2 shrink-0 cursor-col-resize items-center justify-center self-stretch"
+    >
+      <div className="h-14 w-1 rounded-full bg-[var(--color-border)] transition-colors group-hover:bg-[var(--color-accent)]" />
+    </div>
+  ) : null;
+
   const playerBlock = (
     <TransportDock
       onOpenStudio={() => setStudioOpen((v) => !v)}
       onOpenEq={() => setEqOpen(true)}
+      onOpenQueue={toggleQueue}
       sideBySide={isSideBySide}
+      sideWidthPx={isSideBySide ? Math.round((1 - sideSplitRatio) * 1000) : undefined}
     />
   );
 
   return (
     <div className="relative flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
-      <AmbientBackground />
+      <AmbientBackground zenMode={zenMode} />
 
       {zenMode ? (
-        <ZenStage onExitZen={exitZen} onOpenStudio={toggleStudio} />
+        <div
+          className="flex min-h-0 flex-1 flex-col transition-[padding] duration-200"
+          style={{ paddingRight: dockSideDockReserve }}
+        >
+          <ZenStage onExitZen={exitZen} onOpenStudio={toggleStudio} />
+        </div>
       ) : (
       <div
-        className="relative z-10 flex min-h-0 flex-1 flex-col"
+        className="relative z-10 flex min-h-0 flex-1 flex-col transition-[padding] duration-200"
         style={{
           padding: 'var(--deck-gap)',
+          paddingRight: dockSideDockReserve ?? 'var(--deck-gap)',
           gap: 'var(--deck-gap)',
         }}
       >
@@ -240,6 +314,7 @@ export default function App() {
             onOpenPalette={togglePalette}
             onOpenDiagnostics={() => setDiagnosticsOpen(true)}
             onToggleZen={toggleZen}
+            maxWidthClass={maxWidthClass}
           />
         )}
 
@@ -249,10 +324,10 @@ export default function App() {
         <div
           ref={workspaceRef}
           data-dock-position={listDockPosition}
-          className={`relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 ${
+          className={`relative mx-auto flex min-h-0 w-full ${maxWidthClass} flex-1 ${
             isSideBySide ? 'flex-row' : 'flex-col'
           }`}
-          style={{ gap: 'var(--deck-gap)' }}
+          style={{ gap: isSideBySide ? '4px' : 'var(--deck-gap)' }}
         >
           {listDockPosition === 'top' && (
             <>
@@ -269,12 +344,14 @@ export default function App() {
           {listDockPosition === 'left' && (
             <>
               {libraryBlock}
+              {splitResizer}
               {playerBlock}
             </>
           )}
           {listDockPosition === 'right' && (
             <>
               {playerBlock}
+              {splitResizer}
               {libraryBlock}
             </>
           )}
@@ -317,7 +394,7 @@ export default function App() {
         onToggleExpanded={toggleShortcutGuide}
         hiddenByOverlay={paletteOpen}
       />
-      <ToastStack />
+      <ToastStack onOpenQueue={() => setQueueOpen(true)} />
     </div>
   );
 }

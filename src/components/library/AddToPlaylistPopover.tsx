@@ -6,9 +6,10 @@ import type { Track } from '../../types/spotify';
 
 interface AddToPlaylistPopoverProps {
   track: Track;
+  revealOnRowHover?: boolean;
 }
 
-export function AddToPlaylistPopover({ track }: AddToPlaylistPopoverProps) {
+export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToPlaylistPopoverProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const playlists = usePlayerStore((s) => s.playlists);
@@ -33,9 +34,16 @@ export function AddToPlaylistPopover({ track }: AddToPlaylistPopoverProps) {
         <button
           type="button"
           aria-label="Listeye ekle"
+          aria-expanded={open}
           title="Listeye ekle"
           onClick={(e) => e.stopPropagation()}
-          className="rounded p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)]"
+          className={`tono-row-actions rounded p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] focus-visible:opacity-100 ${
+            revealOnRowHover
+              ? open
+                ? 'opacity-100 text-[var(--color-accent)]'
+                : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+              : 'opacity-100'
+          }`}
         >
           <Plus className="h-3.5 w-3.5" />
         </button>

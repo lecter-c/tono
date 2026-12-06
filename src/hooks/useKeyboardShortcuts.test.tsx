@@ -38,4 +38,21 @@ describe('useKeyboardShortcuts', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true, repeat: true });
     expect(onTogglePalette).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores arrow keys inside [data-theme-gallery] so theme browsing does not skip tracks', () => {
+    const { container } = render(
+      <div>
+        <Harness onToggleStudio={() => {}} />
+        <div data-theme-gallery="true">
+          <button type="button">Kart</button>
+        </div>
+      </div>
+    );
+    const btn = container.querySelector('[data-theme-gallery] button') as HTMLButtonElement;
+    btn.focus();
+    const beforeTrack = usePlayerStore.getState().playback.currentTrack?.id;
+    fireEvent.keyDown(btn, { key: 'ArrowRight' });
+    expect(usePlayerStore.getState().playback.currentTrack?.id).toBe(beforeTrack);
+  });
+
 });

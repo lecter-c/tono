@@ -1,7 +1,8 @@
 import * as Slider from '@radix-ui/react-slider';
-import { Heart, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
+import { Heart, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
@@ -10,16 +11,31 @@ import { VuMeterWidget } from './VuMeterWidget';
 interface TransportDockProps {
   onOpenStudio?: () => void;
   onOpenEq?: () => void;
+  onOpenQueue?: () => void;
   sideBySide?: boolean;
+  sideWidthPx?: number;
 }
 
-export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: TransportDockProps) {
+export function TransportDock({
+  onOpenStudio,
+  onOpenEq,
+  onOpenQueue,
+  sideBySide = false,
+  sideWidthPx,
+}: TransportDockProps) {
+  const mode = usePlayerStore((s) => s.mode);
+  const connectionStatus = usePlayerStore((s) => s.connectionStatus);
+  const devices = usePlayerStore((s) => s.devices);
+  const deviceId = usePlayerStore((s) => s.deviceId);
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
+  const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
   const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
   const volume = usePlayerStore((s) => s.playback.volume);
   const muted = usePlayerStore((s) => s.playback.muted);
   const savedTrackIds = usePlayerStore((s) => s.savedTrackIds);
+  const queueTracks = usePlayerStore((s) => s.queueTracks);
+  const spotifyQueue = usePlayerStore((s) => s.spotifyQueue);
   const toggleLike = usePlayerStore((s) => s.toggleLike);
   const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
   const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
@@ -31,18 +47,42 @@ export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: Tr
   const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+  const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
+  const activeDevice = devices.find((d) => d.id === deviceId || d.isActive);
+  const sourceLabel =
+    mode === 'local' || currentTrack?.localUrl
+      ? 'Yerel dosya'
+      : mode === 'spotify'
+        ? `Spotify${activeDevice ? ` · ${activeDevice.name}` : ''}`
+        : 'Demo';
+  const statusLabel =
+    connectionStatus === 'connecting' || connectionStatus === 'reconnecting'
+      ? 'Bağlanıyor…'
+      : isPlaying
+        ? 'Çalıyor'
+        : currentTrack
+          ? 'Duraklatıldı'
+          : 'Hazır';
+  const nextUp = mode === 'spotify' ? spotifyQueue[0] : queueTracks[0];
+  const queueCount = mode === 'spotify' ? spotifyQueue.length || queueTracks.length : queueTracks.length;
+  const maxWidthClass = workspaceDensity === 'wide' ? 'max-w-[1520px]' : 'max-w-6xl';
 
   return (
     <footer
+      style={
+        sideBySide
+          ? { width: sideWidthPx ? `${Math.min(500, Math.max(330, sideWidthPx))}px` : '370px' }
+          : undefined
+      }
       className={`deck-panel deck-transport-panel shrink-0 px-5 py-3 ${
         animatedBorder ? 'deck-panel-animated' : ''
       } ${
         sideBySide
-          ? 'flex w-[370px] flex-col justify-between gap-4'
+          ? 'flex flex-col justify-between gap-4'
           : floatingDock
-            ? 'mx-auto w-full max-w-6xl shadow-2xl'
+            ? `mx-auto w-full ${maxWidthClass} shadow-2xl`
             : 'w-full'
       }`}
     >
@@ -54,16 +94,34 @@ export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: Tr
       >
         <div
           className={`deck-oled-readout flex min-w-0 items-center justify-between gap-3 ${
-            sideBySide ? 'w-full' : 'md:w-72 md:shrink-0'
+            sideBySide ? 'w-full' : 'md:w-80 md:shrink-0'
           }`}
         >
-          <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0">
-            <div className="deck-glow-text truncate text-sm font-medium text-[var(--color-text)]">
+          <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0 flex-1">
+            <div className="mb-0.5 flex items-center gap-1.5 text-[10px] text-[var(--color-muted)]">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  isPlaying ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-muted)]/60'
+                }`}
+              />
+              <span className="truncate font-medium text-[var(--color-text)]/80">{sourceLabel}</span>
+              <span>·</span>
+              <span className="shrink-0">{statusLabel}</span>
+            </div>
+            <div
+              title={currentTrack?.name}
+              className="deck-glow-text line-clamp-1 text-sm font-semibold text-[var(--color-text)]"
+            >
               {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
             </div>
             <div className="truncate text-xs text-[var(--color-muted)]">
               {currentTrack ? currentTrack.artist : 'Başlamak için bir parçaya tıkla'}
             </div>
+            {nextUp && (
+              <div className="mt-0.5 truncate text-[10px] text-[var(--color-muted)]/85">
+                Sıradaki: <span className="text-[var(--color-text)]/80">{nextUp.name}</span>
+              </div>
+            )}
           </div>
 
           {currentTrack && (
@@ -136,6 +194,24 @@ export function TransportDock({ onOpenStudio, onOpenEq, sideBySide = false }: Tr
 
         <div className={`items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
           {!sideBySide && <VuMeterWidget />}
+          {onOpenQueue && (
+            <button
+              type="button"
+              onClick={onOpenQueue}
+              data-testid="transport-queue-btn"
+              aria-label="Sıra"
+              title="Sıradaki Parçalar (Q)"
+              className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-xs text-[var(--color-text)] hover:border-[var(--color-accent)]"
+            >
+              <ListOrdered className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <span>Sıra</span>
+              {queueCount > 0 && (
+                <span className="rounded-full bg-[var(--color-bg)] px-1.5 font-mono text-[10px] tabular-nums text-[var(--color-accent)]">
+                  {queueCount}
+                </span>
+              )}
+            </button>
+          )}
           {onOpenEq && (
             <button
               type="button"

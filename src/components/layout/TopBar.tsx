@@ -3,6 +3,7 @@ import * as Popover from '@radix-ui/react-popover';
 import {
   Activity,
   ArrowDownToLine,
+  ChevronDown,
   Command,
   FileAudio,
   Heart,
@@ -18,6 +19,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
 import { DevicePickerPopover } from '../spotify/DevicePickerPopover';
+import { ThemeGallery } from '../ui/ThemeGallery';
 
 interface TopBarProps {
   onOpenStudio: () => void;
@@ -25,6 +27,7 @@ interface TopBarProps {
   onOpenPalette?: () => void;
   onOpenDiagnostics?: () => void;
   onToggleZen?: () => void;
+  maxWidthClass?: string;
 }
 
 export function TopBar({
@@ -33,6 +36,7 @@ export function TopBar({
   onOpenPalette,
   onOpenDiagnostics,
   onToggleZen,
+  maxWidthClass = 'max-w-6xl',
 }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
@@ -45,6 +49,7 @@ export function TopBar({
   const [updateInfo, setUpdateInfo] = useState<UpdateStatus | null>(null);
   const [updating, setUpdating] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -74,10 +79,11 @@ export function TopBar({
 
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const customPresets = useThemeStore((s) => s.customPresets);
-  const applyPreset = useThemeStore((s) => s.applyPreset);
+  const currentColors = useThemeStore((s) => s.theme.colors);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
+  const activePreset = allPresets.find((p) => p.id === activePresetId);
 
   const isLive = mode === 'spotify' && sdkReady && !needsReconnect;
   const dotColor = needsReconnect
@@ -98,7 +104,7 @@ export function TopBar({
 
   return (
     <header
-      className={`deck-panel deck-topbar mx-auto flex h-11 w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-4 ${
+      className={`deck-panel deck-topbar mx-auto flex h-11 w-full ${maxWidthClass} shrink-0 items-center justify-between gap-3 px-4 ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
@@ -231,23 +237,46 @@ export function TopBar({
         )}
       </nav>
 
-      {/* Right: Compact Theme Picker, Spotify Devices (only when live), Tools Menu, Studio */}
+      {/* Right: Visual Theme Gallery Popover, Spotify Devices (only when live), Tools Menu, Studio */}
       <div className="flex items-center gap-1.5">
-        <select
-          aria-label="Hızlı Tema Seçimi"
-          value={activePresetId ?? ''}
-          onChange={(e) => {
-            if (e.target.value) applyPreset(e.target.value);
-          }}
-          className="hidden max-w-[144px] truncate rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 px-2.5 py-1 text-[11px] text-[var(--color-muted)] outline-none transition-colors hover:text-[var(--color-text)] focus:border-[var(--color-accent)] sm:block"
-        >
-          {!activePresetId && <option value="">Özel</option>}
-          {allPresets.map((preset) => (
-            <option key={preset.id} value={preset.id}>
-              {preset.name}
-            </option>
-          ))}
-        </select>
+        <Popover.Root open={themeOpen} onOpenChange={setThemeOpen}>
+          <Popover.Trigger asChild>
+            <button
+              type="button"
+              data-testid="topbar-theme-trigger"
+              aria-label="Hızlı Tema Seçimi"
+              title="Tema Galerisini Aç"
+              className="flex h-7 items-center gap-1.5 rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 px-2.5 text-[11px] text-[var(--color-text)] outline-none transition-colors hover:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+            >
+              <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+                <span className="h-2 w-2 rounded-full border border-white/20" style={{ backgroundColor: currentColors.accent }} />
+                <span className="h-2 w-2 rounded-full border border-white/20" style={{ backgroundColor: currentColors.accentSecondary }} />
+              </span>
+              <span className="hidden max-w-[118px] truncate sm:inline">
+                {activePreset ? activePreset.name : 'Özel'}
+              </span>
+              <ChevronDown className="h-3 w-3 text-[var(--color-muted)]" />
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              align="end"
+              sideOffset={8}
+              data-testid="topbar-theme-popover"
+              className="deck-panel tono-panel-pop z-50 max-h-[75vh] w-[min(94vw,470px)] overflow-y-auto p-3 shadow-2xl outline-none"
+            >
+              <div className="mb-2 flex items-center justify-between px-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--color-muted)]">
+                  Tema Galerisi
+                </span>
+                <span className="font-mono text-[10px] text-[var(--color-muted)]">
+                  {allPresets.length} tema
+                </span>
+              </div>
+              <ThemeGallery onSelect={() => setThemeOpen(false)} />
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
 
         <DevicePickerPopover />
 

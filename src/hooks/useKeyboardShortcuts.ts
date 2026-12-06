@@ -61,6 +61,13 @@ export function useKeyboardShortcuts({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('[data-theme-gallery], [data-radix-popper-content-wrapper]') &&
+        e.key !== 'Escape'
+      ) {
+        return;
+      }
 
       const activeTag = document.activeElement?.tagName;
       if (e.key === ' ' && (activeTag === 'BUTTON' || activeTag === 'A')) return;

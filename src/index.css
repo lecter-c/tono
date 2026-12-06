@@ -2,6 +2,8 @@
 @import "./styles/uiverse.css";
 @import "./styles/shells.css";
 @import "./styles/visuals2.css";
+@import "./styles/motion.css";
+@import "./styles/hierarchy.css";
 
 :root {
   --color-bg: #07090f;
@@ -174,6 +176,8 @@ textarea {
 }
 
 .deck-glow-text {
+  padding: 0.16em 0.24em;
+  margin: -0.16em -0.24em;
   text-shadow: 0 0 calc(var(--glow-spread) * 0.65 * var(--glow-enabled))
     color-mix(in srgb, var(--glow-color) calc(var(--glow-intensity) * 75%), transparent);
 }
