@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Activity, ArrowDownToLine, Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
+import {
+  Activity,
+  ArrowDownToLine,
+  Command,
+  FileAudio,
+  Heart,
+  Maximize2,
+  MoreHorizontal,
+  PictureInPicture2,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { applyUpdate, checkForUpdate, type UpdateStatus } from '../../lib/updater';
 import { usePlayerStore } from '../../store/playerStore';
@@ -15,7 +27,13 @@ interface TopBarProps {
   onToggleZen?: () => void;
 }
 
-export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagnostics, onToggleZen }: TopBarProps) {
+export function TopBar({
+  onOpenStudio,
+  onOpenConnect,
+  onOpenPalette,
+  onOpenDiagnostics,
+  onToggleZen,
+}: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
   const needsReconnect = usePlayerStore((s) => s.needsReconnect);
@@ -26,6 +44,7 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
 
   const [updateInfo, setUpdateInfo] = useState<UpdateStatus | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -57,7 +76,6 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
   const customPresets = useThemeStore((s) => s.customPresets);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
-  const shellDesign = useThemeStore((s) => s.theme.layout.shellDesign);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
 
@@ -70,35 +88,26 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
         ? '#f59e0b'
         : 'var(--color-accent)';
 
-  const statusText =
-    shellDesign === 'tactical'
-      ? needsReconnect
-        ? 'ERR::AUTH'
-        : isLive
-          ? 'SYS::LIVE'
-          : mode === 'spotify'
-            ? 'SYS::SYNC'
-            : 'SYS::DEMO'
-      : needsReconnect
-        ? 'TEKRAR BAĞLAN'
-        : isLive
-          ? 'LIVE'
-          : mode === 'spotify'
-            ? 'SYNC'
-            : 'DEMO';
+  const statusTooltip = needsReconnect
+    ? 'Spotify oturumu sona erdi — tekrar bağlan'
+    : isLive
+      ? 'Spotify canlı bağlı — bağlantı ayarları'
+      : mode === 'spotify'
+        ? 'Spotify senkronize ediliyor — bağlantı ayarları'
+        : 'Demo Modu — Spotify hesabını bağla';
 
   return (
     <header
-      className={`deck-panel deck-topbar mx-auto flex h-12 w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-4 ${
+      className={`deck-panel deck-topbar mx-auto flex h-11 w-full max-w-6xl shrink-0 items-center justify-between gap-3 px-4 ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      {/* Left: Custom Tono emblem + wordmark (dynamically adapts to active theme colors) */}
-      <div className="flex items-center gap-3.5">
+      {/* Left: Clean Tono emblem + minimal status dot */}
+      <div className="flex items-center gap-2.5">
         <div className="flex items-center" aria-label="Tono">
           <svg
             viewBox="42 28 710 200"
-            className="h-6 w-auto shrink-0 transition-all duration-300"
+            className="h-[22px] w-auto shrink-0 transition-all duration-300"
             role="img"
             style={{
               filter:
@@ -145,6 +154,23 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
           </svg>
         </div>
 
+        <button
+          type="button"
+          onClick={onOpenConnect}
+          title={statusTooltip}
+          aria-label={statusTooltip}
+          className="group flex items-center gap-1.5 rounded-full px-1.5 py-1 text-[10px] font-mono tracking-[0.14em] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
+        >
+          <span
+            className="h-2 w-2 rounded-full transition-transform group-hover:scale-125"
+            style={{
+              backgroundColor: dotColor,
+              boxShadow: `0 0 8px ${dotColor}`,
+            }}
+          />
+          {needsReconnect && <span className="text-rose-400">TEKRAR BAĞLAN</span>}
+        </button>
+
         {updateInfo?.updateAvailable && (
           <button
             type="button"
@@ -157,43 +183,22 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
             <span>{updating ? 'Güncelleniyor…' : `v${updateInfo.latestVersion}`}</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={onOpenConnect}
-          title={
-            needsReconnect
-              ? 'Spotify oturumu sona erdi — tekrar bağlan'
-              : isLive
-                ? 'Spotify canlı bağlı — bağlantı ayarları'
-                : 'Spotify hesabını bağla'
-          }
-          className="group flex items-center gap-2 rounded px-1.5 py-1 text-[10px] font-mono tracking-[0.18em] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
-        >
-          <span
-            className="h-2 w-2 rounded-full transition-transform group-hover:scale-125"
-            style={{
-              backgroundColor: dotColor,
-              boxShadow: `0 0 8px ${dotColor}`,
-            }}
-          />
-          {shellDesign !== 'editorial' && (
-            <span className={needsReconnect ? 'text-rose-400' : ''}>{statusText}</span>
-          )}
-        </button>
       </div>
 
-      {/* Center: Icon-only Search & Icon-only Liked Songs */}
-      <nav className="flex items-center gap-2" aria-label="Üst Gezinme">
+      {/* Center: Clean unified 3-icon pill (Search, Liked, Zen) */}
+      <nav
+        className="flex items-center gap-1 rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 p-0.5"
+        aria-label="Üst Gezinme"
+      >
         <button
           type="button"
           aria-label="Arama"
           title="Arama (/)"
           onClick={() => setActiveView('search')}
-          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
+          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
             activeView === 'search'
-              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
+              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
           }`}
         >
           <Search className="h-3.5 w-3.5" />
@@ -204,10 +209,10 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
           aria-label="Beğendiklerim"
           title={`Beğendiklerim (${likedTotal})`}
           onClick={() => setActiveView('liked')}
-          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
+          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
             activeView === 'liked'
-              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
+              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
           }`}
         >
           <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
@@ -219,49 +224,22 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
             aria-label="Zen Modu"
             title="Zen Sahne Modu (Z)"
             onClick={onToggleZen}
-            className="uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] hover:text-[var(--color-accent)]"
+            className="flex h-7 w-8 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:text-[var(--color-accent)]"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
         )}
-
-        <button
-          type="button"
-          aria-label="Yerel Ses Dosyaları"
-          title="Yerel Ses Dosyaları (Gerçek FFT)"
-          onClick={() => setActiveView('local')}
-          className={`uiverse-btn deck-dock-icon flex h-8 w-8 items-center justify-center rounded-full border ${
-            activeView === 'local'
-              ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)]'
-          }`}
-        >
-          <FileAudio className="h-3.5 w-3.5" />
-        </button>
       </nav>
 
-      {/* Right: Device picker, PiP Mini Deck, theme selector + minimal Studio trigger */}
-      <div className="flex items-center gap-2">
-        <DevicePickerPopover />
-
-        {isDocumentPipSupported() && (
-          <button
-            type="button"
-            onClick={() => void openMiniPipDeck()}
-            title="Her Zaman Üstte Mini Deck"
-            aria-label="Her Zaman Üstte Mini Deck"
-            className="uiverse-btn deck-dock-icon hidden h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[var(--color-muted)] hover:text-[var(--color-accent)] sm:flex"
-          >
-            <PictureInPicture2 className="h-3.5 w-3.5" />
-          </button>
-        )}
+      {/* Right: Compact Theme Picker, Spotify Devices (only when live), Tools Menu, Studio */}
+      <div className="flex items-center gap-1.5">
         <select
           aria-label="Hızlı Tema Seçimi"
           value={activePresetId ?? ''}
           onChange={(e) => {
             if (e.target.value) applyPreset(e.target.value);
           }}
-          className="hidden rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2.5 py-1 text-[11px] text-[var(--color-muted)] outline-none hover:text-[var(--color-text)] focus:border-[var(--color-accent)] sm:block"
+          className="hidden max-w-[144px] truncate rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 px-2.5 py-1 text-[11px] text-[var(--color-muted)] outline-none transition-colors hover:text-[var(--color-text)] focus:border-[var(--color-accent)] sm:block"
         >
           {!activePresetId && <option value="">Özel</option>}
           {allPresets.map((preset) => (
@@ -271,40 +249,101 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
           ))}
         </select>
 
-        {onOpenPalette && (
-          <button
-            type="button"
-            onClick={onOpenPalette}
-            title="Komut Paleti (Ctrl+K)"
-            aria-label="Komut Paleti"
-            className="uiverse-btn flex h-8 items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
-          >
-            <Command className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            <kbd className="hidden font-mono text-[10px] sm:inline">Ctrl+K</kbd>
-          </button>
-        )}
+        <DevicePickerPopover />
 
-        {onOpenDiagnostics && (
-          <button
-            type="button"
-            onClick={onOpenDiagnostics}
-            title="Tanılama & MIDI"
-            aria-label="Tanılama ve MIDI"
-            className="uiverse-btn deck-dock-icon hidden h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/70 text-[var(--color-muted)] hover:text-[var(--color-accent)] sm:flex"
-          >
-            <Activity className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <Popover.Root open={toolsOpen} onOpenChange={setToolsOpen}>
+          <Popover.Trigger asChild>
+            <button
+              type="button"
+              aria-label="Araçlar"
+              title="Araçlar (Yerel Ses, PiP, Komut Paleti, MIDI)"
+              className={`flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 transition-colors ${
+                activeView === 'local'
+                  ? 'text-[var(--color-accent)]'
+                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" />
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              align="end"
+              sideOffset={8}
+              className="deck-panel z-50 w-52 space-y-1 p-1.5 text-xs shadow-2xl outline-none"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('local');
+                  setToolsOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--color-surface-elevated)] ${
+                  activeView === 'local' ? 'text-[var(--color-accent)]' : 'text-[var(--color-text)]'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <FileAudio className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  Yerel Ses (FFT)
+                </span>
+              </button>
+
+              {isDocumentPipSupported() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    void openMiniPipDeck();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                >
+                  <PictureInPicture2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  Mini Deck (PiP)
+                </button>
+              )}
+
+              {onOpenPalette && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onOpenPalette();
+                  }}
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Command className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    Komut Paleti
+                  </span>
+                  <kbd className="font-mono text-[10px] text-[var(--color-muted)]">Ctrl+K</kbd>
+                </button>
+              )}
+
+              {onOpenDiagnostics && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onOpenDiagnostics();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                >
+                  <Activity className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  Tanılama & MIDI
+                </button>
+              )}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
 
         <button
           type="button"
           onClick={onOpenStudio}
           title="Özelleştir (C)"
           aria-label="Özelleştir"
-          className="uiverse-btn flex h-8 items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 text-xs text-[var(--color-text)]"
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-accent)] transition-transform hover:scale-105"
         >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-          <kbd className="font-mono text-[10px] text-[var(--color-muted)]">C</kbd>
+          <SlidersHorizontal className="h-3.5 w-3.5" />
         </button>
       </div>
     </header>
