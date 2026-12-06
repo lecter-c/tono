@@ -92,6 +92,21 @@ describe('Playlist delete/rename & Local catalog + Spotify session isolation', (
     expect(playMock).toHaveBeenCalled();
   });
 
+  it('restores the current quiet level before switching from local audio back to Tono Spotify', async () => {
+    const setVolume = vi.fn().mockResolvedValue(undefined);
+    const play = vi.fn().mockResolvedValue(undefined);
+    usePlayerStore.setState({
+      mode: 'local', sessionMode: 'spotify', playbackSource: 'local',
+      deviceId: 'tono', localDeviceId: 'tono',
+      sdkController: { setVolume, disconnect: vi.fn() } as any,
+      apiClient: { play } as any,
+      playback: { ...usePlayerStore.getState().playback, volume: 0.01, muted: false },
+    });
+    await usePlayerStore.getState().playTrack(DEMO_LIKED_TRACKS[0]);
+    expect(setVolume).toHaveBeenCalledWith(0.01);
+    expect(setVolume.mock.invocationCallOrder[0]).toBeLessThan(play.mock.invocationCallOrder[0]);
+  });
+
   it('manages local folders, local playlists, reordering, likes without Spotify API, and context-scoped nextTrack', async () => {
     const playSpy = vi.spyOn(localAudioEngine, 'play').mockResolvedValue(180_000);
     const saveTrackMock = vi.fn();

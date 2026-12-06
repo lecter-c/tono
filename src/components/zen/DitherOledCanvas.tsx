@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
+import { sizeCanvas } from '../../lib/renderQuality';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -35,6 +37,7 @@ export function DitherOledCanvas({
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dpr = useRenderDpr('canvas');
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,8 +58,8 @@ export function DitherOledCanvas({
       width = canvas.clientWidth || 260;
       cols = Math.max(24, Math.floor(width / pixelSize));
       rows = Math.max(12, Math.floor(height / pixelSize));
-      canvas.width = cols * pixelSize;
-      canvas.height = rows * pixelSize;
+      sizeCanvas(canvas, ctx, width, height, dpr);
+      ctx.imageSmoothingEnabled = false;
     };
     resize();
 
@@ -77,7 +80,7 @@ export function DitherOledCanvas({
       const [r2, g2, b2] = hexToRgb(colors.accentSecondary);
 
       ctx.fillStyle = '#05070c';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, width, height);
 
       const speed = pb.isPlaying ? 1.8 + frame.mid * 1.4 : 0.35;
 
@@ -123,7 +126,7 @@ export function DitherOledCanvas({
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
-  }, [height, pixelSize, width]);
+  }, [height, pixelSize, width, dpr]);
 
   return (
     <canvas

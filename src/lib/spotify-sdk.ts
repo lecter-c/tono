@@ -1,4 +1,5 @@
 import type { RepeatMode, Track } from '../types/spotify';
+import { volumeToGain } from './volume';
 
 declare global {
   interface Window {
@@ -50,6 +51,7 @@ export interface SpotifySdkPlayer {
 
 export interface SdkCallbacks {
   getAccessToken: () => Promise<string>;
+  getVolume: () => number;
   onReady: (deviceId: string) => void;
   onStateChange: (update: {
     currentTrack: Track | null;
@@ -94,6 +96,8 @@ function loadSpotifySdkScript(): Promise<void> {
 
 export class SpotifyWebPlayerController {
   private player: SpotifySdkPlayer | null = null;
+  private pendingVolume: number | null = null;
+  private volumeSync: Promise<void> | null = null;
 
   async init(callbacks: SdkCallbacks): Promise<void> {
     await loadSpotifySdkScript();
@@ -107,10 +111,18 @@ export class SpotifyWebPlayerController {
       getOAuthToken: (cb) => {
         void callbacks.getAccessToken().then(cb).catch(() => cb(''));
       },
-      volume: 0.75,
+      volume: volumeToGain(callbacks.getVolume()),
     });
 
-    player.addListener('ready', ({ device_id }) => callbacks.onReady(device_id));
+    player.addListener('ready', async ({ device_id }) => {
+      if (this.player !== player) return;
+      try {
+        await this.setVolume(callbacks.getVolume());
+        if (this.player === player) callbacks.onReady(device_id);
+      } catch {
+        if (this.player === player) callbacks.onError('Spotify ses seviyesi eşitlenemedi; yeniden bağlanmayı deneyin.');
+      }
+    });
     player.addListener('not_ready', () => callbacks.onError('Spotify oynatıcı cihazı çevrimdışı oldu.'));
     player.addListener('initialization_error', ({ message }) => callbacks.onError(message));
     player.addListener('authentication_error', ({ message }) => callbacks.onError(message));
@@ -167,12 +179,42 @@ export class SpotifyWebPlayerController {
     await this.player?.seek(Math.max(0, Math.round(positionMs)));
   }
 
-  async setVolume(volume: number): Promise<void> {
-    await this.player?.setVolume(Math.max(0, Math.min(1, volume)));
+  setVolume(volume: number): Promise<void> {
+    this.pendingVolume = volumeToGain(volume);
+    if (this.volumeSync) return this.volumeSync;
+    const player = this.player;
+    if (!player) return Promise.resolve();
+    // Install ownership before starting work, then release it inside the drain.
+    // A .finally() microtask would leave a gap in which the last value is lost.
+    let resolve!: () => void;
+    let reject!: (error: unknown) => void;
+    const sync = new Promise<void>((ok, fail) => { resolve = ok; reject = fail; });
+    this.volumeSync = sync;
+    void this.flushVolume(player).then(resolve, reject);
+    return sync;
+  }
+
+  private async flushVolume(player: SpotifySdkPlayer): Promise<void> {
+    try {
+      while (this.player === player && this.pendingVolume !== null) {
+        const value = this.pendingVolume;
+        this.pendingVolume = null;
+        try {
+          await player.setVolume(value);
+        } catch (error) {
+          // A newer quiet/mute command must still run if an older request failed.
+          if (this.player !== player || this.pendingVolume === null) throw error;
+        }
+      }
+    } finally {
+      if (this.player === player) this.volumeSync = null;
+    }
   }
 
   disconnect(): void {
     this.player?.disconnect();
     this.player = null;
+    this.pendingVolume = null;
+    this.volumeSync = null;
   }
 }

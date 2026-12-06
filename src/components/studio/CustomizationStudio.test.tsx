@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CustomizationStudio } from './CustomizationStudio';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 
 describe('CustomizationStudio', () => {
   beforeEach(() => useThemeStore.getState().resetTheme());
@@ -31,6 +32,17 @@ describe('CustomizationStudio', () => {
     await user.click(screen.getByRole('button', { name: /Sıvı Cam/i }));
     await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
     expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
+  });
+
+  it('offers playlist stages and render quality in the layout tab', async () => {
+    const user = userEvent.setup();
+    render(<CustomizationStudio open onOpenChange={() => {}} />);
+    await user.click(screen.getByRole('tab', { name: /Düzen/i }));
+    await user.click(screen.getByRole('button', { name: 'Halka Sahne' }));
+    await user.click(screen.getByRole('button', { name: 'Net' }));
+    expect(useUiPreferencesStore.getState().playlistBarMode).toBe('ring');
+    expect(useUiPreferencesStore.getState().renderQuality).toBe('sharp');
+    act(() => useUiPreferencesStore.getState().resetUiPreferences());
   });
 
   it('renders schematic mini deck previews on theme cards without any images', async () => {

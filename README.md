@@ -43,6 +43,14 @@ Tono connects directly with your own free Spotify Developer Client ID (tokens st
 
 ---
 
+## Liste Yerleşimleri, Netlik ve Ses
+
+- Liste gezginindeki **Liste yerleşimi** menüsünden **Üst Vitrin**, **Kompakt Raf**, **Sol Akış**, **Sağ Akış** veya **Halka Sahne** seçilebilir. Üst/sol/sağ aynı perspektif çarkın yönleridir; yan çarkların ek arka paneli yoktur. Renk temaları bu tercihi değiştirmez.
+- **Halka Sahne:** parça listesi üstte tam genişlikte, perspektif elips ortada, oynatıcı alttadır. Ön kart büyük, arka kartlar daha küçüktür; kartlar elips boyunca hareket eder. Görünür kart sayısı pencere genişliğine göre belirlenir. Çalışma alanı yan boşlukları kullanır; kaydırma rayları aktif temaya uyar.
+- **Yerel Kütüphane** açıldığında gezgin yerel listelere geçer: Tüm Parçalar, Yerel Beğenilenler ve kendi listelerin. Spotify ve yerel gezinme odakları ayrıdır; kaydırma müziği değiştirmez, tıklama listeyi açar.
+- Stüdyo → **Düzen** → **Liste Sahnesi & Ekran Netliği** bölümünde çizim kalitesi **Otomatik / Net / Performans** olarak seçilebilir. Dar alanda yerleşim geçici olarak kompakt rafa döner, tercih korunur.
+- Spotify'ın Tono içindeki oynatıcısı ve yerel ses, düşük seviyelerde hassas bir ses eğrisi kullanır. 3D ses düğmesi tekerlekle %1, **Shift + tekerlekle %0,1** adımlarla değişir. Uzak Spotify cihazları kendi tam yüzde ses kontrolünü kullanmaya devam eder.
+
 ## Keyboard Shortcuts
 
 | Key | Action |

@@ -1,3 +1,5 @@
+import { useRenderDpr } from '../../hooks/useRenderDpr';
+
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -105,6 +107,7 @@ export function Showcase3DCanvas({
   width?: number;
   height?: number;
 }) {
+  const dpr = useRenderDpr('canvas');
   return (
     <div
       data-testid="showcase-3d-canvas"
@@ -115,7 +118,7 @@ export function Showcase3DCanvas({
       }}
       className="max-w-full select-none"
     >
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 6.2], fov: 36 }} gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}>
+      <Canvas dpr={dpr} camera={{ position: [0, 0, 6.2], fov: 36 }} gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}>
         <ambientLight intensity={0.75} />
         <directionalLight position={[4, 5, 4]} intensity={1.45} />
         <directionalLight position={[-4, -3, 3]} intensity={0.65} />

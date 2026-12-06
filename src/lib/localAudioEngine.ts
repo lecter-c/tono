@@ -1,4 +1,5 @@
 import { EQ_FREQUENCIES } from './eqPresets';
+import { volumeToGain } from './volume';
 import type { RhythmFrame } from './rhythmEngine';
 import type { Track } from '../types/spotify';
 
@@ -204,7 +205,7 @@ class LocalAudioEngine {
       audio.src = track.localUrl;
       this.activeUrls[nextIdx] = track.localUrl;
     }
-    audio.volume = Math.max(0, Math.min(1, volume));
+    audio.volume = volumeToGain(volume);
     this.activeDeck = nextIdx;
 
     const prevAudio = this.decks[prevIdx];
@@ -254,7 +255,7 @@ class LocalAudioEngine {
   }
 
   setVolume(volume: number): void {
-    const v = Math.max(0, Math.min(1, volume));
+    const v = volumeToGain(volume);
     if (this.decks[0]) this.decks[0].volume = v;
     if (this.decks[1]) this.decks[1].volume = v;
   }

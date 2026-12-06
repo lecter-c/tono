@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FileAudio, Folder, FolderPlus, ListPlus, Plus, Trash2, X } from 'lucide-react';
+import { FileAudio, Folder, FolderPlus, GripHorizontal, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -7,7 +7,7 @@ import type { Track } from '../../types/spotify';
 import { LocalCatalogSidebar } from './LocalCatalogSidebar';
 import { TrackList } from './TrackList';
 
-export function LocalCatalogView() {
+export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => void } = {}) {
   const localTracks = usePlayerStore((s) => s.localTracks);
   const localFolders = usePlayerStore((s) => s.localFolders);
   const localPlaylists = usePlayerStore((s) => s.localPlaylists);
@@ -105,6 +105,7 @@ export function LocalCatalogView() {
     <main onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files); }} className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${animatedBorder ? 'deck-panel-animated' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3">
         <div className="flex items-center gap-2.5">
+          {onStartDragList && <button type="button" aria-label="Listeyi sürükle ve yerleştir" title="Listeyi sürükle ve yerleştir" onPointerDown={(e) => { e.preventDefault(); onStartDragList(); }} className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-accent)]"><GripHorizontal className="h-4 w-4" /></button>}
           <FileAudio className="h-4 w-4 text-[var(--color-accent)]" />
           <div>
             <h2 className="text-sm font-semibold text-[var(--color-text)]">

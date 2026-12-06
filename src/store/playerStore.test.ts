@@ -7,6 +7,22 @@ describe('playerStore', () => {
     usePlayerStore.getState().resetToDemo();
   });
 
+  it('mutes and restores the selected remote device rather than the local SDK', async () => {
+    const remoteVolume = vi.fn().mockResolvedValue(undefined);
+    const sdkVolume = vi.fn().mockResolvedValue(undefined);
+    usePlayerStore.setState({
+      mode: 'spotify', playbackSource: 'spotify', deviceId: 'remote', localDeviceId: 'tono',
+      apiClient: { setVolume: remoteVolume } as any,
+      sdkController: { setVolume: sdkVolume, disconnect: vi.fn() } as any,
+      playback: { ...usePlayerStore.getState().playback, volume: 0.08, muted: false },
+    });
+    await usePlayerStore.getState().toggleMute();
+    expect(remoteVolume).toHaveBeenLastCalledWith(0, 'remote');
+    await usePlayerStore.getState().toggleMute();
+    expect(remoteVolume).toHaveBeenLastCalledWith(8, 'remote');
+    expect(sdkVolume).not.toHaveBeenCalled();
+  });
+
   it('cycles repeat modes off -> context -> track -> off and toggles shuffle', async () => {
     const s = usePlayerStore.getState();
     expect(s.playback.repeatMode).toBe('off');

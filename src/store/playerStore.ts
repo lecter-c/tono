@@ -496,6 +496,12 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       localAudioEngine.pause();
       set({ mode: 'spotify', playbackSource: 'spotify', connectionStatus: 'starting' });
       try {
+        // Local playback can change the UI level while the Spotify SDK is paused.
+        // Restore that level before starting Spotify again, without Web API rounding.
+        if (sdkController && deviceId === localDeviceId) {
+          await sdkController.setVolume(playback.muted ? 0 : playback.volume);
+          if (actionId !== playbackActionCounter) return;
+        }
         if (contextUri && contextUri.startsWith('spotify:playlist:')) {
           await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
         } else if (contextTracks && contextTracks.length > 0) {
@@ -705,7 +711,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleMute: async () => {
-      const { playback, mode, playbackSource, sdkController } = get();
+      const { playback, mode, playbackSource, sdkController, apiClient, deviceId, localDeviceId } = get();
       const nextMuted = !playback.muted;
       const effectiveVol = nextMuted ? 0 : playback.volume || 0.6;
       set({
@@ -721,7 +727,11 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       }
       if (playbackSource === 'spotify' || mode === 'spotify') {
         try {
-          await sdkController?.setVolume(effectiveVol);
+          if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) {
+            await apiClient.setVolume(effectiveVol * 100, deviceId);
+          } else {
+            await sdkController?.setVolume(effectiveVol);
+          }
         } catch {
           // Non-fatal
         }
@@ -1255,6 +1265,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
         await sdkController.init({
           getAccessToken: async () => (await ensureFreshToken()) ?? '',
+          getVolume: () => get().playback.muted ? 0 : get().playback.volume,
           onReady: (deviceId) => {
             if (attemptId !== connectionAttemptCounter) return;
             set({ deviceId, localDeviceId: deviceId, sdkReady: true, connectionStatus: 'ready' });

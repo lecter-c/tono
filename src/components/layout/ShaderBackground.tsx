@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
@@ -192,6 +193,7 @@ function ShaderPlane({ mode }: { mode: ShaderBgMode }) {
 }
 
 export function ShaderBackground({ mode }: { mode: ShaderBgMode }) {
+  const dpr = useRenderDpr('background');
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       shaderMouse.x = e.clientX / Math.max(1, window.innerWidth);
@@ -203,7 +205,7 @@ export function ShaderBackground({ mode }: { mode: ShaderBgMode }) {
 
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={dpr}
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
     >
       <ShaderPlane mode={mode} />

@@ -4,6 +4,8 @@
 @import "./styles/visuals2.css";
 @import "./styles/motion.css";
 @import "./styles/hierarchy.css";
+@import "./styles/clarity.css";
+@import "./styles/playlistStage.css";
 
 :root {
   --color-bg: #07090f;
@@ -121,24 +123,7 @@ textarea {
   transform: translate3d(0, 7px, 0) scale(0.98);
 }
 
-/* Spatial View Transition when opening a playlist or switching views */
-@keyframes spatial-stage-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.978);
-    filter: blur(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
-  }
-}
-
-.spatial-stage-transition {
-  animation: spatial-stage-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity, filter;
-}
+/* Content entrance animations live in clarity.css; no resting blur/scale layer. */
 
 @keyframes deck-border-breathe {
   0%, 100% {
@@ -199,6 +184,15 @@ textarea {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Standard scrollbar styling takes priority over vendor pseudo-elements in
+   current Chromium. Always specify thumb AND track when requesting thin bars. */
+* {
+  scrollbar-color: color-mix(in srgb, var(--color-accent) 32%, var(--color-muted)) color-mix(in srgb, var(--color-bg) 80%, var(--color-surface));
+}
+@media (forced-colors: active) {
+  * { scrollbar-color: auto; }
 }
 
 ::-webkit-scrollbar {

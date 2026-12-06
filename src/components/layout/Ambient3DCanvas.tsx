@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useThemeStore } from '../../store/themeStore';
@@ -195,6 +196,7 @@ function ParticlesScene() {
 }
 
 export function Ambient3DCanvas({ mode }: { mode: Scene3DMode }) {
+  const dpr = useRenderDpr('background');
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       mouseRef.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -206,7 +208,7 @@ export function Ambient3DCanvas({ mode }: { mode: Scene3DMode }) {
 
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={dpr}
       camera={{ position: [0, 0, 7.5], fov: 48, near: 0.1, far: 40 }}
       gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
     >
