@@ -1,3 +1,5 @@
+import { useRenderDpr } from '../../hooks/useRenderDpr';
+
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -134,6 +136,7 @@ export function Sculpture3DCanvas({
   width?: number;
   height?: number;
 }) {
+  const dpr = useRenderDpr('canvas');
   return (
     <div
       data-testid="sculpture-3d-canvas"
@@ -145,7 +148,7 @@ export function Sculpture3DCanvas({
       className="max-w-full cursor-grab select-none active:cursor-grabbing"
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ position: [0, 0, 4.1], fov: 38 }}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
       >

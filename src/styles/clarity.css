@@ -1,0 +1,21 @@
+/* Text should return to native rasterization once its entrance is over.
+   Glass blur belongs behind content, never on the content's resting layer. */
+@keyframes spatial-stage-in {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: none; }
+}
+.spatial-stage-transition {
+  animation: spatial-stage-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: auto;
+}
+@keyframes kinetic-track-reveal {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: none; }
+}
+.deck-kinetic-reveal {
+  animation: kinetic-track-reveal 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spatial-stage-transition, .deck-kinetic-reveal { animation: none; }
+}

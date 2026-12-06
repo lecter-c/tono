@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -302,6 +303,7 @@ function formatScrubMs(ms: number): string {
 }
 
 export function Transport3DCanvas() {
+  const dpr = useRenderDpr('controls');
   const [scrubPreviewMs, setScrubPreviewMs] = useState<number | null>(null);
 
   useEffect(() => {
@@ -315,7 +317,7 @@ export function Transport3DCanvas() {
 
   return (
     <div
-      className="relative h-[116px] w-full max-w-[740px] select-none"
+      className="relative h-[116px] min-w-0 w-full max-w-[740px] select-none"
       aria-label="3D Oynatma Kontrolleri"
     >
       {scrubPreviewMs !== null && (
@@ -324,7 +326,7 @@ export function Transport3DCanvas() {
         </div>
       )}
       <Canvas
-        dpr={[1.75, 2.5]}
+        dpr={dpr}
         camera={{ position: [0, 0.22, 5.05], fov: 30, near: 0.1, far: 30 }}
         gl={{
           antialias: true,

@@ -27,6 +27,8 @@ import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import type { ListDockPosition } from './types/theme';
+import { useElementSize } from './hooks/useElementSize';
+import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
 
 let spotifyBootstrapped = false;
 
@@ -53,6 +55,12 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const workspaceSize = useElementSize<HTMLDivElement>(window.innerWidth - 32, window.innerHeight - 90);
+  const playlistBarMode = useUiPreferencesStore((s) => s.playlistBarMode);
+  const setWorkspaceElement = useCallback((el: HTMLDivElement | null) => {
+    workspaceRef.current = el;
+    workspaceSize.ref(el);
+  }, [workspaceSize.ref]);
 
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const sidebarPosition = useThemeStore((s) => s.theme.layout.sidebarPosition);
@@ -236,9 +244,10 @@ export default function App() {
     };
   }, [draggingSplit, listDockPosition, sideSplitRatio, setSideSplitRatio]);
 
-  const isNarrow = viewportWidth < 940;
-  const isSideBySide = !isNarrow && (listDockPosition === 'left' || listDockPosition === 'right');
-  const maxWidthClass = workspaceDensity === 'wide' ? 'max-w-[1520px]' : 'max-w-6xl';
+  const playlistLayout = resolvePlaylistLayout(playlistBarMode, workspaceSize.width, workspaceSize.height);
+  const isStageLayout = playlistLayout === 'leftFlow' || playlistLayout === 'rightFlow' || playlistLayout === 'ring';
+  const isSideBySide = !isStageLayout && workspaceSize.width >= 940 && (listDockPosition === 'left' || listDockPosition === 'right');
+  const maxWidthClass = 'max-w-none';
   const dockSideDockReserve =
     viewportWidth >= 1200
       ? studioOpen
@@ -250,12 +259,11 @@ export default function App() {
 
   const libraryBlock = (
     <div
-      className={`flex min-h-0 min-w-0 flex-1 ${
+      className={`flex h-full min-h-0 min-w-0 flex-1 ${
         sidebarPosition === 'right' ? 'flex-row-reverse' : 'flex-row'
       }`}
       style={{
         gap: 'var(--deck-gap)',
-        flexBasis: isSideBySide ? `${Math.round(sideSplitRatio * 100)}%` : undefined,
       }}
     >
       {sidebarPosition !== 'hidden' && <Sidebar />}
@@ -285,7 +293,6 @@ export default function App() {
       onOpenEq={() => setEqOpen(true)}
       onOpenQueue={toggleQueue}
       sideBySide={isSideBySide}
-      sideWidthPx={isSideBySide ? Math.round((1 - sideSplitRatio) * 1000) : undefined}
     />
   );
 
@@ -320,43 +327,24 @@ export default function App() {
           />
         )}
 
-        <SpatialPlaylistBar />
-
-        {/* Non-overlapping Tiling Workspace: List + Pinned Player */}
+        {/* Stable grid slots preserve navigator focus and the WebGL player while layouts change. */}
         <div
-          ref={workspaceRef}
+          ref={setWorkspaceElement}
           data-dock-position={listDockPosition}
-          className={`relative mx-auto flex min-h-0 w-full ${maxWidthClass} flex-1 ${
-            isSideBySide ? 'flex-row' : 'flex-col'
-          }`}
-          style={{ gap: isSideBySide ? '4px' : 'var(--deck-gap)' }}
+          data-workspace-layout={playlistLayout}
+          data-workspace-density={workspaceDensity}
+          data-side-by-side={isSideBySide}
+          className={`tono-workspace relative mx-auto min-h-0 min-w-0 w-full ${maxWidthClass} flex-1`}
+          style={isSideBySide ? {
+            gridTemplateColumns: listDockPosition === 'right'
+              ? `minmax(300px, ${1 - sideSplitRatio}fr) 8px minmax(320px, ${sideSplitRatio}fr)`
+              : `minmax(320px, ${sideSplitRatio}fr) 8px minmax(300px, ${1 - sideSplitRatio}fr)`,
+          } : undefined}
         >
-          {listDockPosition === 'top' && (
-            <>
-              {libraryBlock}
-              {playerBlock}
-            </>
-          )}
-          {listDockPosition === 'bottom' && (
-            <>
-              {playerBlock}
-              {libraryBlock}
-            </>
-          )}
-          {listDockPosition === 'left' && (
-            <>
-              {libraryBlock}
-              {splitResizer}
-              {playerBlock}
-            </>
-          )}
-          {listDockPosition === 'right' && (
-            <>
-              {playerBlock}
-              {splitResizer}
-              {libraryBlock}
-            </>
-          )}
+          <div className="tono-workspace-carousel"><SpatialPlaylistBar layout={playlistLayout} /></div>
+          <div className="tono-workspace-library">{libraryBlock}</div>
+          <div className="tono-workspace-split">{splitResizer}</div>
+          <div className="tono-workspace-player">{playerBlock}</div>
 
           {/* Magnetic non-overlapping drop zone preview while dragging list */}
           {draggingList && hoverZone && (

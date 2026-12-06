@@ -103,7 +103,7 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
   const onWheel = (e: ThreeEvent<WheelEvent>) => {
     e.stopPropagation();
     const curr = usePlayerStore.getState().playback.volume;
-    const step = e.deltaY < 0 ? 0.06 : -0.06;
+    const step = (e.nativeEvent.shiftKey ? 0.001 : 0.01) * (e.deltaY < 0 ? 1 : -1);
     void usePlayerStore.getState().setVolume(curr + step);
   };
 

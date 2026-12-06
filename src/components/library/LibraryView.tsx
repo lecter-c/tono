@@ -153,7 +153,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   }
 
   if (activeView === 'local') {
-    return <LocalCatalogView />;
+    return <LocalCatalogView onStartDragList={onStartDragList} />;
   }
 
   const title = activeView === 'liked' ? 'Beğendiklerim' : (selectedPlaylist?.name ?? 'Çalma Listesi');

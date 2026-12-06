@@ -1,9 +1,17 @@
 import { create } from 'zustand';
+import type { RenderQuality } from '../lib/renderQuality';
 
 export const UI_PREFS_STORAGE_KEY = 'tono.ui.prefs.v1';
 
 export type WorkspaceDensity = 'balanced' | 'wide';
-export type PlaylistBarMode = 'showcase' | 'compact';
+export type PlaylistBarMode = 'showcase' | 'compact' | 'leftFlow' | 'rightFlow' | 'ring';
+export const PLAYLIST_LAYOUT_OPTIONS: Array<{ value: PlaylistBarMode; label: string }> = [
+  { value: 'showcase', label: 'Üst Vitrin' },
+  { value: 'compact', label: 'Kompakt Raf' },
+  { value: 'leftFlow', label: 'Sol Akış' },
+  { value: 'rightFlow', label: 'Sağ Akış' },
+  { value: 'ring', label: 'Halka Sahne' },
+];
 export type PlaylistGlyphId = 'none' | 'disc' | 'wave' | 'diamond' | 'spark';
 
 export interface PlaylistBadge {
@@ -12,6 +20,7 @@ export interface PlaylistBadge {
 }
 
 export interface UiPreferencesData {
+  renderQuality: RenderQuality;
   workspaceDensity: WorkspaceDensity;
   sideSplitRatio: number;
   playlistBarMode: PlaylistBarMode;
@@ -24,6 +33,7 @@ export interface UiPreferencesData {
 
 function defaultData(): UiPreferencesData {
   return {
+    renderQuality: 'auto',
     workspaceDensity: 'balanced',
     sideSplitRatio: 0.62,
     playlistBarMode: 'showcase',
@@ -51,7 +61,8 @@ function loadPersisted(): UiPreferencesData {
       workspaceDensity: parsed.workspaceDensity === 'wide' ? 'wide' : 'balanced',
       sideSplitRatio:
         typeof parsed.sideSplitRatio === 'number' ? clampSplit(parsed.sideSplitRatio) : 0.62,
-      playlistBarMode: parsed.playlistBarMode === 'compact' ? 'compact' : 'showcase',
+      renderQuality: parsed.renderQuality === 'sharp' || parsed.renderQuality === 'performance' ? parsed.renderQuality : 'auto',
+      playlistBarMode: PLAYLIST_LAYOUT_OPTIONS.some((o) => o.value === parsed.playlistBarMode) ? parsed.playlistBarMode! : 'showcase',
       pinnedPlaylistIds: Array.isArray(parsed.pinnedPlaylistIds)
         ? parsed.pinnedPlaylistIds.filter((id): id is string => typeof id === 'string')
         : [],
@@ -80,6 +91,7 @@ function persist(data: UiPreferencesData): void {
 }
 
 export interface UiPreferencesStore extends UiPreferencesData {
+  setRenderQuality: (quality: RenderQuality) => void;
   setWorkspaceDensity: (density: WorkspaceDensity) => void;
   setSideSplitRatio: (ratio: number, save?: boolean) => void;
   setPlaylistBarMode: (mode: PlaylistBarMode) => void;
@@ -97,6 +109,7 @@ export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
   const commit = (patch: Partial<UiPreferencesData>, save = true) => {
     const cur = get();
     const next: UiPreferencesData = {
+      renderQuality: patch.renderQuality ?? cur.renderQuality,
       workspaceDensity: patch.workspaceDensity ?? cur.workspaceDensity,
       sideSplitRatio: patch.sideSplitRatio ?? cur.sideSplitRatio,
       playlistBarMode: patch.playlistBarMode ?? cur.playlistBarMode,
@@ -115,6 +128,7 @@ export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
 
   return {
     ...initial,
+    setRenderQuality: (renderQuality) => commit({ renderQuality }),
     setWorkspaceDensity: (workspaceDensity) => commit({ workspaceDensity }),
     setSideSplitRatio: (ratio, save = true) => commit({ sideSplitRatio: clampSplit(ratio) }, save),
     setPlaylistBarMode: (playlistBarMode) => commit({ playlistBarMode }),

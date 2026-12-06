@@ -2,7 +2,6 @@ import * as Slider from '@radix-ui/react-slider';
 import { Heart, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
-import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
@@ -13,7 +12,6 @@ interface TransportDockProps {
   onOpenEq?: () => void;
   onOpenQueue?: () => void;
   sideBySide?: boolean;
-  sideWidthPx?: number;
 }
 
 export function TransportDock({
@@ -21,7 +19,6 @@ export function TransportDock({
   onOpenEq,
   onOpenQueue,
   sideBySide = false,
-  sideWidthPx,
 }: TransportDockProps) {
   const mode = usePlayerStore((s) => s.mode);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
@@ -47,7 +44,6 @@ export function TransportDock({
   const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
-  const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
   const activeDevice = devices.find((d) => d.id === deviceId || d.isActive);
@@ -67,22 +63,16 @@ export function TransportDock({
           : 'Hazır';
   const nextUp = mode === 'spotify' ? spotifyQueue[0] : queueTracks[0];
   const queueCount = mode === 'spotify' ? spotifyQueue.length || queueTracks.length : queueTracks.length;
-  const maxWidthClass = workspaceDensity === 'wide' ? 'max-w-[1520px]' : 'max-w-6xl';
 
   return (
     <footer
-      style={
-        sideBySide
-          ? { width: sideWidthPx ? `${Math.min(500, Math.max(330, sideWidthPx))}px` : '370px' }
-          : undefined
-      }
       className={`deck-panel deck-transport-panel shrink-0 px-5 py-3 ${
         animatedBorder ? 'deck-panel-animated' : ''
       } ${
         sideBySide
-          ? 'flex flex-col justify-between gap-4'
+          ? 'flex h-full min-w-0 w-full flex-col justify-between gap-4'
           : floatingDock
-            ? `mx-auto w-full ${maxWidthClass} shadow-2xl`
+            ? 'mx-auto w-full shadow-2xl'
             : 'w-full'
       }`}
     >
@@ -148,11 +138,11 @@ export function TransportDock({
 
       {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & Volume */}
       <div
-        className={`flex items-center justify-center gap-3 ${
+        className={`tono-transport-controls flex min-w-0 items-center justify-center gap-3 ${
           sideBySide ? 'flex-col' : 'flex-row'
         }`}
       >
-        <div className="flex w-full items-center justify-center gap-3">
+        <div className="tono-transport-engine flex min-w-0 flex-1 items-center justify-center gap-3">
           {secondaryMode === '2d' && (
             <button
               type="button"
@@ -192,7 +182,7 @@ export function TransportDock({
           )}
         </div>
 
-        <div className={`items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
+        <div className={`tono-transport-tools shrink-0 items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
           {!sideBySide && <VuMeterWidget />}
           {onOpenQueue && (
             <button
@@ -236,7 +226,7 @@ export function TransportDock({
               <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
             )}
             <span className="tabular-nums w-8 text-right">
-              {muted ? '0%' : `${Math.round(volume * 100)}%`}
+              {muted ? '0%' : `${Number((volume * 100).toFixed(1))}%`}
             </span>
           </button>
 

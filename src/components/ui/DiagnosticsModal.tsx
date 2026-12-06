@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Activity, Download, X } from 'lucide-react';
 import { isWebMidiSupported } from '../../lib/midiBridge';
 import { usePlayerStore } from '../../store/playerStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { MidiLearnSection } from './MidiLearnSection';
 
 export function DiagnosticsModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -21,6 +22,13 @@ export function DiagnosticsModal({ open, onOpenChange }: { open: boolean; onOpen
       activeDevicePresent: Boolean(deviceId),
       availableDevicesCount: devices.length,
       viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
+      renderQuality: useUiPreferencesStore.getState().renderQuality,
+      playlistLayout: useUiPreferencesStore.getState().playlistBarMode,
+      canvases: Array.from(document.querySelectorAll('canvas')).map((canvas) => ({
+        cssWidth: Math.round(canvas.getBoundingClientRect().width),
+        cssHeight: Math.round(canvas.getBoundingClientRect().height),
+        bufferWidth: canvas.width, bufferHeight: canvas.height,
+      })),
       midiSupported: isWebMidiSupported(),
     };
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
+import { sizeCanvas } from '../../lib/renderQuality';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -26,6 +28,7 @@ function hexToRgb(hex: string): [number, number, number] {
 
 export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dpr = useRenderDpr('background');
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,16 +38,11 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sizeCanvas(canvas, ctx, width, height, dpr);
     };
     resize();
 
@@ -290,7 +288,7 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
     };
-  }, [mode]);
+  }, [mode, dpr]);
 
   return <canvas ref={canvasRef} className="h-full w-full" />;
 }

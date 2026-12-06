@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useRenderDpr } from '../../hooks/useRenderDpr';
+import { sizeCanvas } from '../../lib/renderQuality';
 import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -24,6 +26,7 @@ interface AudioVisualizerProps {
 
 export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dpr = useRenderDpr('canvas');
   const storeMode = useThemeStore((s) => s.theme.layout.visualizerStyle);
   const activeMode = styleMode ?? storeMode;
 
@@ -34,16 +37,13 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = canvas.clientWidth || 560;
+    let w = canvas.getBoundingClientRect().width || 560;
     let h = height;
 
     const resize = () => {
-      w = canvas.clientWidth || 560;
+      w = canvas.getBoundingClientRect().width || 560;
       h = height;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sizeCanvas(canvas, ctx, w, h, dpr);
     };
     resize();
 
@@ -185,7 +185,7 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', resize);
     };
-  }, [activeMode, height, width]);
+  }, [activeMode, height, width, dpr]);
 
   if (activeMode === 'off') return null;
 

@@ -7,6 +7,18 @@ describe('uiPreferencesStore', () => {
     useUiPreferencesStore.getState().resetUiPreferences();
   });
 
+  it('persists the new layouts and render quality without losing other UI preferences', () => {
+    for (const mode of ['showcase', 'compact', 'leftFlow', 'rightFlow', 'ring'] as const) {
+      useUiPreferencesStore.getState().setPlaylistBarMode(mode);
+      expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).playlistBarMode).toBe(mode);
+    }
+    useUiPreferencesStore.getState().setRenderQuality('sharp');
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).renderQuality).toBe('sharp');
+    expect(useUiPreferencesStore.getState().playlistBarMode).toBe('ring');
+    useUiPreferencesStore.getState().resetUiPreferences();
+    expect(useUiPreferencesStore.getState().renderQuality).toBe('auto');
+  });
+
   it('clamps sideSplitRatio, toggles pinned playlists, and persists preferences', () => {
     useUiPreferencesStore.getState().setWorkspaceDensity('wide');
     useUiPreferencesStore.getState().setSideSplitRatio(0.95);
