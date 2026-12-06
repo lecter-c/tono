@@ -17,11 +17,21 @@
 
 ---
 
-## Quick Start (End Users)
+## Quick Start (1-Click Install on Windows)
 
-1. Download **`Tono.exe`** from the latest [GitHub Release](../../releases/latest).
-2. Double-click **`Tono.exe`** — no Node.js or installation required.
-3. Click the status dot in the top-left corner to connect Spotify:
+### Option 1 — 1-Line PowerShell Installer *(Recommended)*
+Open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/lecter-c/tono/master/install.ps1 | iex
+```
+
+Automatically installs `Tono.exe` to `%LOCALAPPDATA%\Tono`, adds Desktop & Start Menu shortcuts, and launches **Tono**.
+
+### Option 2 — Direct Download
+1. Download **`Tono-Setup.cmd`** (1-click installer) or portable **`Tono.exe`** from the latest [GitHub Release](https://github.com/lecter-c/tono/releases/latest).
+2. Double-click to launch — no Node.js or manual setup required.
+3. Click the status dot in the top-left corner to connect your own Spotify API (BYO-API):
    - Create a free app on [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
    - Add Redirect URI: `http://127.0.0.1:5173/callback`
    - Enable **Web API** & **Web Playback SDK**, then paste your **Client ID** into Tono.
@@ -59,11 +69,10 @@ cargo build --release --manifest-path launcher/Cargo.toml
 
 ## Releasing New Versions (Auto-Update)
 
-Bump the version in `launcher/Cargo.toml` and `package.json`, commit, and push a `v*` tag:
+Run one command to bump versions, verify tests, tag, and publish:
 
 ```powershell
-git tag v1.0.1
-git push origin v1.0.1
+.\release.ps1 1.0.1
 ```
 
 GitHub Actions (`.github/workflows/release.yml`) automatically builds `Tono.exe` and publishes it to GitHub Releases. Every user's running **Tono** detects the new version in the top bar and updates in one click.

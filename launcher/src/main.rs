@@ -17,7 +17,7 @@ const APP_URL: &str = "http://127.0.0.1:5173";
 
 /// Configure your GitHub repository slug here ("username/tono") or override via
 /// `TONO_GITHUB_REPO` environment variable at build time or runtime.
-const DEFAULT_GITHUB_REPO: &str = "OWNER/tono";
+const DEFAULT_GITHUB_REPO: &str = "lecter-c/tono";
 
 #[derive(Embed)]
 #[folder = "../dist"]
