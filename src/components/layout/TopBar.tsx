@@ -1,5 +1,7 @@
-import { Activity, Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, ArrowDownToLine, Command, FileAudio, Heart, Maximize2, PictureInPicture2, Search, SlidersHorizontal } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
+import { applyUpdate, checkForUpdate, type UpdateStatus } from '../../lib/updater';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
@@ -20,6 +22,36 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
   const activeView = usePlayerStore((s) => s.activeView);
   const likedTotal = usePlayerStore((s) => s.likedTotal);
   const setActiveView = usePlayerStore((s) => s.setActiveView);
+  const pushToast = usePlayerStore((s) => s.pushToast);
+
+  const [updateInfo, setUpdateInfo] = useState<UpdateStatus | null>(null);
+  const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void checkForUpdate().then((info) => {
+      if (active && info?.updateAvailable) {
+        setUpdateInfo(info);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleApplyUpdate = async () => {
+    if (updating) return;
+    setUpdating(true);
+    pushToast(`Tono v${updateInfo?.latestVersion ?? ''} indiriliyor...`, 'info');
+    const res = await applyUpdate();
+    if (res.ok) {
+      pushToast('Güncelleme hazır, Tono yeniden başlatılıyor...', 'success');
+      setTimeout(() => window.location.reload(), 2400);
+    } else {
+      setUpdating(false);
+      pushToast(res.error || 'Güncelleme uygulanamadı.', 'error');
+    }
+  };
 
   const activePresetId = useThemeStore((s) => s.activePresetId);
   const customPresets = useThemeStore((s) => s.customPresets);
@@ -61,7 +93,7 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      {/* Left: ATK-Hub minimal monogram + non-AI crisp LED status */}
+      {/* Left: Tono T+✦ emblem + non-AI crisp LED status */}
       <div className="flex items-center gap-3.5">
         <div className="flex items-center gap-2">
           <svg viewBox="0 0 32 32" className="h-6 w-6 shrink-0" aria-hidden="true">
@@ -75,19 +107,33 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
               stroke="var(--color-border)"
               strokeWidth="1.2"
             />
+            <rect x="6" y="9.5" width="13.2" height="3.1" rx="0.9" fill="var(--color-text)" />
+            <rect x="10.4" y="9.5" width="3.4" height="15.5" rx="0.9" fill="var(--color-text)" />
             <path
-              d="M7.5 23 L7.5 9.5 L11.5 9.5 L16 16.2 L20.5 9.5 L24.5 9.5 L24.5 23 L21.2 23 L21.2 14.5 L16 21.6 L10.8 14.5 L10.8 23 Z"
-              fill="var(--color-text)"
+              d="M 21.4 4.6 Q 21.8 10.3 27.4 11 Q 21.8 11.7 21.4 17.4 Q 21 11.7 15.4 11 Q 21 10.3 21.4 4.6 Z"
+              fill="var(--color-accent)"
             />
-            <polygon points="14.2,9.5 17.8,9.5 16,12.2" fill="var(--color-accent)" />
           </svg>
           <span
             className="deck-glow-text text-sm tracking-[0.16em] text-[var(--color-text)]"
             style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
           >
-            Müzik
+            Tono
           </span>
         </div>
+
+        {updateInfo?.updateAvailable && (
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => void handleApplyUpdate()}
+            title={`Tono v${updateInfo.latestVersion} sürümüne güncelle`}
+            className="deck-glow-border flex items-center gap-1 rounded-full bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent)] transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            <ArrowDownToLine className="h-3 w-3" />
+            <span>{updating ? 'Güncelleniyor…' : `v${updateInfo.latestVersion}`}</span>
+          </button>
+        )}
 
         <button
           type="button"

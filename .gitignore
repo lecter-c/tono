@@ -1,5 +1,6 @@
 node_modules
 dist
+launcher/target
 .env
 .env.local
 .superpowers

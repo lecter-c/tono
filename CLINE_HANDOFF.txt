@@ -1,0 +1,183 @@
+================================================================================
+MÜZİK (SPOTIFY CUSTOM DECK) — CLINE (VS CODE) DEVİR / HANDOFF DOSYASI
+================================================================================
+Oluşturulma Tarihi : 2026-12-05
+Son Git Commit     : 7ab4aa1 (branch: master, working tree tamamen temiz)
+Test Durumu        : 13 test dosyası / 40 test GEÇİYOR (0 hata)
+Build Durumu       : `npx tsc --noEmit` ve `npm run build` 0 hata ile geçiyor
+Canlı Yerel Sunucu : http://127.0.0.1:5173/ (detached vite preview, arka planda çalışıyor)
+
+--------------------------------------------------------------------------------
+1. PROJE KONUMU & ÇALIŞTIRMA KOMUTLARI
+--------------------------------------------------------------------------------
+Proje Ana Dizini:
+  C:\Users\cebba\.gemini\antigravity\scratch\spotify-custom-deck
+
+Önemli Windows Kısayolları ve Başlatıcılar:
+  - Proje içi başlatıcılar:
+      launch-muzik.vbs        -> Yerel sunucu (127.0.0.1:5173) kapalıysa otomatik başlatır, uygulamayı app modunda açar
+      start-deck-silent.vbs   -> Sessiz arka plan sunucusu başlatıcı
+      start-deck.bat          -> Manuel bat başlatıcı
+  - Masaüstü & Başlat Menüsü kısayolu: Müzik.lnk (launch-muzik.vbs + public\muzik.ico)
+  - Windows Startup kısayolu: DECK-Server.lnk
+
+Geliştirme / Doğrulama Komutları (Windows PowerShell 5.1):
+  Set-Location 'C:\Users\cebba\.gemini\antigravity\scratch\spotify-custom-deck'
+  npm test -- --run          # Vitest testleri (40/40)
+  npx tsc --noEmit           # TypeScript tip kontrolü
+  npm run build              # dist/ klasörünü günceller (canlı 127.0.0.1:5173 sunucusu dist/ klasörünü sunar!)
+
+KRİTİK SUNUCU KURALI (WINDOWS):
+  - Kullanıcının http://127.0.0.1:5173/ üzerinde çalışan `vite preview` sunucusunu KAPATMA!
+  - `npm run build` yaptığında `dist/` güncellenir, kullanıcı Müzik penceresinde `Ctrl + Shift + R` yaptığında yeni sürümü anında görür.
+  - Eğer sunucu kapalıysa ve yeniden başlatmak gerekirse, normal `Start-Process` shell kapanınca ölür; WMI `Win32_Process.Create` ile detached olarak başlatılmalıdır.
+
+--------------------------------------------------------------------------------
+2. PROJENİN TEMEL VİZYONU & KESİN KURALLAR (ASLA İHLAL ETME)
+--------------------------------------------------------------------------------
+1. SIFIR FOTOĞRAF / SIFIR KAPAK GÖRSELİ:
+   - Uygulamada KESİNLİKLE hiç `<img>` etiketi, albüm kapağı, playlist kapağı veya görsel placeholder olmayacak.
+   - Görsel kalite tamamen tipografi, cam yüzeyler, GLSL shader'lar, 3D WebGL donanım tuşları, ışık ve animasyonlarla sağlanır.
+2. 60–120 FPS LINUX-RICE AKICILIĞI:
+   - Animasyon ve fare takip döngülerinde ASLA frame başına React re-render yapma.
+   - Tüm sıcak döngüler CSS custom properties, `requestAnimationFrame` veya Three.js `useFrame` içinde çalışır.
+3. DİL:
+   - Arayüz metinleri ve kullanıcıyla iletişim Türkçe (özlü ve net).
+4. MARKA:
+   - Uygulama adı: **Müzik** (minimal geometrik "M" SVG/ICO ikonu: `public/icon.svg`, `public/muzik.ico`).
+
+--------------------------------------------------------------------------------
+3. TEKNOLOJİ YIĞINI
+--------------------------------------------------------------------------------
+- React 19 + TypeScript + Vite 6 + Tailwind CSS v4
+- Three.js (`@react-three/fiber`, `@react-three/drei`)
+- Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-tabs`, `@radix-ui/react-slider`, `@radix-ui/react-switch`, `@radix-ui/react-popover`)
+- Zustand (state yönetimi: `playerStore.ts`, `themeStore.ts`)
+- `@tanstack/react-virtual` (yüksek performanslı sanal şarkı listesi)
+- `lucide-react` (minimal vektör ikonlar)
+- Vitest + jsdom + Testing Library (unit & smoke testler)
+  NOT: Node 26 + jsdom ortamında `localStorage` eksik olduğu için `src/test/setup.ts` içinde in-memory Storage polyfill mevcuttur.
+
+--------------------------------------------------------------------------------
+4. SPOTIFY WEB API (ŞUBAT 2026 KURALLARI & ÇÖZÜLMÜŞ HATALAR)
+--------------------------------------------------------------------------------
+Spotify Şubat 2026 API değişikliklerine göre aşağıdaki kurallar KODDA UYGULANMIŞTIR, bozulmamalıdır:
+- OAuth 2.0 PKCE + Web Playback SDK + Demo Modu desteklenir.
+- Redirect URI dinamiktir: `window.location.origin + '/callback'` (http://127.0.0.1:5173/callback).
+- Çalma listesi parçaları `/playlists/{id}/tracks` yerine `/playlists/{id}/items` uç noktasından çekilir (eski rota 403 döner). Parça sayısı `items.total` (fallback: `tracks.total`) üzerinden okunur.
+- Beğenilen şarkı kontrolü & ekleme/çıkarma: `/me/library/contains?uris=...` (maks 40 URI) ve `PUT`/`DELETE /me/library?uris=...`.
+- `/search` uç noktasında `limit` kesinlikle maksimum `10` olabilir (10'dan büyük değer 400 döner). Kodda paralel 2 sayfa (`limit=10, offset=0` ve `offset=10`) çekilir.
+- `PUT /me/player/shuffle` gibi player uç noktaları HTTP 200 ile JSON yerine düz metin komut ID'si dönebilir. `src/lib/spotify-api.ts` içinde `content-type` başlığında `application/json` varsa `JSON.parse` yapılır (yoksa sessizce metin olarak geçilir).
+
+--------------------------------------------------------------------------------
+5. BUGÜNE KADAR YAPILAN TÜM ÖZELLİKLER & GÖRSEL SİSTEMLER
+--------------------------------------------------------------------------------
+A. Arayüz & Düzen (Hyprland / Rice Mimarisi):
+   - 4 özgün arayüz tasarımı (`src/styles/shells.css`): `hardware` (Analog Deck), `editorial`, `tactical` (Taktik HUD), `spatial` (Spatial Cam).
+   - Çakışmayan sürükle-bırak dock yerleşimi: çalma listesi alanı `top`, `left`, `right`, `bottom` konumlarına yerleştirilebilir.
+   - `TopBar.tsx`: yalnızca ikonlu Arama ve Beğenilen Şarkılar butonları, Zen modu, Sıra (Q), Komut Paleti (Ctrl+K), Odak Zamanlayıcı, Stüdyo.
+   - `SpatialPlaylistBar.tsx`: Üstte sonsuz döngüsel 3D çalma listesi karuseli; 5 seçilebilir 3D animasyon (`cascade`, `coverflow`, `orbit`, `flip`, `fan`), ortadaki kartta dönen çift tonlu konik neon ışık huzmesi (`.carousel-beam-card`) ve karusel altında zemin yansıması (`.carousel-floor-reflection`).
+   - Uiverse.io esinli buton (`pushable3d`, `neonBeam`, `cyberClip`, `liquidGlass`, `neumorph`, `minimal`), toggle ve input stilleri (`src/styles/uiverse.css`).
+   - Canlı özel CSS enjeksiyonu (Spicetify tarzı `#deck-custom-css`), JSON tema içe/dışa aktarma, özel preset kaydetme/silme, 8 yerleşik hazır tema (`src/data/presets.ts`), otomatik Gündüz/Gece tema değişimi.
+
+B. Müzik 2.0 Görsel Katmanı (`src/styles/visuals2.css`, `src/components/layout/ShaderBackground.tsx`):
+   - Gerçek GLSL WebGL Fragment Shader arka planları:
+       * `silkShader` (✦ GLSL Sıvı İpek)
+       * `plasmaShader` (✦ GLSL Plazma)
+       (Fare hareketine ve canlı ritme tepki verir; fare parlaması kullanıcının isteğiyle çok minimal 0.03–0.035 seviyesine kısıldı.)
+   - 4 etkileşimli 120fps Canvas arka planı (`InteractiveCanvasBackground.tsx`): `threads`, `magnetGrid`, `constellation`, `fluidTrail` (asla ekranı boşaltmaz, sürekli canlı kalır).
+   - 3 sonsuz 360° Three.js 3D arka planı (`Ambient3DCanvas.tsx`): `orbs3d`, `wave3d`, `particles3d` (650 parçacık, 360° küresel dağılım).
+   - Ek klasik arka planlar: `aurora`, `dots`, `grid`, `scanlines`, `solid`.
+   - VisionOS İmleç Cam Parlaması (`.deck-panel::after`): `App.tsx` içindeki pasif `pointermove` ile `--mx`/`--my` günceller. Kullanıcının isteğiyle çok minimal (~%4 opaklık, 170px) hale getirildi ve Stüdyo'dan kapatılabilir (`cursorGlint`).
+   - Çift Tonlu Sıvı Gradyan (`accent` + `accentSecondary`): tüm 8 preset'te uyumlu ikincil renk var; ilerleme çubuğu, Zen başlığı ve 3D LED şeridi bu iki renk arasında akar.
+   - Kinetik Şarkı Başlığı (`.deck-kinetic-reveal`): parça değişiminde bulanıktan nete animasyonlu açılış.
+   - Aktif Parça Canlı 3 Çubuklu Mikro-Ekolayzer (`.deck-eq`) + aktif satır shimmer efekti (`.deck-row-shimmer`) (`TrackList.tsx`).
+   - Analog OLED Film Greni (`filmGrain`) + Sinematik Vinyet (`vignette`) katmanları ve Stüdyo kaydırıcıları.
+
+C. Gerçek Three.js 3D Fiziksel Oynatma Deck'i (`src/components/deck3d/`):
+   - `Transport3DCanvas.tsx`, `PhysicalButton3D.tsx`, `VolumeDial3D.tsx`, `buttonGeometries.ts`.
+   - Retina süper örnekleme (`dpr={[1.75, 2.5]}`, `ACESFilmicToneMapping`, `toneMappingExposure: 1.24`).
+   - Parlamasız, dengeli stüdyo aydınlatması (beyaz hotspot yapan pointLight ve tavan parlama şeridi kaldırıldı; koyu temalarda bile şasi/yuva/tuş/potansiyometre katmanlarının net ayrılması için yumuşak stüdyo kubbesi + ton katmanlaması eklendi).
+   - 8 3D Tuş Şekli (`ButtonShape`): `keycap`, `disc`, `capsule`, `block`, `octagon` (Sekizgen), `diamond` (Kristal Prizma), `arcade` (Arcade Kubbe), `minimalTile` (İnce Plaka).
+   - 10 3D Yüzey Materyali (`ButtonMaterial`): `matte`, `ceramic`, `brushed`, `gold`, `metal`, `chrome`, `carbon`, `holographic`, `glass`, `neon`.
+   - 4 Sembol Netlik Stili (`GlyphStyle`): `crisp` (Net Lazer — varsayılan), `neon`, `etched` (Oyma/Gömülü), `dualTone` (Çift Ton).
+   - 4 Şekle Birebir Oturan Kenar Çerçeve Işığı (`RimStyle`): `none`, `thin`, `underlight`, `dualGlow`.
+   - 5 Alt Tabla (Şasi) Stili (`ChassisStyle`): `matte`, `carbon`, `minimal`, `glass`, `floating` + bağımsız ön LED şerit aç/kapa (`showLedStrip`).
+   - 3D Işık Hareketi (`lightMode`): `mouse` (minimal genlik), `orbit`, `manual` (`lightX`, `lightY`).
+   - Web Audio mekanik tuş & döner potansiyometre sesleri (`src/lib/tactileSound.ts`).
+
+D. Müzik & Üretkenlik Özellikleri:
+   - Zen Sahne Modu (`Z` tuşu) (`src/components/zen/ZenStage.tsx` + `Sculpture3DCanvas.tsx`).
+   - 120fps çoklu ses görselleştirici (`AudioVisualizer.tsx`): `bars`, `halo`, `wave`, `sculpture3d`, `off` + ritim motoru (`rhythmEngine.ts`).
+   - Komut Paleti (`Ctrl+K`, `CommandPalette.tsx`) + Uyku Zamanlayıcısı.
+   - Çalma Sırası Çekmecesi (`Q`, `QueueDrawer.tsx`).
+   - Çalma listesi oluşturma / şarkı ekleme / çıkarma (`AddToPlaylistPopover.tsx`, `LibraryView.tsx`).
+   - Pomodoro Odak Zamanlayıcısı & oturum telemetrisi (`FocusTimerWidget.tsx`).
+
+--------------------------------------------------------------------------------
+6. KLAVYE KISAYOLLARI (`src/hooks/useKeyboardShortcuts.ts`)
+--------------------------------------------------------------------------------
+- Space      : Oynat / Duraklat
+- ArrowLeft  : Önceki Parça
+- ArrowRight : Sonraki Parça
+- M          : Sesi Kapat / Aç
+- Z          : Zen Sahne Modu
+- Q          : Çalma Sırası (Queue) Çekmecesi
+- Ctrl + K   : Komut Paleti
+
+--------------------------------------------------------------------------------
+7. DOSYA HARİTASI (ÖNEMLİ DOSYALAR)
+--------------------------------------------------------------------------------
+src/
+  App.tsx                                   -> Ana düzen, dock yerleşimi, pasif cursor glint takipçisi
+  index.css                                 -> Ana stil & CSS importları
+  styles/shells.css                         -> 4 özgün arayüz tasarımı
+  styles/uiverse.css                        -> Uiverse buton/toggle/input stilleri
+  styles/visuals2.css                       -> Müzik 2.0 görsel katmanı (glint, dual-gradient, kinetic, eq, beam, grain, vignette)
+  types/theme.ts                            -> Tüm tema & 3D kontrol tip tanımları
+  types/spotify.ts                          -> Spotify veri modelleri
+  data/presets.ts                           -> 8 yerleşik hazır tema + varsayılanlar
+  data/demoData.ts                          -> Demo modu şarkı & çalma listeleri
+  lib/theme-css.ts                          -> CSS variable senkronizasyonu & geriye uyumlu normalizeThemeConfig
+  lib/spotify-api.ts                        -> Spotify 2026 Web API istemcisi
+  lib/spotify-auth.ts                       -> OAuth 2.0 PKCE akışı
+  lib/spotify-sdk.ts                        -> Spotify Web Playback SDK köprüsü
+  lib/rhythmEngine.ts                       -> Sıfır-tıklama canlı ritim simülasyon/analiz motoru
+  lib/tactileSound.ts                       -> Web Audio mekanik tıklama sesleri
+  store/themeStore.ts                       -> Tema state (localStorage: `deck.theme.v2`)
+  store/playerStore.ts                      -> Oynatıcı, kuyruk, kütüphane, uyku zamanlayıcı state
+  components/deck3d/
+    buttonGeometries.ts                     -> 8 şekil, soket, şekle uyumlu rim, şasi ve keskin 3D sembol geometrileri
+    PhysicalButton3D.tsx                    -> 3D fiziksel tuş bileşeni (10 materyal, 4 sembol, 4 rim stili)
+    Transport3DCanvas.tsx                   -> 3D deck sahnesi, dengeli stüdyo ışıkları, şasi & LED bar
+    VolumeDial3D.tsx                        -> 3D döner ses potansiyometresi
+  components/layout/
+    AmbientBackground.tsx                   -> Arka plan yönlendirici + film grain & vignette
+    ShaderBackground.tsx                    -> GLSL silkShader & plasmaShader
+    InteractiveCanvasBackground.tsx         -> 4 mouse-etkileşimli 2D canvas arka planı
+    Ambient3DCanvas.tsx                     -> 3 sonsuz 3D arka plan
+    SpatialPlaylistBar.tsx                  -> Üst 3D çalma listesi karuseli (5 animasyon + beam + reflection)
+    TopBar.tsx                              -> Üst kontrol çubuğu
+    Sidebar.tsx                             -> Opsiyonel yan menü
+  components/library/
+    LibraryView.tsx, TrackList.tsx, QueueDrawer.tsx, AddToPlaylistPopover.tsx
+  components/player/
+    TransportDock.tsx, ProgressBar.tsx, AudioVisualizer.tsx
+  components/studio/
+    CustomizationStudio.tsx                 -> 6 sekmeli canlı özelleştirme stüdyosu (Düzen, Yüzey, Renk & Glow, Font, 3D Tuşlar, Temalar & CSS)
+  components/zen/
+    ZenStage.tsx, Sculpture3DCanvas.tsx
+  components/command/CommandPalette.tsx
+  components/ui/FocusTimerWidget.tsx, Toast.tsx
+
+--------------------------------------------------------------------------------
+8. SON KALINAN NOKTA & CLINE İÇİN NOTLAR
+--------------------------------------------------------------------------------
+- Son 3 commit tamamen **Müzik 2.0 görsel geliştirmeleri** ve **3D tuşların netliği / ışık dengesi** üzerine yapıldı:
+    1) `d3ce4cd`: Müzik 2.0 (GLSL shader'lar, VisionOS glint, çift tonlu gradyan, kinetik metin, 3 çubuklu mikro-EQ, karusel 2.0, film grain & vignette).
+    2) `c5f38b4`: 3D deck arka parlaması kaldırıldı, süper örnekleme + keskin semboller, 8 şekil / 10 materyal / 4 sembol stili / 4 rim stili / 5 şasi stili eklendi.
+    3) `5a621d6`: Mouse glow (panel glint + shader glow) çok minimal seviyeye indirildi ve aktif Pause tuşundaki beyaz/sarı parlama patlaması giderildi.
+    4) `7ab4aa1`: 3D deck çok karanlık kalmasın diye parlamasız geniş stüdyo aydınlatması ve koyu temalarda şasi/yuva/tuş/potansiyometre kontrast ayrımı eklendi.
+- Tüm değişiklikler test edildi (40/40), build alındı ve commitlendi.
+- Kullanıcı yeni bir görsel ayar veya özellik istediğinde doğrudan buradan devam edilebilir; her değişiklikten sonra `npm test -- --run`, `npx tsc --noEmit` ve `npm run build` çalıştırıp kullanıcıya `Ctrl + Shift + R` yapmasını söylemek yeterlidir.
+================================================================================

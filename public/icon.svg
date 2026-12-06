@@ -1,21 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#141821" />
-      <stop offset="100%" stop-color="#090b10" />
+    <linearGradient id="tonoBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141926"/>
+      <stop offset="55%" stop-color="#0b0e17"/>
+      <stop offset="100%" stop-color="#06070c"/>
     </linearGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#cbd5e1" />
+    <linearGradient id="tonoRim" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0.24"/>
+    </linearGradient>
+    <radialGradient id="starAura" cx="342" cy="176" r="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+      <stop offset="52%" stop-color="#a855f7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#06070c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="stemGrad" x1="110" y1="148" x2="245" y2="394" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="252" y1="90" x2="432" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="48%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a855f7"/>
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#bg)" />
-  <rect x="3" y="3" width="122" height="122" rx="25" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
-  <!-- Minimal sharp geometric ATK-Hub-inspired angular M mark -->
+
+  <!-- Obsidian squircle container -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#tonoBg)" stroke="url(#tonoRim)" stroke-width="5"/>
+
+  <!-- Soft radial luminance behind the 4-point star -->
+  <circle cx="342" cy="176" r="145" fill="url(#starAura)"/>
+
+  <!-- Architectural T crossbar + vertical stem -->
+  <rect x="96" y="152" width="210" height="48" rx="14" fill="url(#stemGrad)"/>
+  <rect x="166" y="152" width="54" height="248" rx="14" fill="url(#stemGrad)"/>
+
+  <!-- Razor-sharp symmetric 4-pointed star blooming from the right wing of the T -->
   <path
-    d="M28 92 L28 36 L44 36 L64 64 L84 36 L100 36 L100 92 L86 92 L86 57 L64 86 L42 57 L42 92 Z"
-    fill="url(#mark)"
+    d="M 342 74 Q 348 164 438 176 Q 348 188 342 278 Q 336 188 246 176 Q 336 164 342 74 Z"
+    fill="url(#starGrad)"
   />
-  <!-- Precision accent slash -->
-  <polygon points="58,36 70,36 64,45" fill="#38bdf8" />
+  <!-- Crisp luminous core glint -->
+  <circle cx="342" cy="176" r="11" fill="#ffffff" fill-opacity="0.92"/>
 </svg>

@@ -66,7 +66,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
           </div>
 
           <Dialog.Description className="mb-4 text-xs leading-relaxed text-[var(--color-muted)]">
-            Spotify uygulamasını hiç açmadan doğrudan bu arayüzden müzik çalmak için tek seferlik ücretsiz bir Spotify Developer Client ID gerekir (OAuth PKCE ile güvenli bağlantı).
+            Tono, tamamen kendi Spotify API anahtarınla (BYO-API) çalışır; bilgilerin hiçbir sunucuya gönderilmez, yalnızca kendi bilgisayarında saklanır.
           </Dialog.Description>
 
           <ol className="mb-4 space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-xs text-[var(--color-text)]">

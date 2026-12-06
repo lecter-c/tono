@@ -1,0 +1,48 @@
+name: Release Tono
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install & test frontend
+        run: |
+          npm ci
+          npm test -- --run
+          npx tsc --noEmit
+          npm run build
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Test & build Tono.exe
+        env:
+          TONO_GITHUB_REPO: ${{ github.repository }}
+        run: |
+          cargo test --manifest-path launcher/Cargo.toml
+          cargo build --release --manifest-path launcher/Cargo.toml
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/target/release/Tono.exe
+          generate_release_notes: true

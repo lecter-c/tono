@@ -15,9 +15,9 @@ vi.mock('./components/layout/ShaderBackground', () => ({
 }));
 
 describe('App smoke test', () => {
-  it('renders the Müzik shell without images', () => {
+  it('renders the Tono shell without images', () => {
     const { container } = render(<App />);
-    expect(screen.getByText(/Müzik/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tono/i)).toBeInTheDocument();
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 });

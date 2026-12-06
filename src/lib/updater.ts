@@ -1,0 +1,83 @@
+export interface UpdateStatus {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseUrl?: string;
+  downloadUrl?: string;
+  releaseNotes?: string;
+}
+
+export function compareSemver(a: string, b: string): number {
+  const parse = (v: string) =>
+    v
+      .trim()
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .map((n) => Number.parseInt(n, 10) || 0);
+
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] ?? 0;
+    const db = pb[i] ?? 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
+/**
+ * Queries the local Tono.exe launcher for GitHub Release updates.
+ * Silently returns null when running outside Tono.exe (e.g. vite dev / preview).
+ */
+export async function checkForUpdate(): Promise<UpdateStatus | null> {
+  try {
+    const res = await fetch('/api/update/check', {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const ct = res.headers.get('content-type') ?? '';
+    if (!ct.includes('application/json')) return null;
+    const data = (await res.json()) as Partial<UpdateStatus>;
+    if (typeof data.currentVersion !== 'string' || typeof data.latestVersion !== 'string') {
+      return null;
+    }
+    return {
+      currentVersion: data.currentVersion,
+      latestVersion: data.latestVersion,
+      updateAvailable:
+        typeof data.updateAvailable === 'boolean'
+          ? data.updateAvailable
+          : compareSemver(data.latestVersion, data.currentVersion) > 0,
+      releaseUrl: data.releaseUrl,
+      downloadUrl: data.downloadUrl,
+      releaseNotes: data.releaseNotes,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Triggers Tono.exe self-update download + swap + relaunch.
+ */
+export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/update/apply', {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      return { ok: false, error: text || `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Güncelleme başlatılamadı',
+    };
+  }
+}

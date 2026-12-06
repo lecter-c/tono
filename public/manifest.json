@@ -1,7 +1,7 @@
 {
-  "name": "Müzik",
-  "short_name": "Müzik",
-  "description": "Fotoğrafsız, Spatial UI tasarımlı, Three.js 3D tuşlu kişisel Spotify arayüzü",
+  "name": "Tono",
+  "short_name": "Tono",
+  "description": "Fotoğrafsız, Spatial UI tasarımlı, Three.js 3D tuşlu masaüstü müzik deck'i",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#090b10",

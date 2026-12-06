@@ -1,0 +1,26 @@
+[package]
+name = "tono-launcher"
+version = "1.0.0"
+edition = "2021"
+description = "Tono lightweight native desktop launcher with embedded localhost server and GitHub Releases auto-updater"
+
+[[bin]]
+name = "Tono"
+path = "src/main.rs"
+
+[dependencies]
+tiny_http = "0.12"
+rust-embed = "8"
+mime_guess = "2"
+ureq = { version = "2", features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
