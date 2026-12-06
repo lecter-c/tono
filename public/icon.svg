@@ -1,47 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none">
   <defs>
-    <linearGradient id="tonoBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+    <linearGradient id="tonoSqBg" x1="20" y1="16" x2="280" y2="284" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#141926"/>
-      <stop offset="55%" stop-color="#0b0e17"/>
-      <stop offset="100%" stop-color="#06070c"/>
+      <stop offset="60%" stop-color="#0b0e17"/>
+      <stop offset="100%" stop-color="#05060a"/>
     </linearGradient>
-    <linearGradient id="tonoRim" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#a855f7" stop-opacity="0.24"/>
-    </linearGradient>
-    <radialGradient id="starAura" cx="342" cy="176" r="145" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
-      <stop offset="52%" stop-color="#a855f7" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#06070c" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="stemGrad" x1="110" y1="148" x2="245" y2="394" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="65%" stop-color="#e2e8f0"/>
-      <stop offset="100%" stop-color="#94a3b8"/>
-    </linearGradient>
-    <linearGradient id="starGrad" x1="252" y1="90" x2="432" y2="270" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="48%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#a855f7"/>
+    <linearGradient id="tonoSqRim" x1="20" y1="16" x2="280" y2="284" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
     </linearGradient>
   </defs>
-
-  <!-- Obsidian squircle container -->
-  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#tonoBg)" stroke="url(#tonoRim)" stroke-width="5"/>
-
-  <!-- Soft radial luminance behind the 4-point star -->
-  <circle cx="342" cy="176" r="145" fill="url(#starAura)"/>
-
-  <!-- Architectural T crossbar + vertical stem -->
-  <rect x="96" y="152" width="210" height="48" rx="14" fill="url(#stemGrad)"/>
-  <rect x="166" y="152" width="54" height="248" rx="14" fill="url(#stemGrad)"/>
-
-  <!-- Razor-sharp symmetric 4-pointed star blooming from the right wing of the T -->
-  <path
-    d="M 342 74 Q 348 164 438 176 Q 348 188 342 278 Q 336 188 246 176 Q 336 164 342 74 Z"
-    fill="url(#starGrad)"
-  />
-  <!-- Crisp luminous core glint -->
-  <circle cx="342" cy="176" r="11" fill="#ffffff" fill-opacity="0.92"/>
+  <rect x="8" y="8" width="284" height="284" rx="68" fill="url(#tonoSqBg)" stroke="url(#tonoSqRim)" stroke-width="3"/>
+  <g fill="#ffffff" fill-rule="evenodd">
+    <path id="T" transform="translate(55 58)" d="M0 52 H98 C116 52 129 29 139 0 C138 42 158 61 206 54 C163 67 138 85 134 136 C130 104 118 77 98 77 H78 V184 H47 V77 H0 Z"/>
+  </g>
 </svg>

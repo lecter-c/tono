@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/icon.svg" alt="Tono Logo" width="96" height="96" />
+  <img src="./public/icon.svg" alt="Tono Emblem" width="88" height="88" />
   <h1>Tono</h1>
   <p><strong>Photo-free, 120fps Spatial UI &amp; 3D hardware Spotify deck for Windows.</strong></p>
   <p>Zero album-cover clutter · Real Three.js 3D transport keys · GLSL fragment shaders · BYO Spotify API · Auto-updating single <code>Tono.exe</code></p>

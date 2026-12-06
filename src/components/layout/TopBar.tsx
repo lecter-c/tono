@@ -93,33 +93,56 @@ export function TopBar({ onOpenStudio, onOpenConnect, onOpenPalette, onOpenDiagn
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      {/* Left: Tono T+✦ emblem + non-AI crisp LED status */}
+      {/* Left: Custom Tono emblem + wordmark (dynamically adapts to active theme colors) */}
       <div className="flex items-center gap-3.5">
-        <div className="flex items-center gap-2">
-          <svg viewBox="0 0 32 32" className="h-6 w-6 shrink-0" aria-hidden="true">
-            <rect
-              x="1"
-              y="1"
-              width="30"
-              height="30"
-              rx={shellDesign === 'tactical' ? '4' : '8'}
-              fill="var(--color-surface-elevated)"
-              stroke="var(--color-border)"
-              strokeWidth="1.2"
-            />
-            <rect x="6" y="9.5" width="13.2" height="3.1" rx="0.9" fill="var(--color-text)" />
-            <rect x="10.4" y="9.5" width="3.4" height="15.5" rx="0.9" fill="var(--color-text)" />
-            <path
-              d="M 21.4 4.6 Q 21.8 10.3 27.4 11 Q 21.8 11.7 21.4 17.4 Q 21 11.7 15.4 11 Q 21 10.3 21.4 4.6 Z"
-              fill="var(--color-accent)"
-            />
-          </svg>
-          <span
-            className="deck-glow-text text-sm tracking-[0.16em] text-[var(--color-text)]"
-            style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
+        <div className="flex items-center" aria-label="Tono">
+          <svg
+            viewBox="42 28 710 200"
+            className="h-6 w-auto shrink-0 transition-all duration-300"
+            role="img"
+            style={{
+              filter:
+                'drop-shadow(0 0 calc(var(--glow-enabled, 1) * 7px) color-mix(in srgb, var(--glow-color) 42%, transparent))',
+            }}
           >
-            Tono
-          </span>
+            <title>Tono</title>
+            <defs>
+              <linearGradient id="tonoEmblemThemeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="var(--color-accent)" />
+                <stop offset="100%" stopColor="var(--color-accent-2, var(--color-accent))" />
+              </linearGradient>
+            </defs>
+            <g fillRule="evenodd">
+              <path
+                id="T"
+                transform="translate(50 36)"
+                fill="url(#tonoEmblemThemeGrad)"
+                d="M0 52 H98 C116 52 129 29 139 0 C138 42 158 61 206 54 C163 67 138 85 134 136 C130 104 118 77 98 77 H78 V184 H47 V77 H0 Z"
+              />
+              <g id="tono" fill="var(--color-text)">
+                <path
+                  id="t"
+                  transform="translate(291 64)"
+                  d="M15 12 L46 0 V36 H86 L80 61 H46 V104 C46 121 55 127 70 124 L82 121 L79 147 C73 149 67 150 59 150 C30 150 15 135 15 106 V61 H0 V36 H15 Z"
+                />
+                <path
+                  id="o1"
+                  transform="translate(378 64)"
+                  d="M59 34 C94 34 117 58 117 91 C117 125 93 150 58 150 C23 150 0 126 0 93 C0 59 24 34 59 34 Z M61 59 C43 59 31 74 31 95 C31 113 41 125 56 125 C74 125 86 110 86 89 C86 71 76 59 61 59 Z"
+                />
+                <path
+                  id="n"
+                  transform="translate(507 64)"
+                  d="M0 36 H29 V53 C37 41 49 34 66 34 C92 34 107 51 107 81 V148 H76 V85 C76 69 69 61 56 61 C40 61 31 73 31 91 V148 H0 Z"
+                />
+                <path
+                  id="o2"
+                  transform="translate(625 64)"
+                  d="M59 34 C94 34 117 58 117 91 C117 125 93 150 58 150 C23 150 0 126 0 93 C0 59 24 34 59 34 Z M61 59 C43 59 31 74 31 95 C31 113 41 125 56 125 C74 125 86 110 86 89 C86 71 76 59 61 59 Z"
+                />
+              </g>
+            </g>
+          </svg>
         </div>
 
         {updateInfo?.updateAvailable && (
