@@ -41,6 +41,7 @@ export interface SpotifySdkPlayer {
     cb: (payload: { message: string }) => void
   ): void;
   togglePlay(): Promise<void>;
+  pause?(): Promise<void>;
   nextTrack(): Promise<void>;
   previousTrack(): Promise<void>;
   seek(positionMs: number): Promise<void>;
@@ -148,6 +149,10 @@ export class SpotifyWebPlayerController {
 
   async togglePlay(): Promise<void> {
     await this.player?.togglePlay();
+  }
+
+  async pause(): Promise<void> {
+    await this.player?.pause?.();
   }
 
   async nextTrack(): Promise<void> {

@@ -11,6 +11,7 @@ interface SpotifyConnectModalProps {
 
 export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalProps) {
   const mode = usePlayerStore((s) => s.mode);
+  const sessionMode = usePlayerStore((s) => s.sessionMode);
   const disconnectSpotify = usePlayerStore((s) => s.disconnectSpotify);
   const pushToast = usePlayerStore((s) => s.pushToast);
 
@@ -111,7 +112,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
           />
 
           <div className="flex items-center justify-between gap-2">
-            {mode === 'spotify' ? (
+            {sessionMode === 'spotify' || mode === 'spotify' ? (
               <button
                 type="button"
                 onClick={() => {

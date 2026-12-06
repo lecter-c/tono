@@ -141,6 +141,8 @@ export default function App() {
     if (spotifyBootstrapped) return;
     spotifyBootstrapped = true;
 
+    void usePlayerStore.getState().hydrateLocalCatalog();
+
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
     const error = url.searchParams.get('error');

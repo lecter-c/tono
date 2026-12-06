@@ -13,13 +13,25 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const playlists = usePlayerStore((s) => s.playlists);
+  const localPlaylists = usePlayerStore((s) => s.localPlaylists);
   const addTrackToPlaylist = usePlayerStore((s) => s.addTrackToPlaylist);
   const createPlaylist = usePlayerStore((s) => s.createPlaylist);
+  const createLocalPlaylist = usePlayerStore((s) => s.createLocalPlaylist);
+  const addTracksToLocalPlaylist = usePlayerStore((s) => s.addTracksToLocalPlaylist);
 
-  const writable = playlists.filter((p) => p.isWritable);
+  const isLocalTrack = Boolean(track.localUrl || track.isLocal);
+  const writable = isLocalTrack
+    ? localPlaylists.map((lp) => ({ id: lp.id, name: lp.name, trackCount: lp.trackIds.length }))
+    : playlists.filter((p) => p.isWritable);
 
   const handleCreateAndAdd = async () => {
     if (!newName.trim()) return;
+    if (isLocalTrack) {
+      const created = createLocalPlaylist(newName.trim(), null, [track.id]);
+      setNewName('');
+      if (created) setOpen(false);
+      return;
+    }
     const created = await createPlaylist(newName.trim());
     setNewName('');
     if (created) {
@@ -96,7 +108,11 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
                   key={pl.id}
                   type="button"
                   onClick={() => {
-                    void addTrackToPlaylist(pl.id, track);
+                    if (isLocalTrack) {
+                      addTracksToLocalPlaylist(pl.id, [track.id]);
+                    } else {
+                      void addTrackToPlaylist(pl.id, track);
+                    }
                     setOpen(false);
                   }}
                   className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)]"

@@ -1,5 +1,6 @@
 export type RepeatMode = 'off' | 'context' | 'track';
 export type ConnectionMode = 'demo' | 'spotify' | 'local';
+export type SessionMode = 'demo' | 'spotify';
 export type LibraryTab = 'search' | 'liked' | 'playlist' | 'local';
 export type PlaybackConnectionStatus =
   | 'idle'
@@ -28,6 +29,28 @@ export interface Track {
   artist: string;
   durationMs: number;
   localUrl?: string;
+  isLocal?: boolean;
+  folderId?: string | null;
+  relativePath?: string;
+}
+
+export interface LocalFolder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  kind: 'virtual' | 'disk';
+  dirHandleKey?: string;
+  needsReconnect?: boolean;
+  createdAt: number;
+}
+
+export interface LocalPlaylist {
+  id: string;
+  name: string;
+  folderId: string | null;
+  trackIds: string[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Playlist {

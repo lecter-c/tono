@@ -1,4 +1,4 @@
-import { Search, Heart, ListMusic } from 'lucide-react';
+import { Search, Heart, ListMusic, FileAudio } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
@@ -7,6 +7,7 @@ export function Sidebar() {
   const selectedPlaylistId = usePlayerStore((s) => s.selectedPlaylistId);
   const playlists = usePlayerStore((s) => s.playlists);
   const likedTotal = usePlayerStore((s) => s.likedTotal);
+  const localTracksCount = usePlayerStore((s) => s.localTracks.length);
   const setActiveView = usePlayerStore((s) => s.setActiveView);
   const selectPlaylist = usePlayerStore((s) => s.selectPlaylist);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
@@ -49,6 +50,22 @@ export function Sidebar() {
             <span>Beğendiklerim</span>
           </span>
           <span className="tabular-nums text-xs text-[var(--color-muted)]">{likedTotal}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView('local')}
+          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
+            activeView === 'local'
+              ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            <FileAudio className="h-4 w-4" />
+            <span>Yerel Kütüphane</span>
+          </span>
+          <span className="tabular-nums text-xs text-[var(--color-muted)]">{localTracksCount}</span>
         </button>
       </nav>
 

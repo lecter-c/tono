@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Select from '@radix-ui/react-select';
-import { ArrowDownUp, Check, ChevronDown, Crosshair, FileAudio, FolderPlus, GripHorizontal, Search, Trash2, X } from 'lucide-react';
-import {
-  isDirectoryPickerSupported,
-  saveDirectoryHandle,
-  scanDirectoryAudioFiles,
-} from '../../lib/localCatalogDb';
+import { ArrowDownUp, Check, ChevronDown, Crosshair, GripHorizontal, Search, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { LocalCatalogView } from './LocalCatalogView';
+import { PlaylistActionsMenu } from './PlaylistActionsMenu';
 import { TrackList } from './TrackList';
 
 interface LibraryViewProps {
@@ -22,8 +19,6 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const likedTotal = usePlayerStore((s) => s.likedTotal);
   const activePlaylistTracks = usePlayerStore((s) => s.activePlaylistTracks);
   const localTracks = usePlayerStore((s) => s.localTracks);
-  const addLocalFiles = usePlayerStore((s) => s.addLocalFiles);
-  const clearLocalTracks = usePlayerStore((s) => s.clearLocalTracks);
   const searchQuery = usePlayerStore((s) => s.searchQuery);
   const searchResults = usePlayerStore((s) => s.searchResults);
   const isSearching = usePlayerStore((s) => s.isSearching);
@@ -34,7 +29,6 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const [sortBy, setSortBy] = useState<'default' | 'name' | 'artist' | 'duration'>('default');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [scrollSignal, setScrollSignal] = useState(0);
-  const [smartCollection, setSmartCollection] = useState<'all' | 'long'>('all');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showFilterBar = useThemeStore((s) => s.theme.layout.showFilterBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
@@ -159,106 +153,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   }
 
   if (activeView === 'local') {
-    const localFiltered =
-      smartCollection === 'long'
-        ? displayedTracks.filter((t) => t.durationMs >= 300_000)
-        : displayedTracks;
-
-    const handleConnectFolder = async () => {
-      if (!isDirectoryPickerSupported()) return;
-      try {
-        const picker = (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> })
-          .showDirectoryPicker;
-        const dirHandle = await picker();
-        await saveDirectoryHandle(dirHandle);
-        const { files } = await scanDirectoryAudioFiles(dirHandle);
-        if (files.length > 0) await addLocalFiles(files);
-      } catch {
-        // User cancelled directory picker
-      }
-    };
-
-    return (
-      <main
-        key={viewTransitionKey}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files);
-        }}
-        className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-          animatedBorder ? 'deck-panel-animated' : ''
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <FileAudio className="h-4 w-4 text-[var(--color-accent)]" />
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--color-text)]">Yerel Ses Dosyaları</h2>
-              <p className="text-[11px] text-[var(--color-muted)]">
-                Dosyalar yalnızca bu cihazda çalınır · Gerçek Web Audio FFT & 10 Bant EQ aktif
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/60 p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setSmartCollection('all')}
-                className={`rounded-md px-2 py-0.5 ${smartCollection === 'all' ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
-              >
-                Tümü ({displayedTracks.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSmartCollection('long')}
-                className={`rounded-md px-2 py-0.5 ${smartCollection === 'long' ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
-              >
-                5+ Dakika
-              </button>
-            </div>
-            {isDirectoryPickerSupported() && (
-              <button
-                type="button"
-                onClick={() => void handleConnectFolder()}
-                className="uiverse-btn flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--color-text)] hover:border-[var(--color-accent)]"
-              >
-                <FolderPlus className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                <span>Klasör Bağla</span>
-              </button>
-            )}
-            <label className="uiverse-btn cursor-pointer rounded-lg border border-[var(--color-accent)] bg-[var(--color-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--color-accent)]">
-              <span>Dosya Seç</span>
-              <input
-                type="file"
-                accept="audio/*"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files?.length) void addLocalFiles(e.target.files);
-                }}
-              />
-            </label>
-            {localTracks.length > 0 && (
-              <button
-                type="button"
-                onClick={clearLocalTracks}
-                className="rounded-lg border border-[var(--color-border)] p-1.5 text-[var(--color-muted)] hover:text-rose-400"
-                title="Yerel listeyi temizle"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <TrackList
-          tracks={localFiltered}
-          contextUri={null}
-          emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."
-        />
-      </main>
-    );
+    return <LocalCatalogView />;
   }
 
   const title = activeView === 'liked' ? 'Beğendiklerim' : (selectedPlaylist?.name ?? 'Çalma Listesi');
@@ -299,6 +194,9 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                 ? `${displayedTracks.length} eşleşme / ${baseTracks.length} parça`
                 : `${count} parça`}
             </span>
+            {activeView === 'playlist' && selectedPlaylist && (
+              <PlaylistActionsMenu playlist={selectedPlaylist} />
+            )}
           </div>
         </div>
 

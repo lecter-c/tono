@@ -11,13 +11,14 @@ function renderDeviceIcon(type: string) {
 
 export function DevicePickerPopover() {
   const mode = usePlayerStore((s) => s.mode);
+  const sessionMode = usePlayerStore((s) => s.sessionMode);
   const devices = usePlayerStore((s) => s.devices);
   const deviceId = usePlayerStore((s) => s.deviceId);
   const localDeviceId = usePlayerStore((s) => s.localDeviceId);
   const refreshDevices = usePlayerStore((s) => s.refreshDevices);
   const selectDevice = usePlayerStore((s) => s.selectDevice);
 
-  if (mode !== 'spotify') return null;
+  if (sessionMode !== 'spotify' && mode !== 'spotify') return null;
 
   return (
     <Popover.Root onOpenChange={(open) => { if (open) void refreshDevices(); }}>

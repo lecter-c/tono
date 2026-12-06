@@ -297,6 +297,22 @@ export class SpotifyApiClient {
     };
   }
 
+  async unfollowPlaylist(playlistUriOrId: string): Promise<void> {
+    const uri = playlistUriOrId.startsWith('spotify:playlist:')
+      ? playlistUriOrId
+      : `spotify:playlist:${playlistUriOrId}`;
+    await this.request<void>(`/me/library?uris=${encodeURIComponent(uri)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async renamePlaylist(playlistId: string, name: string): Promise<void> {
+    await this.request<void>(`/playlists/${encodeURIComponent(playlistId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name: name.trim() }),
+    });
+  }
+
   async addToQueue(trackUri: string, deviceId?: string | null): Promise<void> {
     const params = new URLSearchParams({ uri: trackUri });
     if (deviceId) params.set('device_id', deviceId);

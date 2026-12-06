@@ -6,16 +6,30 @@ import {
   DEMO_PLAYLIST_TRACKS,
 } from '../data/demoData';
 import { localAudioEngine } from '../lib/localAudioEngine';
+import {
+  clearLocalTrackRecords,
+  getSavedDirectoryHandleEntries,
+  loadLocalCatalogState,
+  loadLocalTrackRecords,
+  removeDirectoryHandle,
+  saveDirectoryHandle,
+  saveLocalCatalogState,
+  saveLocalTrackRecords,
+  scanDirectoryAudioFiles,
+} from '../lib/localCatalogDb';
 import { SpotifyApiClient, SpotifyAuthError } from '../lib/spotify-api';
 import { clearSavedTokens, refreshAccessToken, saveTokens } from '../lib/spotify-auth';
 import { SpotifyWebPlayerController } from '../lib/spotify-sdk';
 import type {
   ConnectionMode,
   LibraryTab,
+  LocalFolder,
+  LocalPlaylist,
   PlaybackConnectionStatus,
   PlaybackState,
   Playlist,
   RepeatMode,
+  SessionMode,
   SpotifyDevice,
   SpotifyTokenSet,
   ToastItem,
@@ -32,6 +46,47 @@ let playlistLoadCounter = 0;
 let playbackActionCounter = 0;
 let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
 
+async function ensureDiskFolderTree(
+  folders: LocalFolder[],
+  cache: Map<string, string>,
+  segments: string[],
+  dirHandleKey: string
+): Promise<string | null> {
+  let parentId: string | null = null;
+  let pathKey = '';
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    pathKey = pathKey ? `${pathKey}/${seg}` : seg;
+    const cacheKey = `${dirHandleKey}:${pathKey}`;
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      parentId = cached;
+      continue;
+    }
+    const existing = folders.find(
+      (f) => f.kind === 'disk' && f.dirHandleKey === dirHandleKey && f.parentId === parentId && f.name === seg
+    );
+    if (existing) {
+      cache.set(cacheKey, existing.id);
+      parentId = existing.id;
+      continue;
+    }
+    const id = `local-dir-${dirHandleKey}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+    folders.push({
+      id,
+      name: seg,
+      parentId,
+      kind: 'disk',
+      dirHandleKey,
+      needsReconnect: false,
+      createdAt: Date.now(),
+    });
+    cache.set(cacheKey, id);
+    parentId = id;
+  }
+  return parentId;
+}
+
 function createDemoState() {
   const demoPlaylistMap: Record<string, Track[]> = {};
   for (const [k, list] of Object.entries(DEMO_PLAYLIST_TRACKS)) {
@@ -40,6 +95,8 @@ function createDemoState() {
   const firstTrack = DEMO_LIKED_TRACKS[0] ?? null;
   return {
     mode: 'demo' as ConnectionMode,
+    sessionMode: 'demo' as SessionMode,
+    playbackSource: 'demo' as ConnectionMode,
     activeView: 'liked' as LibraryTab,
     selectedPlaylistId: DEMO_PLAYLISTS[0]?.id ?? null,
     searchQuery: '',
@@ -81,6 +138,13 @@ function createDemoState() {
     queueTracks: [] as Track[],
     spotifyQueue: [] as Track[],
     localTracks: [] as Track[],
+    localPlaybackTracks: [] as Track[],
+    localFolders: [] as LocalFolder[],
+    localPlaylists: [] as LocalPlaylist[],
+    localLikedIds: new Set<string>(),
+    selectedLocalPlaylistId: null as string | null,
+    selectedLocalFolderId: null as string | null,
+    localCatalogFilter: 'all' as 'all' | 'liked' | 'playlist' | 'folder',
     sessionTracksPlayed: 0,
     sessionStartedAt: Date.now(),
     apiClient: null as SpotifyApiClient | null,
@@ -92,6 +156,8 @@ function createDemoState() {
 
 export interface PlayerStoreState {
   mode: ConnectionMode;
+  sessionMode: SessionMode;
+  playbackSource: ConnectionMode;
   activeView: LibraryTab;
   selectedPlaylistId: string | null;
   searchQuery: string;
@@ -122,6 +188,13 @@ export interface PlayerStoreState {
   queueTracks: Track[];
   spotifyQueue: Track[];
   localTracks: Track[];
+  localPlaybackTracks: Track[];
+  localFolders: LocalFolder[];
+  localPlaylists: LocalPlaylist[];
+  localLikedIds: Set<string>;
+  selectedLocalPlaylistId: string | null;
+  selectedLocalFolderId: string | null;
+  localCatalogFilter: 'all' | 'liked' | 'playlist' | 'folder';
   sessionTracksPlayed: number;
   sessionStartedAt: number;
   apiClient: SpotifyApiClient | null;
@@ -146,13 +219,42 @@ export interface PlayerStoreState {
   addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, track: Track) => Promise<void>;
   createPlaylist: (name: string) => Promise<Playlist | null>;
+  deletePlaylist: (playlistId: string) => Promise<boolean>;
+  renamePlaylist: (playlistId: string, name: string) => Promise<boolean>;
+  duplicatePlaylist: (playlistId: string) => Promise<Playlist | null>;
   addToQueue: (track: Track) => Promise<void>;
+  removeFromQueue: (index: number) => void;
+  reorderQueue: (fromIndex: number, toIndex: number) => void;
   clearQueue: () => void;
   refreshDevices: () => Promise<void>;
   selectDevice: (targetDeviceId: string) => Promise<void>;
   refreshSpotifyQueue: () => Promise<void>;
   addLocalFiles: (files: FileList | File[]) => Promise<void>;
   clearLocalTracks: () => void;
+  hydrateLocalCatalog: () => Promise<void>;
+  connectLocalDirectory: (dirHandle: FileSystemDirectoryHandle, existingKey?: string) => Promise<void>;
+  reconnectLocalFolder: (folderId: string) => Promise<void>;
+  setLocalCatalogFilter: (
+    filter: 'all' | 'liked' | 'playlist' | 'folder',
+    targetId?: string | null
+  ) => void;
+  createLocalFolder: (name: string, parentId?: string | null) => LocalFolder | null;
+  renameLocalFolder: (folderId: string, name: string) => void;
+  deleteLocalFolder: (folderId: string) => void;
+  createLocalPlaylist: (
+    name: string,
+    folderId?: string | null,
+    initialTrackIds?: string[]
+  ) => LocalPlaylist | null;
+  renameLocalPlaylist: (playlistId: string, name: string) => void;
+  duplicateLocalPlaylist: (playlistId: string) => LocalPlaylist | null;
+  deleteLocalPlaylist: (playlistId: string) => void;
+  moveLocalPlaylistToFolder: (playlistId: string, folderId: string | null) => void;
+  addTracksToLocalPlaylist: (playlistId: string, trackIds: string[]) => void;
+  removeTracksFromLocalPlaylist: (playlistId: string, trackIds: string[]) => void;
+  reorderLocalPlaylistTrack: (playlistId: string, fromIndex: number, toIndex: number) => void;
+  createPlaylistFromFolder: (folderId: string) => LocalPlaylist | null;
+  addTracksToQueueBatch: (tracks: Track[]) => Promise<void>;
   toggleFocusTimer: () => void;
   cycleFocusPreset: () => void;
   resetFocusTimer: () => void;
@@ -182,6 +284,15 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     pushToast(msg, 'error');
   };
 
+  const persistLocalCatalog = () => {
+    const st = get();
+    void saveLocalCatalogState({
+      folders: st.localFolders,
+      playlists: st.localPlaylists,
+      likedIds: Array.from(st.localLikedIds),
+    });
+  };
+
   const getCurrentDemoPosition = (pb: PlaybackState): number => {
     if (!pb.isPlaying) return pb.positionMs;
     const elapsed = Date.now() - pb.positionUpdatedAt;
@@ -198,8 +309,9 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     selectPlaylist: async (playlistId) => {
       const reqId = ++playlistLoadCounter;
       set({ activeView: 'playlist', selectedPlaylistId: playlistId });
-      const { mode, demoPlaylistTracks, apiClient } = get();
-      if (mode === 'demo') {
+      const { sessionMode, mode, demoPlaylistTracks, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+      if (isDemo) {
         set({ activePlaylistTracks: [...(demoPlaylistTracks[playlistId] ?? [])] });
         return;
       }
@@ -271,8 +383,9 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         return;
       }
 
-      const { mode, apiClient } = get();
-      if (mode === 'demo') {
+      const { sessionMode, mode, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+      if (isDemo) {
         const q = trimmed.toLocaleLowerCase('tr');
         const matches = DEMO_ALL_TRACKS.filter(
           (t) =>
@@ -322,14 +435,25 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
     playTrack: async (track, contextTracks, contextUri = null) => {
       const actionId = ++playbackActionCounter;
-      const { mode, apiClient, deviceId, playback } = get();
+      const { sessionMode, mode, apiClient, sdkController, deviceId, localDeviceId, playback } = get();
+      const hasSpotifySession = sessionMode === 'spotify' || mode === 'spotify' || Boolean(apiClient);
       if (track.localUrl) {
+        if (hasSpotifySession && playback.isPlaying && !playback.currentTrack?.localUrl) {
+          if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) {
+            void apiClient.pausePlayback(deviceId).catch(() => {});
+          } else {
+            void sdkController?.pause().catch(() => {});
+          }
+        }
         try {
           const dur = await localAudioEngine.play(track, playback.muted ? 0 : playback.volume);
           if (actionId !== playbackActionCounter) return;
           set((s) => ({
             mode: 'local',
+            playbackSource: 'local',
             connectionStatus: 'playing',
+            localPlaybackTracks:
+              contextTracks && contextTracks.length > 0 ? [...contextTracks] : s.localPlaybackTracks.length > 0 ? s.localPlaybackTracks : s.localTracks,
             sessionTracksPlayed: s.sessionTracksPlayed + 1,
             playback: {
               ...s.playback,
@@ -338,7 +462,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
               positionMs: 0,
               positionUpdatedAt: Date.now(),
               durationMs: dur || track.durationMs,
-              contextUri: 'local:files',
+              contextUri: contextUri ?? 'local:files',
             },
           }));
         } catch {
@@ -347,10 +471,11 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         return;
       }
 
-      if (mode === 'demo' || mode === 'local') {
+      if (!hasSpotifySession) {
         localAudioEngine.pause();
         set((s) => ({
           mode: 'demo',
+          playbackSource: 'demo',
           connectionStatus: 'playing',
           demoQueue: contextTracks && contextTracks.length > 0 ? [...contextTracks] : s.demoQueue,
           sessionTracksPlayed: s.sessionTracksPlayed + 1,
@@ -368,7 +493,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       }
 
       if (!apiClient) return;
-      set({ connectionStatus: 'starting' });
+      localAudioEngine.pause();
+      set({ mode: 'spotify', playbackSource: 'spotify', connectionStatus: 'starting' });
       try {
         if (contextUri && contextUri.startsWith('spotify:playlist:')) {
           await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
@@ -392,8 +518,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     togglePlay: async () => {
-      const { mode, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
-      if (mode === 'local' || playback.currentTrack?.localUrl) {
+      const { mode, playbackSource, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
+      if (playbackSource === 'local' || mode === 'local' || playback.currentTrack?.localUrl) {
         if (playback.isPlaying) {
           localAudioEngine.pause();
           set({ connectionStatus: 'paused', playback: { ...playback, isPlaying: false } });
@@ -403,7 +529,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         }
         return;
       }
-      if (mode === 'demo') {
+      if (playbackSource === 'demo' && mode !== 'spotify' && !apiClient) {
         const pos = getCurrentDemoPosition(playback);
         const nextPlaying = !playback.isPlaying;
         set({
@@ -429,13 +555,56 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     nextTrack: async () => {
-      const { mode, playback, demoQueue, localTracks, sdkController, apiClient, deviceId, localDeviceId } = get();
-      if (mode === 'local' && localTracks.length > 0) {
-        const idx = localTracks.findIndex((t) => t.id === playback.currentTrack?.id);
-        await get().playTrack(localTracks[(idx + 1) % localTracks.length]);
+      const {
+        mode,
+        playbackSource,
+        playback,
+        demoQueue,
+        queueTracks,
+        localTracks,
+        localPlaybackTracks,
+        sdkController,
+        apiClient,
+        deviceId,
+        localDeviceId,
+      } = get();
+      const isLocal = playbackSource === 'local' || mode === 'local' || Boolean(playback.currentTrack?.localUrl);
+      if (isLocal) {
+        const localQueuedIdx = queueTracks.findIndex((t) => Boolean(t.localUrl));
+        if (localQueuedIdx >= 0) {
+          const nextQ = queueTracks[localQueuedIdx];
+          set((s) => ({
+            queueTracks: s.queueTracks.filter((_, i) => i !== localQueuedIdx),
+          }));
+          await get().playTrack(nextQ, localPlaybackTracks, playback.contextUri);
+          return;
+        }
+        const pool = localPlaybackTracks.length > 0 ? localPlaybackTracks : localTracks;
+        if (pool.length === 0) return;
+        const idx = pool.findIndex((t) => t.id === playback.currentTrack?.id);
+        let nextIdx = (idx + 1) % pool.length;
+        if (playback.shuffle && pool.length > 1) {
+          nextIdx = (Math.max(0, idx) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+        }
+        await get().playTrack(pool[nextIdx], pool, playback.contextUri);
         return;
       }
-      if (mode === 'demo') {
+      if (playbackSource === 'demo' && mode !== 'spotify' && !apiClient) {
+        if (queueTracks.length > 0) {
+          const [nextQ, ...restQ] = queueTracks;
+          set({
+            queueTracks: restQ,
+            playback: {
+              ...playback,
+              currentTrack: nextQ,
+              isPlaying: true,
+              positionMs: 0,
+              positionUpdatedAt: Date.now(),
+              durationMs: nextQ.durationMs,
+            },
+          });
+          return;
+        }
         if (demoQueue.length === 0) return;
         const currentIdx = demoQueue.findIndex((t) => t.id === playback.currentTrack?.id);
         let nextIdx = (currentIdx + 1) % demoQueue.length;
@@ -457,13 +626,27 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     prevTrack: async () => {
-      const { mode, playback, demoQueue, localTracks, sdkController, apiClient, deviceId, localDeviceId } = get();
-      if (mode === 'local' && localTracks.length > 0) {
-        const idx = localTracks.findIndex((t) => t.id === playback.currentTrack?.id);
-        await get().playTrack(localTracks[(idx - 1 + localTracks.length) % localTracks.length]);
+      const {
+        mode,
+        playbackSource,
+        playback,
+        demoQueue,
+        localTracks,
+        localPlaybackTracks,
+        sdkController,
+        apiClient,
+        deviceId,
+        localDeviceId,
+      } = get();
+      const isLocal = playbackSource === 'local' || mode === 'local' || Boolean(playback.currentTrack?.localUrl);
+      if (isLocal) {
+        const pool = localPlaybackTracks.length > 0 ? localPlaybackTracks : localTracks;
+        if (pool.length === 0) return;
+        const idx = pool.findIndex((t) => t.id === playback.currentTrack?.id);
+        await get().playTrack(pool[(idx - 1 + pool.length) % pool.length], pool, playback.contextUri);
         return;
       }
-      if (mode === 'demo') {
+      if (playbackSource === 'demo' && mode !== 'spotify' && !apiClient) {
         if (demoQueue.length === 0) return;
         const pos = getCurrentDemoPosition(playback);
         if (pos > 3500) {
@@ -486,11 +669,14 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     seekTo: async (positionMs) => {
-      const { mode, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
+      const { mode, playbackSource, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
       const clamped = Math.max(0, Math.min(playback.durationMs, Math.round(positionMs)));
       set({ playback: { ...playback, positionMs: clamped, positionUpdatedAt: Date.now() } });
-      if (mode === 'local') { localAudioEngine.seek(clamped); return; }
-      if (mode === 'spotify') {
+      if (playbackSource === 'local' || mode === 'local' || playback.currentTrack?.localUrl) {
+        localAudioEngine.seek(clamped);
+        return;
+      }
+      if (playbackSource === 'spotify' || mode === 'spotify') {
         try {
           if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.seekToRemote(clamped, deviceId);
           else await sdkController?.seek(clamped);
@@ -502,10 +688,13 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
     setVolume: async (volume) => {
       const clamped = Math.max(0, Math.min(1, volume));
-      const { mode, sdkController, apiClient, deviceId, localDeviceId } = get();
+      const { mode, playbackSource, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
       set((s) => ({ playback: { ...s.playback, volume: clamped, muted: clamped === 0 } }));
-      if (mode === 'local') { localAudioEngine.setVolume(clamped); return; }
-      if (mode === 'spotify') {
+      if (playbackSource === 'local' || mode === 'local' || playback.currentTrack?.localUrl) {
+        localAudioEngine.setVolume(clamped);
+        return;
+      }
+      if (playbackSource === 'spotify' || mode === 'spotify') {
         try {
           if (deviceId && localDeviceId && deviceId !== localDeviceId && apiClient) await apiClient.setVolume(clamped * 100, deviceId);
           else await sdkController?.setVolume(clamped);
@@ -516,7 +705,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleMute: async () => {
-      const { playback, mode, sdkController } = get();
+      const { playback, mode, playbackSource, sdkController } = get();
       const nextMuted = !playback.muted;
       const effectiveVol = nextMuted ? 0 : playback.volume || 0.6;
       set({
@@ -526,7 +715,11 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           volume: nextMuted ? playback.volume : effectiveVol,
         },
       });
-      if (mode === 'spotify') {
+      if (playbackSource === 'local' || mode === 'local' || playback.currentTrack?.localUrl) {
+        localAudioEngine.setVolume(effectiveVol);
+        return;
+      }
+      if (playbackSource === 'spotify' || mode === 'spotify') {
         try {
           await sdkController?.setVolume(effectiveVol);
         } catch {
@@ -536,10 +729,10 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleShuffle: async () => {
-      const { mode, playback, apiClient, deviceId } = get();
+      const { mode, playbackSource, playback, apiClient, deviceId } = get();
       const nextShuffle = !playback.shuffle;
       set({ playback: { ...playback, shuffle: nextShuffle } });
-      if (mode === 'spotify' && apiClient) {
+      if ((playbackSource === 'spotify' || mode === 'spotify') && playbackSource !== 'local' && apiClient) {
         try {
           await apiClient.setShuffle(nextShuffle, deviceId);
         } catch (err) {
@@ -550,12 +743,12 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     cycleRepeat: async () => {
-      const { mode, playback, apiClient, deviceId } = get();
+      const { mode, playbackSource, playback, apiClient, deviceId } = get();
       const idx = REPEAT_ORDER.indexOf(playback.repeatMode);
       const nextMode = REPEAT_ORDER[(idx + 1) % REPEAT_ORDER.length];
       const prevMode = playback.repeatMode;
       set({ playback: { ...playback, repeatMode: nextMode } });
-      if (mode === 'spotify' && apiClient) {
+      if ((playbackSource === 'spotify' || mode === 'spotify') && playbackSource !== 'local' && apiClient) {
         try {
           await apiClient.setRepeat(nextMode, deviceId);
         } catch (err) {
@@ -566,7 +759,24 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleLike: async (track) => {
-      const { mode, savedTrackIds, apiClient } = get();
+      if (track.localUrl || track.isLocal) {
+        const wasLiked = get().localLikedIds.has(track.id);
+        set((s) => {
+          const next = new Set(s.localLikedIds);
+          if (wasLiked) next.delete(track.id);
+          else next.add(track.id);
+          return { localLikedIds: next };
+        });
+        persistLocalCatalog();
+        pushToast(
+          wasLiked ? 'Yerel beğenilerden kaldırıldı.' : 'Yerel beğenilere eklendi.',
+          'success'
+        );
+        return;
+      }
+
+      const { sessionMode, mode, savedTrackIds, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
       const wasSaved = savedTrackIds.has(track.id);
 
       set((s) => {
@@ -580,7 +790,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         return { savedTrackIds: nextSaved, likedTracks: nextLiked, likedTotal: nextTotal };
       });
 
-      if (mode === 'demo') {
+      if (isDemo) {
         pushToast(wasSaved ? 'Beğenilenlerden kaldırıldı.' : 'Beğenilenlere eklendi.', 'success');
         return;
       }
@@ -606,11 +816,16 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     addTrackToPlaylist: async (playlistId, track) => {
-      const { mode, playlists, apiClient } = get();
+      if (playlistId.startsWith('local-pl-') || track.localUrl || track.isLocal) {
+        get().addTracksToLocalPlaylist(playlistId, [track.id]);
+        return;
+      }
+      const { sessionMode, mode, playlists, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
       const target = playlists.find((p) => p.id === playlistId);
       if (!target) return;
 
-      if (mode === 'demo') {
+      if (isDemo) {
         set((s) => {
           const nextList = [...(s.demoPlaylistTracks[playlistId] ?? []), track];
           return {
@@ -666,7 +881,12 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     removeTrackFromPlaylist: async (playlistId, track) => {
-      const { mode, playlists, apiClient } = get();
+      if (playlistId.startsWith('local-pl-')) {
+        get().removeTracksFromLocalPlaylist(playlistId, [track.id]);
+        return;
+      }
+      const { sessionMode, mode, playlists, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
       const target = playlists.find((p) => p.id === playlistId);
       if (!target) return;
 
@@ -675,22 +895,21 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         playlists: s.playlists.map((p) =>
           p.id === playlistId ? { ...p, trackCount: Math.max(0, p.trackCount - 1) } : p
         ),
-        demoPlaylistTracks:
-          mode === 'demo'
-            ? {
-                ...s.demoPlaylistTracks,
-                [playlistId]: (s.demoPlaylistTracks[playlistId] ?? []).filter(
-                  (t) => t.id !== track.id
-                ),
-              }
-            : s.demoPlaylistTracks,
+        demoPlaylistTracks: isDemo
+          ? {
+              ...s.demoPlaylistTracks,
+              [playlistId]: (s.demoPlaylistTracks[playlistId] ?? []).filter(
+                (t) => t.id !== track.id
+              ),
+            }
+          : s.demoPlaylistTracks,
         activePlaylistTracks:
           s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
             ? s.activePlaylistTracks.filter((t) => t.id !== track.id)
             : s.activePlaylistTracks,
       }));
 
-      if (mode === 'demo') {
+      if (isDemo) {
         pushToast(`"${target.name}" listesinden çıkarıldı.`, 'info');
         return;
       }
@@ -716,9 +935,10 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     createPlaylist: async (name) => {
       const clean = name.trim();
       if (!clean) return null;
-      const { mode, apiClient } = get();
+      const { sessionMode, mode, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
 
-      if (mode === 'demo') {
+      if (isDemo) {
         const id = `pl-custom-${Date.now()}`;
         const pl: Playlist = {
           id,
@@ -748,13 +968,141 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       }
     },
 
+    deletePlaylist: async (playlistId) => {
+      const { sessionMode, mode, playlists, selectedPlaylistId, activeView, apiClient } = get();
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return false;
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+
+      if (isDemo) {
+        set((s) => {
+          const remaining = s.playlists.filter((p) => p.id !== playlistId);
+          const nextMap = { ...s.demoPlaylistTracks };
+          delete nextMap[playlistId];
+          const wasOpen = activeView === 'playlist' && selectedPlaylistId === playlistId;
+          return {
+            playlists: remaining,
+            demoPlaylistTracks: nextMap,
+            selectedPlaylistId: wasOpen ? null : s.selectedPlaylistId,
+            activeView: wasOpen ? 'liked' : s.activeView,
+            activePlaylistTracks: wasOpen ? [] : s.activePlaylistTracks,
+          };
+        });
+        pushToast(`"${target.name}" çalma listesi silindi.`, 'info');
+        return true;
+      }
+
+      if (!apiClient) return false;
+      try {
+        await apiClient.unfollowPlaylist(target.uri || playlistId);
+        set((s) => {
+          const remaining = s.playlists.filter((p) => p.id !== playlistId);
+          const wasOpen = s.activeView === 'playlist' && s.selectedPlaylistId === playlistId;
+          return {
+            playlists: remaining,
+            selectedPlaylistId: wasOpen ? null : s.selectedPlaylistId,
+            activeView: wasOpen ? 'liked' : s.activeView,
+            activePlaylistTracks: wasOpen ? [] : s.activePlaylistTracks,
+          };
+        });
+        pushToast(`"${target.name}" kütüphanenden kaldırıldı.`, 'info');
+        return true;
+      } catch (err) {
+        handleApiError(err, 'Çalma listesi kaldırılamadı.');
+        return false;
+      }
+    },
+
+    renamePlaylist: async (playlistId, name) => {
+      const clean = name.trim();
+      if (!clean) return false;
+      const { sessionMode, mode, playlists, apiClient } = get();
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return false;
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+
+      if (isDemo) {
+        set((s) => ({
+          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, name: clean } : p)),
+        }));
+        pushToast(`Liste adı "${clean}" olarak güncellendi.`, 'success');
+        return true;
+      }
+
+      if (!apiClient) return false;
+      try {
+        await apiClient.renamePlaylist(playlistId, clean);
+        set((s) => ({
+          playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, name: clean } : p)),
+        }));
+        pushToast(`Liste adı "${clean}" olarak güncellendi.`, 'success');
+        return true;
+      } catch (err) {
+        handleApiError(err, 'Çalma listesi adı değiştirilemedi.');
+        return false;
+      }
+    },
+
+    duplicatePlaylist: async (playlistId) => {
+      const { sessionMode, mode, playlists, demoPlaylistTracks, apiClient } = get();
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return null;
+      const newName = `${target.name} (Kopya)`;
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+
+      if (isDemo) {
+        const tracks = [...(demoPlaylistTracks[playlistId] ?? [])];
+        const id = `pl-custom-${Date.now()}`;
+        const pl: Playlist = {
+          id,
+          uri: `demo:playlist:${id}`,
+          name: newName,
+          trackCount: tracks.length,
+          ownerId: 'demo-user',
+          isWritable: true,
+        };
+        set((s) => ({
+          playlists: [pl, ...s.playlists],
+          demoPlaylistTracks: { ...s.demoPlaylistTracks, [id]: tracks },
+        }));
+        pushToast(`"${newName}" oluşturuldu.`, 'success');
+        return pl;
+      }
+
+      if (!apiClient) return null;
+      try {
+        const created = await apiClient.createPlaylist(newName);
+        const first = await apiClient.getPlaylistTracks(playlistId, 0, 100);
+        const all = [...first.items];
+        let off = 100;
+        while (off < first.total) {
+          const page = await apiClient.getPlaylistTracks(playlistId, off, 100);
+          if (page.items.length === 0) break;
+          all.push(...page.items);
+          off += 100;
+        }
+        if (all.length > 0) {
+          await apiClient.addTracksToPlaylistBatch(created.id, all.map((t) => t.uri));
+        }
+        const finalPl: Playlist = { ...created, trackCount: all.length };
+        set((s) => ({ playlists: [finalPl, ...s.playlists] }));
+        pushToast(`"${newName}" oluşturuldu.`, 'success');
+        return finalPl;
+      } catch (err) {
+        handleApiError(err, 'Çalma listesi çoğaltılamadı.');
+        return null;
+      }
+    },
+
     addToQueue: async (track) => {
-      const { mode, apiClient, deviceId } = get();
+      const { sessionMode, mode, apiClient, deviceId } = get();
+      const isLocalTrack = Boolean(track.localUrl || track.isLocal);
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
       set((s) => ({
         queueTracks: [...s.queueTracks, track],
-        demoQueue: mode === 'demo' ? [...s.demoQueue, track] : s.demoQueue,
+        demoQueue: isDemo && !isLocalTrack ? [...s.demoQueue, track] : s.demoQueue,
       }));
-      if (mode === 'demo') {
+      if (isLocalTrack || isDemo) {
         pushToast(`"${track.name}" sıraya eklendi.`, 'success');
         return;
       }
@@ -766,6 +1114,30 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         set((s) => ({ queueTracks: s.queueTracks.filter((t) => t.id !== track.id) }));
         handleApiError(err, 'Sıraya eklenemedi.');
       }
+    },
+
+    removeFromQueue: (index) => {
+      set((s) => ({
+        queueTracks: s.queueTracks.filter((_, i) => i !== index),
+      }));
+    },
+
+    reorderQueue: (fromIndex, toIndex) => {
+      set((s) => {
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= s.queueTracks.length ||
+          toIndex >= s.queueTracks.length ||
+          fromIndex === toIndex
+        ) {
+          return s;
+        }
+        const next = [...s.queueTracks];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return { queueTracks: next };
+      });
     },
 
     clearQueue: () => set({ queueTracks: [] }),
@@ -806,6 +1178,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
       set((s) => ({
         mode: 'spotify',
+        sessionMode: 'spotify',
+        playbackSource: 'spotify',
         needsReconnect: false,
         tokens: activeTokens,
         apiClient,
@@ -890,6 +1264,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           },
           onStateChange: (update) => {
             if (attemptId !== connectionAttemptCounter) return;
+            if (get().playbackSource === 'local' || get().mode === 'local') return;
             set((s) => ({
               connectionStatus: update.isPlaying ? 'playing' : 'paused',
               playback: {
@@ -968,8 +1343,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     refreshDevices: async () => {
-      const { mode, apiClient } = get();
-      if (mode !== 'spotify' || !apiClient) return;
+      const { sessionMode, mode, apiClient } = get();
+      if ((sessionMode !== 'spotify' && mode !== 'spotify') || !apiClient) return;
       try {
         const devices = await apiClient.getAvailableDevices();
         set({ devices });
@@ -997,8 +1372,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     refreshSpotifyQueue: async () => {
-      const { mode, apiClient } = get();
-      if (mode !== 'spotify' || !apiClient) return;
+      const { sessionMode, mode, apiClient } = get();
+      if ((sessionMode !== 'spotify' && mode !== 'spotify') || !apiClient) return;
       try {
         const res = await apiClient.getQueue();
         set({ spotifyQueue: res.queue });
@@ -1008,13 +1383,44 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     addLocalFiles: async (files) => {
-      const { tracks, skipped } = await localAudioEngine.createTracksFromFiles(files);
+      const fileList = Array.from(files);
+      const { tracks, skipped } = await localAudioEngine.createTracksFromFiles(fileList);
       if (tracks.length > 0) {
-        set((s) => ({
-          localTracks: [...s.localTracks, ...tracks],
-          activeView: 'local',
-        }));
-        pushToast(`${tracks.length} yerel ses dosyası eklendi (yalnızca bu cihazda).`, 'success');
+        const existingIds = new Set(get().localTracks.map((t) => t.id));
+        const uniqueNew = tracks.filter((t) => !existingIds.has(t.id));
+        if (uniqueNew.length > 0) {
+          set((s) => ({
+            localTracks: [...s.localTracks, ...uniqueNew],
+            activeView: 'local',
+          }));
+          const recordsToSave = uniqueNew
+            .map((t) => {
+              const matchedFile = fileList.find(
+                (f) => `local-${f.webkitRelativePath || f.name}-${f.size}-${f.lastModified}` === t.id
+              );
+              return matchedFile
+                ? {
+                    id: t.id,
+                    name: t.name,
+                    artist: t.artist,
+                    durationMs: t.durationMs,
+                    folderId: t.folderId ?? null,
+                    relativePath: t.relativePath,
+                    file: matchedFile,
+                  }
+                : null;
+            })
+            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+          const res = await saveLocalTrackRecords(recordsToSave);
+          if (res.quotaExceeded) {
+            pushToast('Tarayıcı depolama alanı doldu; bazı dosyalar kalıcı kaydedilemedi.', 'error');
+          } else {
+            pushToast(`${uniqueNew.length} yerel ses dosyası eklendi.`, 'success');
+          }
+        } else {
+          set({ activeView: 'local' });
+          pushToast('Seçilen dosyalar zaten kütüphanede mevcut.', 'info');
+        }
       }
       if (skipped > 0) {
         pushToast(`${skipped} dosya desteklenen ses formatında değil, atlandı.`, 'info');
@@ -1022,10 +1428,383 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     clearLocalTracks: () => {
-      const { localTracks, mode } = get();
-      if (mode === 'local') localAudioEngine.pause();
+      const { localTracks, playbackSource, mode } = get();
+      if (playbackSource === 'local' || mode === 'local') localAudioEngine.pause();
       localAudioEngine.revokeTracks(localTracks);
-      set({ localTracks: [] });
+      void clearLocalTrackRecords();
+      set({
+        localTracks: [],
+        localPlaybackTracks: [],
+        localFolders: [],
+        localPlaylists: [],
+        localLikedIds: new Set<string>(),
+        selectedLocalPlaylistId: null,
+        selectedLocalFolderId: null,
+        localCatalogFilter: 'all',
+      });
+      persistLocalCatalog();
+    },
+
+    hydrateLocalCatalog: async () => {
+      const [catalog, storedRecords, dirEntries] = await Promise.all([
+        loadLocalCatalogState(),
+        loadLocalTrackRecords(),
+        getSavedDirectoryHandleEntries(),
+      ]);
+
+      const restoredTracks: Track[] = [];
+      for (const rec of storedRecords) {
+        if (!rec.file) continue;
+        const url = URL.createObjectURL(rec.file);
+        restoredTracks.push({
+          id: rec.id,
+          uri: `local:track:${rec.relativePath ?? rec.name}`,
+          name: rec.name,
+          artist: rec.artist,
+          durationMs: rec.durationMs,
+          localUrl: url,
+          isLocal: true,
+          folderId: rec.folderId ?? null,
+          relativePath: rec.relativePath,
+        });
+      }
+
+      const baseFolders: LocalFolder[] = catalog?.folders ?? [];
+      const updatedFolders: LocalFolder[] = [...baseFolders];
+      const existingTrackIds = new Set(restoredTracks.map((t) => t.id));
+      const scannedTracks: Track[] = [];
+
+      for (const entry of dirEntries) {
+        const res = await scanDirectoryAudioFiles(entry.handle, { requestPermission: false });
+        const rootFolder = updatedFolders.find((f) => f.dirHandleKey === entry.key && f.parentId === null);
+        if (!res.permissionGranted) {
+          if (rootFolder) {
+            rootFolder.needsReconnect = true;
+          } else {
+            updatedFolders.push({
+              id: `local-dir-${entry.key}`,
+              name: entry.folderName,
+              parentId: null,
+              kind: 'disk',
+              dirHandleKey: entry.key,
+              needsReconnect: true,
+              createdAt: Date.now(),
+            });
+          }
+          continue;
+        }
+        if (rootFolder) rootFolder.needsReconnect = false;
+        const folderIdMap = new Map<string, string>();
+        if (rootFolder) folderIdMap.set(entry.folderName, rootFolder.id);
+
+        for (const item of res.entries) {
+          const targetFolderId = await ensureDiskFolderTree(
+            updatedFolders,
+            folderIdMap,
+            item.folderSegments,
+            entry.key
+          );
+          const { tracks } = await localAudioEngine.createTracksFromFiles([item.file], {
+            folderId: targetFolderId,
+            relativePaths: [item.relativePath],
+          });
+          for (const t of tracks) {
+            if (!existingTrackIds.has(t.id)) {
+              existingTrackIds.add(t.id);
+              scannedTracks.push(t);
+            }
+          }
+        }
+      }
+
+      const mergedTracks = [...restoredTracks, ...scannedTracks];
+      set((s) => ({
+        localTracks: mergedTracks.length > 0 ? mergedTracks : s.localTracks,
+        localFolders: updatedFolders,
+        localPlaylists: catalog?.playlists ?? s.localPlaylists,
+        localLikedIds: catalog?.likedIds ? new Set(catalog.likedIds) : s.localLikedIds,
+      }));
+    },
+
+    connectLocalDirectory: async (dirHandle, existingKey) => {
+      const key = existingKey ?? (await saveDirectoryHandle(dirHandle));
+      const res = await scanDirectoryAudioFiles(dirHandle, { requestPermission: true });
+      if (!res.permissionGranted) {
+        pushToast('Klasör okuma izni verilmedi.', 'error');
+        return;
+      }
+
+      const nextFolders = [...get().localFolders];
+      const folderIdMap = new Map<string, string>();
+      const existingRoot = nextFolders.find((f) => f.dirHandleKey === key && f.parentId === null);
+      if (existingRoot) {
+        existingRoot.needsReconnect = false;
+        folderIdMap.set(dirHandle.name, existingRoot.id);
+      }
+
+      const existingIds = new Set(get().localTracks.map((t) => t.id));
+      const newTracks: Track[] = [];
+      for (const item of res.entries) {
+        const targetFolderId = await ensureDiskFolderTree(
+          nextFolders,
+          folderIdMap,
+          item.folderSegments,
+          key
+        );
+        const { tracks } = await localAudioEngine.createTracksFromFiles([item.file], {
+          folderId: targetFolderId,
+          relativePaths: [item.relativePath],
+        });
+        for (const t of tracks) {
+          if (!existingIds.has(t.id)) {
+            existingIds.add(t.id);
+            newTracks.push(t);
+          }
+        }
+      }
+
+      set((s) => ({
+        localFolders: nextFolders,
+        localTracks: [...s.localTracks, ...newTracks],
+        activeView: 'local',
+      }));
+      persistLocalCatalog();
+      pushToast(
+        newTracks.length > 0
+          ? `"${dirHandle.name}" klasöründen ${newTracks.length} parça eklendi.`
+          : `"${dirHandle.name}" tarandı; yeni parça bulunamadı.`,
+        'success'
+      );
+    },
+
+    reconnectLocalFolder: async (folderId) => {
+      const folder = get().localFolders.find((f) => f.id === folderId);
+      if (!folder?.dirHandleKey) return;
+      const entries = await getSavedDirectoryHandleEntries();
+      const matched = entries.find((e) => e.key === folder.dirHandleKey);
+      if (!matched) {
+        pushToast('Kayıtlı klasör referansı bulunamadı, lütfen klasörü yeniden bağlayın.', 'error');
+        return;
+      }
+      await get().connectLocalDirectory(matched.handle, matched.key);
+    },
+
+    setLocalCatalogFilter: (filter, targetId = null) => {
+      set({
+        localCatalogFilter: filter,
+        selectedLocalPlaylistId: filter === 'playlist' ? targetId : null,
+        selectedLocalFolderId: filter === 'folder' ? targetId : null,
+      });
+    },
+
+    createLocalFolder: (name, parentId = null) => {
+      const clean = name.trim();
+      if (!clean) return null;
+      const folder: LocalFolder = {
+        id: `local-fld-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        name: clean,
+        parentId,
+        kind: 'virtual',
+        createdAt: Date.now(),
+      };
+      set((s) => ({ localFolders: [...s.localFolders, folder] }));
+      persistLocalCatalog();
+      pushToast(`"${clean}" klasörü oluşturuldu.`, 'success');
+      return folder;
+    },
+
+    renameLocalFolder: (folderId, name) => {
+      const clean = name.trim();
+      if (!clean) return;
+      set((s) => ({
+        localFolders: s.localFolders.map((f) => (f.id === folderId ? { ...f, name: clean } : f)),
+      }));
+      persistLocalCatalog();
+      pushToast(`Klasör adı "${clean}" olarak güncellendi.`, 'success');
+    },
+
+    deleteLocalFolder: (folderId) => {
+      const target = get().localFolders.find((f) => f.id === folderId);
+      if (!target) return;
+      if (target.dirHandleKey && target.parentId === null) {
+        void removeDirectoryHandle(target.dirHandleKey);
+      }
+      set((s) => {
+        const remainingFolders = s.localFolders
+          .filter((f) => f.id !== folderId)
+          .map((f) => (f.parentId === folderId ? { ...f, parentId: target.parentId } : f));
+        const movedPlaylists = s.localPlaylists.map((p) =>
+          p.folderId === folderId ? { ...p, folderId: null, updatedAt: Date.now() } : p
+        );
+        const wasSelected = s.localCatalogFilter === 'folder' && s.selectedLocalFolderId === folderId;
+        return {
+          localFolders: remainingFolders,
+          localPlaylists: movedPlaylists,
+          selectedLocalFolderId: wasSelected ? null : s.selectedLocalFolderId,
+          localCatalogFilter: wasSelected ? 'all' : s.localCatalogFilter,
+        };
+      });
+      persistLocalCatalog();
+      pushToast(`"${target.name}" klasörü kaldırıldı (diskteki dosyalar silinmedi).`, 'info');
+    },
+
+    createLocalPlaylist: (name, folderId = null, initialTrackIds = []) => {
+      const clean = name.trim();
+      if (!clean) return null;
+      const now = Date.now();
+      const pl: LocalPlaylist = {
+        id: `local-pl-${now}-${Math.random().toString(36).slice(2, 5)}`,
+        name: clean,
+        folderId,
+        trackIds: Array.from(new Set(initialTrackIds)),
+        createdAt: now,
+        updatedAt: now,
+      };
+      set((s) => ({
+        localPlaylists: [pl, ...s.localPlaylists],
+      }));
+      persistLocalCatalog();
+      pushToast(`"${clean}" yerel çalma listesi oluşturuldu.`, 'success');
+      return pl;
+    },
+
+    renameLocalPlaylist: (playlistId, name) => {
+      const clean = name.trim();
+      if (!clean) return;
+      set((s) => ({
+        localPlaylists: s.localPlaylists.map((p) =>
+          p.id === playlistId ? { ...p, name: clean, updatedAt: Date.now() } : p
+        ),
+      }));
+      persistLocalCatalog();
+      pushToast(`Yerel liste adı "${clean}" olarak güncellendi.`, 'success');
+    },
+
+    duplicateLocalPlaylist: (playlistId) => {
+      const target = get().localPlaylists.find((p) => p.id === playlistId);
+      if (!target) return null;
+      return get().createLocalPlaylist(`${target.name} (Kopya)`, target.folderId, [...target.trackIds]);
+    },
+
+    deleteLocalPlaylist: (playlistId) => {
+      const target = get().localPlaylists.find((p) => p.id === playlistId);
+      if (!target) return;
+      set((s) => {
+        const wasOpen = s.localCatalogFilter === 'playlist' && s.selectedLocalPlaylistId === playlistId;
+        return {
+          localPlaylists: s.localPlaylists.filter((p) => p.id !== playlistId),
+          selectedLocalPlaylistId: wasOpen ? null : s.selectedLocalPlaylistId,
+          localCatalogFilter: wasOpen ? 'all' : s.localCatalogFilter,
+        };
+      });
+      persistLocalCatalog();
+      pushToast(`"${target.name}" yerel çalma listesi silindi.`, 'info');
+    },
+
+    moveLocalPlaylistToFolder: (playlistId, folderId) => {
+      set((s) => ({
+        localPlaylists: s.localPlaylists.map((p) =>
+          p.id === playlistId ? { ...p, folderId, updatedAt: Date.now() } : p
+        ),
+      }));
+      persistLocalCatalog();
+    },
+
+    addTracksToLocalPlaylist: (playlistId, trackIds) => {
+      if (trackIds.length === 0) return;
+      const target = get().localPlaylists.find((p) => p.id === playlistId);
+      if (!target) return;
+      set((s) => ({
+        localPlaylists: s.localPlaylists.map((p) => {
+          if (p.id !== playlistId) return p;
+          const existing = new Set(p.trackIds);
+          const merged = [...p.trackIds];
+          for (const id of trackIds) {
+            if (!existing.has(id)) {
+              existing.add(id);
+              merged.push(id);
+            }
+          }
+          return { ...p, trackIds: merged, updatedAt: Date.now() };
+        }),
+      }));
+      persistLocalCatalog();
+      pushToast(`"${target.name}" listesine eklendi.`, 'success');
+    },
+
+    removeTracksFromLocalPlaylist: (playlistId, trackIds) => {
+      if (trackIds.length === 0) return;
+      const removeSet = new Set(trackIds);
+      const target = get().localPlaylists.find((p) => p.id === playlistId);
+      if (!target) return;
+      set((s) => ({
+        localPlaylists: s.localPlaylists.map((p) =>
+          p.id === playlistId
+            ? {
+                ...p,
+                trackIds: p.trackIds.filter((id) => !removeSet.has(id)),
+                updatedAt: Date.now(),
+              }
+            : p
+        ),
+      }));
+      persistLocalCatalog();
+      pushToast(`"${target.name}" listesinden çıkarıldı.`, 'info');
+    },
+
+    reorderLocalPlaylistTrack: (playlistId, fromIndex, toIndex) => {
+      set((s) => ({
+        localPlaylists: s.localPlaylists.map((p) => {
+          if (p.id !== playlistId) return p;
+          if (
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= p.trackIds.length ||
+            toIndex >= p.trackIds.length ||
+            fromIndex === toIndex
+          ) {
+            return p;
+          }
+          const next = [...p.trackIds];
+          const [moved] = next.splice(fromIndex, 1);
+          next.splice(toIndex, 0, moved);
+          return { ...p, trackIds: next, updatedAt: Date.now() };
+        }),
+      }));
+      persistLocalCatalog();
+    },
+
+    createPlaylistFromFolder: (folderId) => {
+      const { localFolders, localTracks } = get();
+      const folder = localFolders.find((f) => f.id === folderId);
+      if (!folder) return null;
+      const collectIds = (rootId: string): Set<string> => {
+        const ids = new Set<string>([rootId]);
+        let added = true;
+        while (added) {
+          added = false;
+          for (const f of localFolders) {
+            if (f.parentId && ids.has(f.parentId) && !ids.has(f.id)) {
+              ids.add(f.id);
+              added = true;
+            }
+          }
+        }
+        return ids;
+      };
+      const folderIds = collectIds(folderId);
+      const matchingTracks = localTracks.filter((t) => t.folderId && folderIds.has(t.folderId));
+      return get().createLocalPlaylist(
+        folder.name,
+        folder.parentId,
+        matchingTracks.map((t) => t.id)
+      );
+    },
+
+    addTracksToQueueBatch: async (tracks) => {
+      for (const t of tracks) {
+        await get().addToQueue(t);
+      }
     },
 
     toggleFocusTimer: () => {
@@ -1060,16 +1839,16 @@ if (typeof window !== 'undefined') {
   localAudioEngine.setCallbacks(
     () => {
       const st = usePlayerStore.getState();
-      if (st.mode !== 'local') return;
+      if (st.playbackSource !== 'local' && st.mode !== 'local') return;
       if (st.playback.repeatMode === 'track' && st.playback.currentTrack) {
-        void st.playTrack(st.playback.currentTrack);
+        void st.playTrack(st.playback.currentTrack, st.localPlaybackTracks, st.playback.contextUri);
       } else {
         void st.nextTrack();
       }
     },
     (posMs, durMs) => {
       const st = usePlayerStore.getState();
-      if (st.mode !== 'local') return;
+      if (st.playbackSource !== 'local' && st.mode !== 'local') return;
       if (durMs > 0 && st.playback.durationMs !== Math.round(durMs)) {
         usePlayerStore.setState({
           playback: {
@@ -1083,9 +1862,10 @@ if (typeof window !== 'undefined') {
     },
     () => {
       const st = usePlayerStore.getState();
-      if (st.mode !== 'local' || st.localTracks.length < 2) return;
-      const idx = st.localTracks.findIndex((t) => t.id === st.playback.currentTrack?.id);
-      const next = st.localTracks[(idx + 1) % st.localTracks.length];
+      const pool = st.localPlaybackTracks.length > 0 ? st.localPlaybackTracks : st.localTracks;
+      if ((st.playbackSource !== 'local' && st.mode !== 'local') || pool.length < 2) return;
+      const idx = pool.findIndex((t) => t.id === st.playback.currentTrack?.id);
+      const next = pool[(idx + 1) % pool.length];
       if (next) void localAudioEngine.play(next, st.playback.volume, true);
     }
   );

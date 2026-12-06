@@ -39,6 +39,7 @@ export function TopBar({
   maxWidthClass = 'max-w-6xl',
 }: TopBarProps) {
   const mode = usePlayerStore((s) => s.mode);
+  const sessionMode = usePlayerStore((s) => s.sessionMode);
   const sdkReady = usePlayerStore((s) => s.sdkReady);
   const needsReconnect = usePlayerStore((s) => s.needsReconnect);
   const activeView = usePlayerStore((s) => s.activeView);
@@ -85,12 +86,13 @@ export function TopBar({
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
   const activePreset = allPresets.find((p) => p.id === activePresetId);
 
-  const isLive = mode === 'spotify' && sdkReady && !needsReconnect;
+  const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
+  const isLive = hasSpotify && sdkReady && !needsReconnect;
   const dotColor = needsReconnect
     ? '#fb7185'
     : isLive
       ? '#22c55e'
-      : mode === 'spotify'
+      : hasSpotify
         ? '#f59e0b'
         : 'var(--color-accent)';
 
@@ -98,7 +100,7 @@ export function TopBar({
     ? 'Spotify oturumu sona erdi — tekrar bağlan'
     : isLive
       ? 'Spotify canlı bağlı — bağlantı ayarları'
-      : mode === 'spotify'
+      : hasSpotify
         ? 'Spotify senkronize ediliyor — bağlantı ayarları'
         : 'Demo Modu — Spotify hesabını bağla';
 
@@ -222,6 +224,20 @@ export function TopBar({
           }`}
         >
           <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Yerel Kütüphane"
+          title="Yerel Kütüphane"
+          onClick={() => setActiveView('local')}
+          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
+            activeView === 'local'
+              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
+              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+          }`}
+        >
+          <FileAudio className="h-3.5 w-3.5" />
         </button>
 
         {onToggleZen && (

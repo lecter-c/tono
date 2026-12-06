@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ListOrdered, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListOrdered, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { formatDuration } from '../library/TrackList';
@@ -12,20 +12,25 @@ interface QueueDrawerProps {
 
 export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const mode = usePlayerStore((s) => s.mode);
+  const sessionMode = usePlayerStore((s) => s.sessionMode);
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const queueTracks = usePlayerStore((s) => s.queueTracks);
   const spotifyQueue = usePlayerStore((s) => s.spotifyQueue);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const clearQueue = usePlayerStore((s) => s.clearQueue);
+  const removeFromQueue = usePlayerStore((s) => s.removeFromQueue);
+  const reorderQueue = usePlayerStore((s) => s.reorderQueue);
   const refreshSpotifyQueue = usePlayerStore((s) => s.refreshSpotifyQueue);
   const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
   const setPinnedQueuePanel = useUiPreferencesStore((s) => s.setPinnedQueuePanel);
 
+  const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
+
   useEffect(() => {
-    if (open && mode === 'spotify') {
+    if (open && hasSpotify) {
       void refreshSpotifyQueue();
     }
-  }, [open, mode, currentTrack?.id, refreshSpotifyQueue]);
+  }, [open, hasSpotify, currentTrack?.id, refreshSpotifyQueue]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -57,7 +62,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               >
                 {pinnedQueuePanel ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               </button>
-              {mode === 'spotify' && (
+              {hasSpotify && (
                 <button
                   type="button"
                   onClick={() => void refreshSpotifyQueue()}
@@ -108,7 +113,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               </div>
             )}
 
-            {mode === 'spotify' && spotifyQueue.length > 0 && (
+            {hasSpotify && spotifyQueue.length > 0 && (
               <div className="mb-4">
                 <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
                   Spotify&apos;da Sıradakiler
@@ -145,22 +150,50 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
             ) : (
               <ul className="flex flex-col gap-1">
                 {queueTracks.map((t, idx) => (
-                  <li key={`${t.id}-${idx}`}>
+                  <li
+                    key={`${t.id}-${idx}`}
+                    className="group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 hover:bg-[var(--color-surface-elevated)]"
+                  >
                     <button
                       type="button"
                       onClick={() => void playTrack(t)}
-                      className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs hover:bg-[var(--color-surface-elevated)]"
+                      className="min-w-0 flex-1 text-left text-xs"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate text-[var(--color-text)]">{t.name}</div>
-                        <div className="truncate text-[10px] text-[var(--color-muted)]">
-                          {t.artist}
-                        </div>
+                      <div className="truncate text-[var(--color-text)]">{t.name}</div>
+                      <div className="truncate text-[10px] text-[var(--color-muted)]">
+                        {t.artist}
                       </div>
-                      <span className="tabular-nums shrink-0 text-[10px] text-[var(--color-muted)]">
-                        {formatDuration(t.durationMs)}
-                      </span>
                     </button>
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          aria-label="Yukarı taşı"
+                          onClick={() => reorderQueue(idx, idx - 1)}
+                          className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                      )}
+                      {idx < queueTracks.length - 1 && (
+                        <button
+                          type="button"
+                          aria-label="Aşağı taşı"
+                          onClick={() => reorderQueue(idx, idx + 1)}
+                          className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label="Sıradan çıkar"
+                        onClick={() => removeFromQueue(idx)}
+                        className="rounded p-1 text-[var(--color-muted)] hover:text-rose-400"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

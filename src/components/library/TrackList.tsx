@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Heart, ListPlus, Play, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Heart, ListPlus, Play, Trash2 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { AddToPlaylistPopover } from './AddToPlaylistPopover';
@@ -12,6 +12,10 @@ interface TrackListProps {
   contextUri: string | null;
   emptyText: string;
   scrollSignal?: number;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (trackId: string) => void;
+  onRemoveTrack?: (track: Track) => void;
+  onMoveTrack?: (fromIndex: number, toIndex: number) => void;
 }
 
 export function formatDuration(ms: number): string {
@@ -27,11 +31,16 @@ export function TrackList({
   contextUri,
   emptyText,
   scrollSignal = 0,
+  selectedIds,
+  onToggleSelect,
+  onRemoveTrack,
+  onMoveTrack,
 }: TrackListProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const currentTrackId = usePlayerStore((s) => s.playback.currentTrack?.id ?? null);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const savedTrackIds = usePlayerStore((s) => s.savedTrackIds);
+  const localLikedIds = usePlayerStore((s) => s.localLikedIds);
   const activeView = usePlayerStore((s) => s.activeView);
   const selectedPlaylistId = usePlayerStore((s) => s.selectedPlaylistId);
   const playlists = usePlayerStore((s) => s.playlists);
@@ -39,14 +48,15 @@ export function TrackList({
   const toggleLike = usePlayerStore((s) => s.toggleLike);
   const addToQueue = usePlayerStore((s) => s.addToQueue);
   const removeTrackFromPlaylist = usePlayerStore((s) => s.removeTrackFromPlaylist);
-  const [ctxMenu, setCtxMenu] = useState<{ track: Track; x: number; y: number } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ track: Track; index: number; x: number; y: number } | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastHandledScrollSignalRef = useRef(0);
 
   const canRemoveFromActivePlaylist =
-    activeView === 'playlist' &&
-    Boolean(selectedPlaylistId) &&
-    Boolean(playlists.find((p) => p.id === selectedPlaylistId)?.isWritable);
+    Boolean(onRemoveTrack) ||
+    (activeView === 'playlist' &&
+      Boolean(selectedPlaylistId) &&
+      Boolean(playlists.find((p) => p.id === selectedPlaylistId)?.isWritable));
 
   const tabular = useThemeStore((s) => s.theme.typography.tabularNumbers);
   const rowHeight = useThemeStore((s) => s.theme.layout.rowHeight);
@@ -143,16 +153,25 @@ export function TrackList({
           {rowVirtualizer.getVirtualItems().map((vRow) => {
             const track = tracks[vRow.index];
             const active = track.id === currentTrackId;
-            const saved = savedTrackIds.has(track.id);
+            const isLocalTrack = Boolean(track.localUrl || track.isLocal);
+            const saved = isLocalTrack ? localLikedIds.has(track.id) : savedTrackIds.has(track.id);
+            const isSelected = Boolean(selectedIds?.has(track.id));
 
             return (
               <div
                 key={`${track.id}-${vRow.index}`}
                 role="row"
-                onClick={() => void playTrack(track, playbackTracks ?? tracks, contextUri)}
+                onClick={(e) => {
+                  if (onToggleSelect && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    onToggleSelect(track.id);
+                    return;
+                  }
+                  void playTrack(track, playbackTracks ?? tracks, contextUri);
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setCtxMenu({ track, x: e.clientX, y: e.clientY });
+                  setCtxMenu({ track, index: vRow.index, x: e.clientX, y: e.clientY });
                 }}
                 style={{
                   position: 'absolute',
@@ -165,16 +184,26 @@ export function TrackList({
                 className={`deck-track-row tono-track-grid group grid cursor-pointer items-center gap-3 rounded-md px-2 text-sm transition-colors ${
                   active
                     ? 'deck-track-row-active deck-row-shimmer deck-glow-border border bg-[var(--color-surface-elevated)]'
-                    : 'border border-transparent hover:bg-[var(--color-surface-elevated)]'
+                    : isSelected
+                      ? 'border border-[var(--color-accent)]/60 bg-[var(--color-surface-elevated)]/80'
+                      : 'border border-transparent hover:bg-[var(--color-surface-elevated)]'
                 } ${highlightedId === track.id ? 'ring-1 ring-[var(--color-accent)]' : ''}`}
               >
                 {showRowIndex && (
                   <span
+                    onClick={(e) => {
+                      if (!onToggleSelect) return;
+                      e.stopPropagation();
+                      onToggleSelect(track.id);
+                    }}
+                    title={onToggleSelect ? 'Seç / Seçimi kaldır' : undefined}
                     className={`flex items-center justify-center text-xs ${
                       tabular ? 'tabular-nums' : ''
                     } ${active ? 'deck-glow-text text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
                   >
-                    {active && isPlaying ? (
+                    {isSelected ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    ) : active && isPlaying ? (
                       <span className="deck-eq" aria-label="Çalıyor">
                         <span className="deck-eq-bar" />
                         <span className="deck-eq-bar" />
@@ -239,14 +268,18 @@ export function TrackList({
                     <ListPlus className="h-3.5 w-3.5" />
                   </button>
                   <AddToPlaylistPopover track={track} revealOnRowHover />
-                  {canRemoveFromActivePlaylist && selectedPlaylistId && (
+                  {canRemoveFromActivePlaylist && (onRemoveTrack || selectedPlaylistId) && (
                     <button
                       type="button"
                       aria-label="Listeden çıkar"
                       title="Listeden çıkar"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void removeTrackFromPlaylist(selectedPlaylistId, track);
+                        if (onRemoveTrack) {
+                          onRemoveTrack(track);
+                        } else if (selectedPlaylistId) {
+                          void removeTrackFromPlaylist(selectedPlaylistId, track);
+                        }
                       }}
                       className="tono-row-actions rounded p-1 text-[var(--color-muted)] opacity-0 transition-colors hover:bg-[var(--color-bg)] hover:text-rose-400 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                     >
@@ -311,8 +344,42 @@ export function TrackList({
             className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           >
             <Heart className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            <span>{savedTrackIds.has(ctxMenu.track.id) ? 'Beğenmekten vazgeç' : 'Beğen'}</span>
+            <span>
+              {(ctxMenu.track.localUrl || ctxMenu.track.isLocal
+                ? localLikedIds.has(ctxMenu.track.id)
+                : savedTrackIds.has(ctxMenu.track.id))
+                ? 'Beğenmekten vazgeç'
+                : 'Beğen'}
+            </span>
           </button>
+          {onMoveTrack && ctxMenu.index > 0 && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onMoveTrack(ctxMenu.index, ctxMenu.index - 1);
+                setCtxMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+            >
+              <ArrowUp className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <span>Yukarı taşı</span>
+            </button>
+          )}
+          {onMoveTrack && ctxMenu.index < tracks.length - 1 && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onMoveTrack(ctxMenu.index, ctxMenu.index + 1);
+                setCtxMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+            >
+              <ArrowDown className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <span>Aşağı taşı</span>
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -158,25 +158,33 @@ class LocalAudioEngine {
     this.abLoop = { startMs, endMs, enabled };
   }
 
-  async createTracksFromFiles(files: FileList | File[]): Promise<{ tracks: Track[]; skipped: number }> {
+  async createTracksFromFiles(
+    files: FileList | File[],
+    opts?: { folderId?: string | null; relativePaths?: string[] }
+  ): Promise<{ tracks: Track[]; skipped: number }> {
     const list = Array.from(files);
     const tracks: Track[] = [];
     let skipped = 0;
 
-    for (const file of list) {
+    for (let i = 0; i < list.length; i++) {
+      const file = list[i];
       if (!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|flac|m4a|aac|webm)$/i.test(file.name)) {
         skipped++;
         continue;
       }
       const url = URL.createObjectURL(file);
       const cleanName = file.name.replace(/\.[^.]+$/, '');
+      const rel = opts?.relativePaths?.[i] ?? file.webkitRelativePath ?? file.name;
       tracks.push({
-        id: `local-${file.name}-${file.size}-${file.lastModified}`,
-        uri: `local:track:${file.name}`,
+        id: `local-${rel}-${file.size}-${file.lastModified}`,
+        uri: `local:track:${rel}`,
         name: cleanName,
         artist: 'Yerel Ses Dosyası',
         durationMs: 0,
         localUrl: url,
+        isLocal: true,
+        folderId: opts?.folderId ?? null,
+        relativePath: rel,
       });
     }
     return { tracks, skipped };

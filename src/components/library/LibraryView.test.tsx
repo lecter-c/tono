@@ -110,4 +110,20 @@ describe('Photo-free LibraryView & TransportDock', () => {
     expect(onOpenQueue).toHaveBeenCalledTimes(1);
     playSpy.mockRestore();
   });
+
+  it('shows playlist actions menu on an empty playlist and deletes it after confirmation', async () => {
+    const user = userEvent.setup();
+    const created = await usePlayerStore.getState().createPlaylist('sa lo');
+    await usePlayerStore.getState().selectPlaylist(created!.id);
+
+    render(<LibraryView />);
+    expect(screen.getByText('Bu listede parça bulunmuyor.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Liste işlemleri' }));
+    await user.click(await screen.findByRole('button', { name: /Listeyi sil/i }));
+    await user.click(await screen.findByRole('button', { name: 'Onayla' }));
+
+    expect(usePlayerStore.getState().playlists.some((p) => p.id === created!.id)).toBe(false);
+    expect(usePlayerStore.getState().activeView).toBe('liked');
+  });
 });
