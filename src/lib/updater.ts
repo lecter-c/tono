@@ -81,3 +81,36 @@ export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
     };
   }
 }
+
+/**
+ * Polls `/api/health` after `/api/update/apply` until the newly spawned Tono.exe
+ * reports `version >= expectedVersion`, instead of blindly reloading after a fixed delay.
+ */
+export async function waitForUpdatedLauncher(
+  expectedVersion: string,
+  opts: { timeoutMs?: number; intervalMs?: number } = {}
+): Promise<boolean> {
+  const timeoutMs = opts.timeoutMs ?? 15_000;
+  const intervalMs = opts.intervalMs ?? 350;
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, intervalMs));
+    try {
+      const res = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as { app?: string; version?: string };
+        if (
+          data?.app === 'tono' &&
+          typeof data.version === 'string' &&
+          (!expectedVersion || compareSemver(data.version, expectedVersion) >= 0)
+        ) {
+          return true;
+        }
+      }
+    } catch {
+      // Launcher is restarting; keep polling until deadline
+    }
+  }
+  return false;
+}

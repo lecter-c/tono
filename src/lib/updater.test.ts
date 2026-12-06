@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { checkForUpdate, compareSemver } from './updater';
+import { checkForUpdate, compareSemver, waitForUpdatedLauncher } from './updater';
 
 describe('updater', () => {
   afterEach(() => {
@@ -44,5 +44,30 @@ describe('updater', () => {
     const status = await checkForUpdate();
     expect(status?.updateAvailable).toBe(true);
     expect(status?.latestVersion).toBe('1.2.0');
+  });
+
+  it('polls /api/health until the newly launched version responds', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('restarting'))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ app: 'tono', version: '1.1.0' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ app: 'tono', version: '1.2.1' }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const ready = await waitForUpdatedLauncher('1.2.1', { timeoutMs: 500, intervalMs: 5 });
+    expect(ready).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('returns false when updated launcher does not respond before timeout', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    const ready = await waitForUpdatedLauncher('1.2.1', { timeoutMs: 30, intervalMs: 5 });
+    expect(ready).toBe(false);
   });
 });

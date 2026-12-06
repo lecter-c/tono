@@ -3,8 +3,9 @@
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::ffi::OsString;
 use std::fs;
-use std::io::Read;
+use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -105,11 +106,40 @@ pub fn sanitize_asset_path(raw_url: &str) -> String {
     trimmed.to_string()
 }
 
+pub fn sibling_path(base: &Path, suffix: &str) -> PathBuf {
+    let mut os = OsString::from(base.as_os_str());
+    os.push(suffix);
+    PathBuf::from(os)
+}
+
+pub fn classify_io_error(context: &str, path: &Path, err: &std::io::Error) -> String {
+    let code = err.raw_os_error();
+    let detail = match err.kind() {
+        ErrorKind::NotFound => "Dosya veya klasör bulunamadı",
+        ErrorKind::PermissionDenied => "Erişim reddedildi (antivirüs veya yazma izni engelliyor olabilir)",
+        _ if code == Some(32) || code == Some(33) => "Dosya başka bir süreç tarafından kullanılıyor",
+        _ => "G/Ç hatası",
+    };
+    format!("{context} ({detail}) [{}]: {err}", path.display())
+}
+
+fn append_update_log(target_exe: &Path, message: &str) {
+    let log_path = target_exe
+        .parent()
+        .map(|p| p.join("tono-update.log"))
+        .unwrap_or_else(|| PathBuf::from("tono-update.log"));
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(log_path) {
+        let _ = writeln!(f, "{message}");
+    }
+}
+
 fn cleanup_old_binary() {
     if let Ok(exe) = env::current_exe() {
-        let old = PathBuf::from(format!("{}.old", exe.display()));
-        if old.exists() {
-            let _ = fs::remove_file(old);
+        for suffix in [".old", ".new", ".updater.exe"] {
+            let candidate = sibling_path(&exe, suffix);
+            if candidate.exists() {
+                let _ = fs::remove_file(candidate);
+            }
         }
     }
 }
@@ -207,7 +237,99 @@ fn fetch_latest_release() -> Result<UpdateCheckResponse, String> {
     })
 }
 
+pub fn swap_binary_with_backup(
+    target: &Path,
+    new_exe: &Path,
+    old_exe: &Path,
+    retry_attempts: usize,
+    retry_delay: Duration,
+) -> Result<(), String> {
+    if !target.is_file() {
+        return Err(format!(
+            "Mevcut uygulama dosyası bulunamadı [{}]",
+            target.display()
+        ));
+    }
+    if !new_exe.is_file() {
+        return Err(format!(
+            "İndirilen yeni sürüm dosyası bulunamadı [{}]",
+            new_exe.display()
+        ));
+    }
+    if old_exe.exists() {
+        fs::remove_file(old_exe)
+            .map_err(|e| classify_io_error("Önceki yedek silinemedi", old_exe, &e))?;
+    }
+
+    let mut last_err: Option<std::io::Error> = None;
+    for attempt in 0..retry_attempts.max(1) {
+        match fs::rename(target, old_exe) {
+            Ok(()) => {
+                last_err = None;
+                break;
+            }
+            Err(e) => {
+                let code = e.raw_os_error();
+                let transient = e.kind() == ErrorKind::PermissionDenied
+                    || code == Some(32)
+                    || code == Some(33);
+                last_err = Some(e);
+                if !transient || attempt + 1 >= retry_attempts.max(1) {
+                    break;
+                }
+                thread::sleep(retry_delay);
+            }
+        }
+    }
+    if let Some(e) = last_err {
+        return Err(classify_io_error("Mevcut sürüm yedeklenemedi", target, &e));
+    }
+
+    if let Err(e) = fs::rename(new_exe, target) {
+        let _ = fs::rename(old_exe, target);
+        return Err(classify_io_error("Yeni sürüm yerleştirilemedi", target, &e));
+    }
+
+    Ok(())
+}
+
+fn run_update_worker(target: &Path, new_exe: &Path) {
+    let old_exe = sibling_path(target, ".old");
+    append_update_log(
+        target,
+        &format!("update-worker started: target={} new={}", target.display(), new_exe.display()),
+    );
+    thread::sleep(Duration::from_millis(220));
+    match swap_binary_with_backup(target, new_exe, &old_exe, 25, Duration::from_millis(150)) {
+        Ok(()) => {
+            append_update_log(target, "swap succeeded, relaunching target");
+            if let Err(e) = Command::new(target).arg("--relaunch").spawn() {
+                append_update_log(target, &format!("relaunch failed: {e}; rolling back"));
+                let _ = fs::rename(&old_exe, target);
+                let _ = Command::new(target).arg("--relaunch").spawn();
+            }
+        }
+        Err(msg) => {
+            append_update_log(target, &format!("swap failed: {msg}"));
+            if target.is_file() {
+                let _ = Command::new(target).arg("--relaunch").spawn();
+            }
+        }
+    }
+}
+
 fn perform_self_update() -> Result<(), String> {
+    let current_exe =
+        env::current_exe().map_err(|e| format!("Çalışan dosya yolu bulunamadı: {e}"))?;
+    if !current_exe.is_file() {
+        let msg = format!(
+            "Çalışan dosya diskte bulunamadı [{}]. Lütfen Tono'yu kapatıp son sürümü manuel indirin.",
+            current_exe.display()
+        );
+        append_update_log(&current_exe, &msg);
+        return Err(msg);
+    }
+
     let info = fetch_latest_release()?;
     if !info.update_available {
         return Err("Yeni bir sürüm bulunamadı.".into());
@@ -232,25 +354,27 @@ fn perform_self_update() -> Result<(), String> {
         return Err("İndirilen dosya geçerli bir Windows uygulaması değil.".into());
     }
 
-    let current_exe =
-        env::current_exe().map_err(|e| format!("Çalışan dosya yolu bulunamadı: {e}"))?;
-    let new_exe = PathBuf::from(format!("{}.new", current_exe.display()));
-    let old_exe = PathBuf::from(format!("{}.old", current_exe.display()));
+    let new_exe = sibling_path(&current_exe, ".new");
+    let updater_exe = sibling_path(&current_exe, ".updater.exe");
 
-    fs::write(&new_exe, &bytes).map_err(|e| format!("Geçici dosya yazılamadı: {e}"))?;
-    if old_exe.exists() {
-        let _ = fs::remove_file(&old_exe);
-    }
-    fs::rename(&current_exe, &old_exe)
-        .map_err(|e| format!("Mevcut sürüm yedeklenemedi: {e}"))?;
-    if let Err(e) = fs::rename(&new_exe, &current_exe) {
-        // Rollback on failure
-        let _ = fs::rename(&old_exe, &current_exe);
-        return Err(format!("Yeni sürüm yerleştirilemedi: {e}"));
-    }
+    fs::write(&new_exe, &bytes)
+        .map_err(|e| classify_io_error("Geçici dosya yazılamadı", &new_exe, &e))?;
+    fs::write(&updater_exe, &bytes)
+        .map_err(|e| classify_io_error("Güncelleme yardımcısı yazılamadı", &updater_exe, &e))?;
 
-    // Spawn the newly swapped binary; it will retry bind briefly after we exit
-    let _ = Command::new(&current_exe).arg("--relaunch").spawn();
+    append_update_log(
+        &current_exe,
+        &format!("spawning update-worker for v{}", info.latest_version),
+    );
+    Command::new(&updater_exe)
+        .arg("--update-worker")
+        .arg("--target")
+        .arg(&current_exe)
+        .arg("--new")
+        .arg(&new_exe)
+        .spawn()
+        .map_err(|e| format!("Güncelleme yardımcısı başlatılamadı: {e}"))?;
+
     Ok(())
 }
 
@@ -302,9 +426,29 @@ fn bind_server_with_retry(is_relaunch: bool) -> Result<Server, String> {
 }
 
 fn main() {
-    cleanup_old_binary();
+    let args: Vec<OsString> = env::args_os().collect();
+    if args.iter().any(|a| a == "--update-worker") {
+        let mut target: Option<PathBuf> = None;
+        let mut new_exe: Option<PathBuf> = None;
+        let mut i = 1;
+        while i < args.len() {
+            if args[i] == "--target" && i + 1 < args.len() {
+                target = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            } else if args[i] == "--new" && i + 1 < args.len() {
+                new_exe = Some(PathBuf::from(&args[i + 1]));
+                i += 2;
+            } else {
+                i += 1;
+            }
+        }
+        if let (Some(t), Some(n)) = (target, new_exe) {
+            run_update_worker(&t, &n);
+        }
+        return;
+    }
 
-    let is_relaunch = env::args().any(|a| a == "--relaunch");
+    let is_relaunch = args.iter().any(|a| a == "--relaunch");
 
     if !is_relaunch && is_already_running() {
         launch_app_window(APP_URL);
@@ -318,6 +462,8 @@ fn main() {
             return;
         }
     };
+
+    cleanup_old_binary();
 
     if !is_relaunch {
         thread::spawn(|| {
@@ -423,5 +569,66 @@ mod tests {
     #[test]
     fn embedded_dist_contains_index_html() {
         assert!(EmbeddedDist::get("index.html").is_some());
+    }
+
+    #[test]
+    fn swap_binary_succeeds_across_consecutive_updates_with_spaces_and_turkish_chars() {
+        let dir = env::temp_dir().join(format!("Tono Güncelleme Testi {}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let target = dir.join("Tono.exe");
+        let new_exe = sibling_path(&target, ".new");
+        let old_exe = sibling_path(&target, ".old");
+
+        fs::write(&target, b"v1").unwrap();
+        fs::write(&new_exe, b"v2").unwrap();
+        swap_binary_with_backup(&target, &new_exe, &old_exe, 3, Duration::from_millis(10)).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"v2");
+        assert_eq!(fs::read(&old_exe).unwrap(), b"v1");
+
+        // Second consecutive update with leftover .old present
+        fs::write(&new_exe, b"v3").unwrap();
+        swap_binary_with_backup(&target, &new_exe, &old_exe, 3, Duration::from_millis(10)).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"v3");
+        assert_eq!(fs::read(&old_exe).unwrap(), b"v2");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn swap_binary_reports_missing_target_and_preserves_target_if_new_missing() {
+        let dir = env::temp_dir().join(format!("tono_missing_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let target = dir.join("Tono.exe");
+        let new_exe = sibling_path(&target, ".new");
+        let old_exe = sibling_path(&target, ".old");
+
+        fs::write(&new_exe, b"v2").unwrap();
+        let err1 = swap_binary_with_backup(&target, &new_exe, &old_exe, 1, Duration::from_millis(5)).unwrap_err();
+        assert!(err1.contains("bulunamadı"));
+
+        fs::write(&target, b"v1").unwrap();
+        let _ = fs::remove_file(&new_exe);
+        let err2 = swap_binary_with_backup(&target, &new_exe, &old_exe, 1, Duration::from_millis(5)).unwrap_err();
+        assert!(err2.contains("yeni sürüm"));
+        assert_eq!(fs::read(&target).unwrap(), b"v1");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn classify_io_error_distinguishes_not_found_permission_and_lock() {
+        let p = Path::new("C:\\Tono\\Tono.exe");
+        let e_nf = std::io::Error::from(ErrorKind::NotFound);
+        assert!(classify_io_error("Test", p, &e_nf).contains("bulunamadı"));
+
+        let e_perm = std::io::Error::from(ErrorKind::PermissionDenied);
+        assert!(classify_io_error("Test", p, &e_perm).contains("Erişim reddedildi"));
+
+        let e_lock = std::io::Error::from_raw_os_error(32);
+        assert!(classify_io_error("Test", p, &e_lock).contains("kullanılıyor"));
     }
 }

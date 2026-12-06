@@ -14,7 +14,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
-import { applyUpdate, checkForUpdate, type UpdateStatus } from '../../lib/updater';
+import { applyUpdate, checkForUpdate, waitForUpdatedLauncher, type UpdateStatus } from '../../lib/updater';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
@@ -70,8 +70,15 @@ export function TopBar({
     pushToast(`Tono v${updateInfo?.latestVersion ?? ''} indiriliyor...`, 'info');
     const res = await applyUpdate();
     if (res.ok) {
-      pushToast('Güncelleme hazır, Tono yeniden başlatılıyor...', 'success');
-      setTimeout(() => window.location.reload(), 2400);
+      pushToast('Güncelleme uygulanıyor, yeni sürüm bekleniyor...', 'info');
+      const ready = await waitForUpdatedLauncher(updateInfo?.latestVersion ?? '');
+      if (ready) {
+        pushToast('Güncelleme hazır, Tono yenileniyor...', 'success');
+        window.location.reload();
+      } else {
+        setUpdating(false);
+        pushToast('Yeni sürüm henüz yanıt vermedi; Tono’yu kapatıp yeniden açabilirsin.', 'info');
+      }
     } else {
       setUpdating(false);
       pushToast(res.error || 'Güncelleme uygulanamadı.', 'error');
