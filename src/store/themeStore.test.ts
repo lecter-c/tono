@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyThemeToDocument, parseThemeJson } from '../lib/theme-css';
+import { applyThemeToDocument, isValidThemeConfig, parseThemeJson } from '../lib/theme-css';
 import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
 import { useThemeStore } from './themeStore';
 
@@ -9,10 +9,19 @@ describe('themeStore & theme-css', () => {
     useThemeStore.getState().resetTheme();
   });
 
-  it('provides 5 built-in presets including Hyprland Void and Catppuccin Mocha', () => {
-    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(5);
+  it('provides 18 valid built-in presets with unique IDs and diverse 3D deck variations', () => {
+    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(18);
     expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Hyprland Void');
     expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Catppuccin Mocha');
+    const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
+    expect(ids.size).toBe(BUILT_IN_PRESETS.length);
+    for (const preset of BUILT_IN_PRESETS) {
+      expect(isValidThemeConfig(preset.theme)).toBe(true);
+    }
+    const shapes = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.shape));
+    const engines = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.playerStyle));
+    expect(shapes.size).toBeGreaterThanOrEqual(10);
+    expect(engines.size).toBeGreaterThanOrEqual(6);
   });
 
   it('writes colors, glow, and typography to CSS custom properties', () => {
