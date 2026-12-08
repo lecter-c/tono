@@ -36,6 +36,8 @@ export interface UiPreferencesData {
   performanceGuardEnabled: boolean;
   studioMode: StudioMode;
   onboardingDismissed: boolean;
+  trackNotifications: boolean;
+  localRadio: boolean;
 }
 
 function defaultData(): UiPreferencesData {
@@ -53,6 +55,8 @@ function defaultData(): UiPreferencesData {
     performanceGuardEnabled: true,
     studioMode: 'simple',
     onboardingDismissed: false,
+    trackNotifications: false,
+    localRadio: false,
   };
 }
 
@@ -120,6 +124,8 @@ function loadPersisted(): UiPreferencesData {
           : 'advanced',
       onboardingDismissed:
         typeof parsed.onboardingDismissed === 'boolean' ? parsed.onboardingDismissed : true,
+      trackNotifications: parsed.trackNotifications === true,
+      localRadio: parsed.localRadio === true,
     };
   } catch {
     return defaultData();
@@ -150,6 +156,8 @@ export interface UiPreferencesStore extends UiPreferencesData {
   dismissOnboarding: () => void;
   setMotionPreference: (pref: MotionPreference) => void;
   setPerformanceGuardEnabled: (enabled: boolean) => void;
+  setTrackNotifications: (enabled: boolean) => void;
+  setLocalRadio: (enabled: boolean) => void;
   activatePerformanceGuard: (reason: PerformanceGuardReason) => void;
   clearPerformanceGuard: () => void;
   resetUiPreferences: () => void;
@@ -190,6 +198,9 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       studioMode: patch.studioMode ?? cur.studioMode,
       onboardingDismissed:
         patch.onboardingDismissed !== undefined ? patch.onboardingDismissed : cur.onboardingDismissed,
+      trackNotifications:
+        patch.trackNotifications !== undefined ? patch.trackNotifications : cur.trackNotifications,
+      localRadio: patch.localRadio !== undefined ? patch.localRadio : cur.localRadio,
     };
     set(next);
     if (save) persist(next);
@@ -226,6 +237,8 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
     dismissOnboarding: () => commit({ onboardingDismissed: true }),
     setMotionPreference: (motionPreference) => commit({ motionPreference }),
     setPerformanceGuardEnabled: (performanceGuardEnabled) => commit({ performanceGuardEnabled }),
+    setTrackNotifications: (trackNotifications) => commit({ trackNotifications }),
+    setLocalRadio: (localRadio) => commit({ localRadio }),
     activatePerformanceGuard: (reason) =>
       set({ performanceGuardActive: true, performanceGuardReason: reason }),
     clearPerformanceGuard: () =>

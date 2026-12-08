@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { PLAYLIST_LAYOUT_OPTIONS, useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { BackupCard } from './BackupCard';
 import { DisplayComfortControls } from './DisplayComfortControls';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import { CAROUSEL_OPTIONS, DOCK_POS_OPTIONS, PROGRESS_OPTIONS, SIDEBAR_OPTIONS, VU_METER_OPTIONS, ZEN_SCALE_OPTIONS } from './studioOptionsLayout';
@@ -74,6 +75,7 @@ export function LayoutCodeTab({ searchQuery }: { searchQuery: string }) {
         <textarea rows={3} value={jsonBuffer} onChange={(e) => setJsonBuffer(e.target.value)} placeholder="Tema JSON verisini buraya yapıştır..." className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-2 font-mono text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]" />
         {jsonFeedback && <p className="text-[11px] text-[var(--color-muted)]">{jsonFeedback}</p>}
       </StudioCard>
+      <BackupCard searchQuery={searchQuery} />
     </div>
   );
 }

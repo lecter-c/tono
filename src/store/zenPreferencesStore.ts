@@ -9,6 +9,7 @@ export const ZEN_SCALE_STEP = 0.05;
 export interface ZenPreferencesData {
   scaleByMode: Record<ZenScale, number>;
   balanceBackground: boolean;
+  lyricsEnabled: boolean;
 }
 
 const DEFAULT_SCALE_BY_MODE: Record<ZenScale, number> = {
@@ -27,6 +28,7 @@ function defaultData(): ZenPreferencesData {
   return {
     scaleByMode: { ...DEFAULT_SCALE_BY_MODE },
     balanceBackground: true,
+    lyricsEnabled: false,
   };
 }
 
@@ -46,6 +48,7 @@ function loadPersistedZenPrefs(): ZenPreferencesData {
       },
       balanceBackground:
         typeof parsed.balanceBackground === 'boolean' ? parsed.balanceBackground : true,
+      lyricsEnabled: parsed.lyricsEnabled === true,
     };
   } catch {
     return defaultData();
@@ -66,6 +69,7 @@ export interface ZenPreferencesStore extends ZenPreferencesData {
   setScaleForMode: (mode: ZenScale, scale: number, persist?: boolean) => void;
   resetScaleForMode: (mode: ZenScale) => void;
   setBalanceBackground: (enabled: boolean) => void;
+  setLyricsEnabled: (enabled: boolean) => void;
   reloadFromStorage: () => void;
   resetPreferences: () => void;
 }
@@ -83,6 +87,7 @@ export const useZenPreferencesStore = create<ZenPreferencesStore>((set, get) => 
         [mode]: nextScale,
       },
       balanceBackground: get().balanceBackground,
+      lyricsEnabled: get().lyricsEnabled,
     };
     set(nextData);
     if (persist) {
@@ -97,6 +102,7 @@ export const useZenPreferencesStore = create<ZenPreferencesStore>((set, get) => 
         [mode]: 1,
       },
       balanceBackground: get().balanceBackground,
+      lyricsEnabled: get().lyricsEnabled,
     };
     set(nextData);
     persistZenPrefs(nextData);
@@ -106,6 +112,17 @@ export const useZenPreferencesStore = create<ZenPreferencesStore>((set, get) => 
     const nextData: ZenPreferencesData = {
       scaleByMode: { ...get().scaleByMode },
       balanceBackground: Boolean(enabled),
+      lyricsEnabled: get().lyricsEnabled,
+    };
+    set(nextData);
+    persistZenPrefs(nextData);
+  },
+
+  setLyricsEnabled: (enabled) => {
+    const nextData: ZenPreferencesData = {
+      scaleByMode: { ...get().scaleByMode },
+      balanceBackground: get().balanceBackground,
+      lyricsEnabled: enabled === true,
     };
     set(nextData);
     persistZenPrefs(nextData);

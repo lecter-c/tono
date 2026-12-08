@@ -50,4 +50,25 @@ describe('zenPreferencesStore', () => {
     useThemeStore.getState().applyPreset('catppuccin-mocha');
     expect(useZenPreferencesStore.getState().scaleByMode.stage).toBe(1.45);
   });
+
+  it('keeps lyrics off by default, persists the choice and rejects invalid values', () => {
+    expect(useZenPreferencesStore.getState().lyricsEnabled).toBe(false);
+
+    useZenPreferencesStore.getState().setLyricsEnabled(true);
+    useZenPreferencesStore.getState().reloadFromStorage();
+    expect(useZenPreferencesStore.getState().lyricsEnabled).toBe(true);
+
+    // Other setters must not clobber it
+    useZenPreferencesStore.getState().setBalanceBackground(false);
+    useZenPreferencesStore.getState().setScaleForMode('stage', 1.2);
+    useZenPreferencesStore.getState().reloadFromStorage();
+    expect(useZenPreferencesStore.getState().lyricsEnabled).toBe(true);
+
+    localStorage.setItem(
+      ZEN_PREFS_STORAGE_KEY,
+      JSON.stringify({ lyricsEnabled: 'yes', balanceBackground: true }),
+    );
+    useZenPreferencesStore.getState().reloadFromStorage();
+    expect(useZenPreferencesStore.getState().lyricsEnabled).toBe(false);
+  });
 });

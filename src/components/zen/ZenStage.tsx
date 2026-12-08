@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import * as Switch from '@radix-ui/react-switch';
-import { Heart, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
+import { Heart, MicVocal, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
 import { VIZ_CYCLE_LIST, VIZ_LABELS_MAP } from '../../data/visualizerCatalog';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
+import { LyricsPanel } from './LyricsPanel';
 import { DitherOledCanvas } from './DitherOledCanvas';
 import { ZenVisualizerViewport } from './ZenVisualizerViewport';
 import { ProgressBar } from '../player/ProgressBar';
@@ -38,6 +39,8 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
   const setLayout = useThemeStore((s) => s.setLayout);
   const balanceBackground = useZenPreferencesStore((s) => s.balanceBackground);
   const setBalanceBackground = useZenPreferencesStore((s) => s.setBalanceBackground);
+  const lyricsEnabled = useZenPreferencesStore((s) => s.lyricsEnabled);
+  const setLyricsEnabled = useZenPreferencesStore((s) => s.setLyricsEnabled);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
   const remainingMin = sleepTimerEndsAt
@@ -136,6 +139,34 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
               <span className="tabular-nums">{remainingMin} dk</span>
             </button>
           )}
+          <button
+            type="button"
+            aria-pressed={lyricsEnabled}
+            onClick={() => {
+              const next = !lyricsEnabled;
+              setLyricsEnabled(next);
+              if (next) {
+                usePlayerStore
+                  .getState()
+                  .pushToast("Sözler açıldı: parça adı ve sanatçı lrclib.net'e gönderilir.", 'info');
+              }
+            }}
+            title={
+              lyricsEnabled
+                ? 'Şarkı sözlerini gizle'
+                : "Şarkı sözlerini göster (parça adı ve sanatçı lrclib.net'e gönderilir)"
+            }
+            className={`uiverse-btn flex items-center gap-1.5 rounded-full border bg-[var(--color-surface)]/80 px-3 py-1 text-xs ${
+              lyricsEnabled
+                ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
+                : 'border-[var(--color-border)] text-[var(--color-text)]'
+            }`}
+          >
+            <MicVocal
+              className={`h-3.5 w-3.5 ${lyricsEnabled ? '' : 'text-[var(--color-muted)]'}`}
+            />
+            <span>Sözler</span>
+          </button>
           <Popover.Root>
             <Popover.Trigger asChild>
               <button
@@ -161,6 +192,22 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
                     onCheckedChange={setBalanceBackground}
                     aria-label="Arka planı dengele"
                     className="uiverse-toggle relative h-5 w-9 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
+                  >
+                    <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
+                  </Switch.Root>
+                </div>
+                <div className="mt-2 flex items-start justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <span className="text-[var(--color-text)]">Şarkı sözleri</span>
+                    <p className="mt-0.5 text-[10px] leading-snug text-[var(--color-muted)]">
+                      Açıkken parça adı ve sanatçı, sözleri bulmak için lrclib.net'e gönderilir.
+                    </p>
+                  </div>
+                  <Switch.Root
+                    checked={lyricsEnabled}
+                    onCheckedChange={setLyricsEnabled}
+                    aria-label="Şarkı sözleri"
+                    className="uiverse-toggle relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
                   >
                     <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
                   </Switch.Root>
@@ -211,6 +258,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
                 {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
               </p>
             </div>
+            <LyricsPanel />
             <DitherOledCanvas height={96} pixelSize={4} />
             <div className="flex items-center justify-between pt-1">
               {trackActions}
@@ -254,6 +302,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
                 {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
               </p>
             </div>
+            <LyricsPanel />
             {trackActions}
           </div>
 
@@ -279,6 +328,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             onScalePopoverOpenChange={setScalePopoverOpen}
           />
           <div className="flex w-full items-end justify-between gap-4 pb-2">
+            <div className="min-w-0 text-left">
             <div key={currentTrack?.id ?? 'zen-cinema'} className="deck-kinetic-reveal min-w-0 text-left">
               <h1 className="deck-dual-text deck-glow-text line-clamp-1 text-[clamp(1.75rem,3.6vw,3rem)] font-semibold tracking-tight">
                 {currentTrack ? currentTrack.name : 'Sessizlik'}
@@ -286,6 +336,8 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
               <p className="truncate text-sm text-[var(--color-muted)]">
                 {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
               </p>
+            </div>
+            <LyricsPanel />
             </div>
             {trackActions}
           </div>

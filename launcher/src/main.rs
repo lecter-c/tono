@@ -1,5 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod remote;
+mod tray;
+
+use remote::RemoteBus;
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
 use std::env;
@@ -472,9 +476,40 @@ fn main() {
         });
     }
 
-    for request in server.incoming_requests() {
+    let bus = RemoteBus::new();
+    tray::start(bus.clone());
+
+    for mut request in server.incoming_requests() {
         let url = request.url().to_string();
         let method = request.method().clone();
+
+        if method == Method::Get && url == "/api/remote/events" {
+            remote::serve_events(&bus, request);
+            continue;
+        }
+
+        if method == Method::Post && url == "/api/remote/state" {
+            let mut body = String::new();
+            let parsed = request
+                .as_reader()
+                .take(64 * 1024)
+                .read_to_string(&mut body)
+                .ok()
+                .and_then(|_| remote::parse_state(&body));
+            match parsed {
+                Some((title, artist, is_playing)) => {
+                    bus.set_tooltip(remote::tooltip_for(&title, &artist, is_playing));
+                    tray::update_tooltip();
+                    let _ = request.respond(Response::empty(StatusCode(204)));
+                }
+                None => {
+                    let _ = request.respond(
+                        Response::from_string("invalid state").with_status_code(StatusCode(400)),
+                    );
+                }
+            }
+            continue;
+        }
 
         if method == Method::Get && url == "/api/health" {
             let body = HealthResponse {
@@ -513,6 +548,7 @@ fn main() {
                         Response::from_string("ok").with_status_code(StatusCode(200)),
                     );
                     thread::sleep(Duration::from_millis(120));
+                    tray::remove_icon();
                     std::process::exit(0);
                 }
                 Err(msg) => {
@@ -526,6 +562,7 @@ fn main() {
 
         if method == Method::Post && url == "/api/shutdown" {
             let _ = request.respond(Response::from_string("bye").with_status_code(StatusCode(200)));
+            tray::remove_icon();
             break;
         }
 

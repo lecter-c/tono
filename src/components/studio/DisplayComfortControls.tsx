@@ -1,3 +1,4 @@
+import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { OptionGrid, ToggleRow } from './StudioPrimitives';
 
@@ -12,6 +13,32 @@ export function DisplayComfortControls() {
   const performanceGuardReason = useUiPreferencesStore((s) => s.performanceGuardReason);
   const clearPerformanceGuard = useUiPreferencesStore((s) => s.clearPerformanceGuard);
 
+  const trackNotifications = useUiPreferencesStore((s) => s.trackNotifications);
+  const setTrackNotifications = useUiPreferencesStore((s) => s.setTrackNotifications);
+
+  const onToggleNotifications = async (next: boolean) => {
+    if (!next) {
+      setTrackNotifications(false);
+      return;
+    }
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        permission = 'denied';
+      }
+    }
+    if (permission === 'granted') {
+      setTrackNotifications(true);
+    } else {
+      setTrackNotifications(false);
+      usePlayerStore
+        .getState()
+        .pushToast('Bildirim izni verilmedi; tarayıcı ayarlarından açabilirsin.', 'info');
+    }
+  };
+
   return (
     <>
       <div className="mt-3 mb-2 text-[11px] text-[var(--color-muted)]">Çizim Kalitesi</div>
@@ -22,6 +49,12 @@ export function DisplayComfortControls() {
         <ToggleRow label="Otomatik performans koruması" checked={performanceGuardEnabled} onChange={setPerformanceGuardEnabled} />
         <p className="mt-1 text-[11px] text-[var(--color-muted)]">Akıcılık düşerse veya pil azalırsa efektleri kendiliğinden azaltır.</p>
       </div>
+      {typeof Notification !== 'undefined' && (
+        <div className="mt-3">
+          <ToggleRow label="Şimdi çalıyor bildirimi" checked={trackNotifications} onChange={onToggleNotifications} />
+          <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono arka plandayken parça değişince Windows bildirimi gösterir.</p>
+        </div>
+      )}
       {performanceGuardActive && (
         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-muted)]">
           <span>{`Koruma şu an etkin (${performanceGuardReason === 'battery' ? 'düşük pil' : 'takılma'})`}</span>

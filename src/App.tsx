@@ -27,6 +27,8 @@ import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import { startHistoryRecording } from './store/historyStore';
+import { startLauncherBridge } from './lib/launcherBridge';
+import { useTrackNotifications } from './hooks/useTrackNotifications';
 import type { ListDockPosition } from './types/theme';
 import { useReducedMotion } from './hooks/useMotion';
 import { usePerformanceGuard } from './hooks/usePerformanceGuard';
@@ -78,6 +80,7 @@ export default function App() {
 
   const reducedMotion = useReducedMotion();
   usePerformanceGuard();
+  useTrackNotifications();
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = reducedMotion ? 'true' : 'false';
   }, [reducedMotion]);
@@ -138,7 +141,14 @@ export default function App() {
       onPrev: () => void usePlayerStore.getState().prevTrack(),
       onSeekTo: (ms) => void usePlayerStore.getState().seekTo(ms),
     });
+    let stopBridge: () => void = () => {};
     const releaseTabLock = acquirePlaybackOwnerLock((isOwner) => {
+      // Only the playback-owner window listens to tray/hotkey commands, so a
+      // second Tono window cannot apply each command twice.
+      if (isOwner) {
+        stopBridge();
+        stopBridge = startLauncherBridge();
+      }
       if (!isOwner) {
         usePlayerStore
           .getState()
@@ -152,6 +162,7 @@ export default function App() {
       window.removeEventListener('pointermove', onPointerMove);
       unsubMedia();
       stopHistory();
+      stopBridge();
       cleanMediaHandlers();
       releaseTabLock();
     };

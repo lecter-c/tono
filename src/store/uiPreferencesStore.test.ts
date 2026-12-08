@@ -95,6 +95,26 @@ describe('uiPreferencesStore', () => {
     localStorage.clear();
   });
 
+  it('defaults trackNotifications to false and persists it', async () => {
+    expect(useUiPreferencesStore.getState().trackNotifications).toBe(false);
+    useUiPreferencesStore.getState().setTrackNotifications(true);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).trackNotifications).toBe(true);
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify({ trackNotifications: 'yes' }));
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().trackNotifications).toBe(false);
+  });
+
+  it('defaults localRadio to false and persists it', async () => {
+    expect(useUiPreferencesStore.getState().localRadio).toBe(false);
+    useUiPreferencesStore.getState().setLocalRadio(true);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).localRadio).toBe(true);
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify({ localRadio: 'yes' }));
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().localRadio).toBe(false);
+  });
+
   it('persists studio mode and onboarding dismissal', () => {
     useUiPreferencesStore.getState().setStudioMode('advanced');
     useUiPreferencesStore.getState().dismissOnboarding();

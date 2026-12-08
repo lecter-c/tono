@@ -26,6 +26,10 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
   const setPinnedQueuePanel = useUiPreferencesStore((s) => s.setPinnedQueuePanel);
 
+  const hasLocalTracks = usePlayerStore((s) => s.localTracks.length > 0);
+  const localRadio = useUiPreferencesStore((s) => s.localRadio);
+  const setLocalRadio = useUiPreferencesStore((s) => s.setLocalRadio);
+
   const historyEntries = useHistoryStore((s) => s.entries);
   const clearHistory = useHistoryStore((s) => s.clear);
   const [tab, setTab] = useState<'queue' | 'history'>('queue');
@@ -176,6 +180,23 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
             </div>
           ) : (
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {hasLocalTracks && (
+              <label className="mb-3 flex cursor-pointer items-start gap-2 rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={localRadio}
+                  onChange={(e) => setLocalRadio(e.target.checked)}
+                  className="mt-0.5 accent-[var(--color-accent)]"
+                />
+                <span className="min-w-0">
+                  <span className="block font-medium text-[var(--color-text)]">Radyo</span>
+                  <span className="block text-[10px] text-[var(--color-muted)]">
+                    Yerel liste bitince benzer parçalarla devam et
+                  </span>
+                </span>
+              </label>
+            )}
             {currentTrack && (
               <div className="mb-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-2">
                 <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--color-accent)]">
