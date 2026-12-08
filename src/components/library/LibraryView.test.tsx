@@ -40,9 +40,11 @@ describe('Photo-free LibraryView & TransportDock', () => {
   });
 
   it('shows 2D shuffle and repeat buttons in TransportDock when secondaryControlMode is 2d', async () => {
+    useThemeStore.getState().setDesign({ material: 'physical' });
     useThemeStore.getState().setControls3D({ secondaryControlMode: '2d' });
     const user = userEvent.setup();
     render(<TransportDock />);
+    await screen.findByTestId('transport-3d-canvas');
     const shuffleBtn = screen.getByRole('button', { name: /Karıştır/i });
     const repeatBtn = screen.getByRole('button', { name: /Tekrarla/i });
     await user.click(shuffleBtn);

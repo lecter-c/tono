@@ -27,7 +27,8 @@ import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import { startHistoryRecording } from './store/historyStore';
-import { startLauncherBridge } from './lib/launcherBridge';
+import { detectLauncher, startLauncherBridge } from './lib/launcherBridge';
+import { checkSpotifyDrm, consumeMigration, isWebViewHost } from './lib/windowMode';
 import { useTrackNotifications } from './hooks/useTrackNotifications';
 import type { ListDockPosition } from './types/theme';
 import { useReducedMotion } from './hooks/useMotion';
@@ -37,6 +38,7 @@ import { useElementSize } from './hooks/useElementSize';
 import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
 
 let spotifyBootstrapped = false;
+let windowStartupChecked = false;
 
 const DROP_LABELS: Record<ListDockPosition, string> = {
   top: 'Üstte (Oynatıcı Altta Sabit)',
@@ -204,6 +206,30 @@ export default function App() {
     if (saved) {
       void usePlayerStore.getState().connectSpotifyWithTokens(saved);
     }
+  }, []);
+
+  // Pencere geçişi: bir kerelik ayar taşıma + WebView2'de Spotify DRM kontrolü.
+  useEffect(() => {
+    if (windowStartupChecked) return;
+    windowStartupChecked = true;
+    void (async () => {
+      if (!(await detectLauncher())) return;
+      if (await consumeMigration()) {
+        usePlayerStore.getState().pushToast('Ayarların taşındı, yeniden yükleniyor…', 'info');
+        window.setTimeout(() => window.location.reload(), 600);
+        return;
+      }
+      if (!isWebViewHost()) return;
+      const hasSpotify = Boolean(loadSavedTokens() || getSavedClientId());
+      if (hasSpotify && !(await checkSpotifyDrm())) {
+        usePlayerStore
+          .getState()
+          .pushToast(
+            'Bu pencerede Spotify çalınamıyor (DRM). Ayarlar → Gelişmiş → Pencere bölümünden Chrome penceresine dönebilirsin.',
+            'error',
+          );
+      }
+    })();
   }, []);
 
   // Non-overlapping magnetic drag-to-dock handler for the track list panel

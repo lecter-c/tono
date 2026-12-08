@@ -1,5 +1,17 @@
 import { DEFAULT_LAYOUT, DEFAULT_ORGANIC_PROFILES, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
+import {
+  DESIGN_CORNERS,
+  DESIGN_DENSITIES,
+  DESIGN_GLOWS,
+  DESIGN_MATERIALS,
+  DESIGN_TONES,
+  FONT_PAIRS,
+  FONT_PAIR_IDS,
+  inferDesign,
+  isHexColor,
+} from './designSystem';
 import type {
+  DesignConfig,
   BackgroundMode,
   ButtonMaterial,
   ButtonShape,
@@ -152,6 +164,19 @@ export function applyThemeToDocument(
 
   const family = theme.typography.fontFamily.replace(/["\\]/g, '').trim() || 'Space Grotesk';
   s.setProperty('--font-family', `"${family}", system-ui, -apple-system, sans-serif`);
+  const design = theme.design ?? inferDesign(theme);
+  const pair = FONT_PAIRS[design.fontPair] ?? FONT_PAIRS.grotesk;
+  s.setProperty('--font-display', `"${pair.display}", system-ui, -apple-system, sans-serif`);
+  s.setProperty('--font-body', `"${pair.body}", system-ui, -apple-system, sans-serif`);
+  s.setProperty('--font-mono', `"${pair.mono}", ui-monospace, SFMono-Regular, Menlo, monospace`);
+  const radius = theme.layout.radius;
+  s.setProperty('--radius-sm', `${Math.round(radius * 0.5)}px`);
+  s.setProperty('--radius-md', `${radius}px`);
+  s.setProperty('--radius-lg', `${Math.round(radius * 1.5)}px`);
+  root.dataset.material = design.material;
+  root.dataset.density = design.density;
+  root.dataset.corners = design.corners;
+  root.dataset.tone = design.tone;
   s.setProperty('--font-scale', String(theme.typography.fontScale));
   s.setProperty('--font-weight-heading', String(theme.typography.headingWeight));
   s.setProperty('--letter-spacing', `${theme.typography.letterSpacing}em`);
@@ -289,7 +314,7 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
   const rawLayout = isObject(candidate.layout) ? candidate.layout : {};
   const rawSurface = isObject(candidate.surface) ? candidate.surface : {};
 
-  return {
+  const normalized: Omit<ThemeConfig, 'design'> = {
     colors: {
       bg: colors.bg as string,
       surface: colors.surface as string,
@@ -481,6 +506,24 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         : DEFAULT_SURFACE.vignette,
     },
     customCss: typeof candidate.customCss === 'string' ? candidate.customCss : '',
+  };
+
+  return { ...normalized, design: normalizeDesign(candidate.design, normalized) };
+}
+
+function normalizeDesign(raw: unknown, theme: Omit<ThemeConfig, 'design'>): DesignConfig {
+  const inferred = inferDesign(theme);
+  const src = isObject(raw) ? raw : {};
+  const pick = <T extends string>(value: unknown, valid: readonly T[], fallback: T): T =>
+    valid.includes(value as T) ? (value as T) : fallback;
+  return {
+    tone: pick(src.tone, DESIGN_TONES, inferred.tone),
+    accent: isHexColor(src.accent) ? src.accent.trim().toLowerCase() : inferred.accent,
+    material: pick(src.material, DESIGN_MATERIALS, inferred.material),
+    corners: pick(src.corners, DESIGN_CORNERS, inferred.corners),
+    density: pick(src.density, DESIGN_DENSITIES, inferred.density),
+    glow: pick(src.glow, DESIGN_GLOWS, inferred.glow),
+    fontPair: pick(src.fontPair, FONT_PAIR_IDS, inferred.fontPair),
   };
 }
 

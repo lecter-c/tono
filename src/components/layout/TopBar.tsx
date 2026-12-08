@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import {
   Activity,
@@ -19,6 +19,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
 import { DevicePickerPopover } from '../spotify/DevicePickerPopover';
+import { Button, IconButton } from '../ui/kit';
 import { ThemeGallery } from '../ui/ThemeGallery';
 
 interface TopBarProps {
@@ -187,16 +188,17 @@ export function TopBar({
         </button>
 
         {updateInfo?.updateAvailable && (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={updating}
             onClick={() => void handleApplyUpdate()}
             title={`Tono v${updateInfo.latestVersion} sürümüne güncelle`}
-            className="deck-glow-border flex items-center gap-1 rounded-full bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-accent)] transition-opacity hover:opacity-90 disabled:opacity-60"
+            icon={<ArrowDownToLine className="h-3 w-3" />}
+            style={{ '--tk-fg': 'var(--color-accent)' } as CSSProperties}
           >
-            <ArrowDownToLine className="h-3 w-3" />
             <span>{updating ? 'Güncelleniyor…' : `v${updateInfo.latestVersion}`}</span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -205,58 +207,40 @@ export function TopBar({
         className="flex items-center gap-1 rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 p-0.5"
         aria-label="Üst Gezinme"
       >
-        <button
-          type="button"
-          aria-label="Arama"
+        <IconButton
+          label="Arama"
           title="Arama (/)"
+          size="sm"
+          pressed={activeView === 'search'}
           onClick={() => setActiveView('search')}
-          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
-            activeView === 'search'
-              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-          }`}
         >
           <Search className="h-3.5 w-3.5" />
-        </button>
+        </IconButton>
 
-        <button
-          type="button"
-          aria-label="Beğendiklerim"
+        <IconButton
+          label="Beğendiklerim"
           title={`Beğendiklerim (${likedTotal})`}
+          size="sm"
+          pressed={activeView === 'liked'}
           onClick={() => setActiveView('liked')}
-          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
-            activeView === 'liked'
-              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-          }`}
         >
           <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
-        </button>
+        </IconButton>
 
-        <button
-          type="button"
-          aria-label="Yerel Kütüphane"
+        <IconButton
+          label="Yerel Kütüphane"
           title="Yerel Kütüphane"
+          size="sm"
+          pressed={activeView === 'local'}
           onClick={() => setActiveView('local')}
-          className={`flex h-7 w-8 items-center justify-center rounded-full transition-colors ${
-            activeView === 'local'
-              ? 'bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-          }`}
         >
           <FileAudio className="h-3.5 w-3.5" />
-        </button>
+        </IconButton>
 
         {onToggleZen && (
-          <button
-            type="button"
-            aria-label="Zen Modu"
-            title="Zen Sahne Modu (Z)"
-            onClick={onToggleZen}
-            className="flex h-7 w-8 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:text-[var(--color-accent)]"
-          >
+          <IconButton label="Zen Modu" title="Zen Sahne Modu (Z)" size="sm" onClick={onToggleZen}>
             <Maximize2 className="h-3.5 w-3.5" />
-          </button>
+          </IconButton>
         )}
       </nav>
 
@@ -264,22 +248,21 @@ export function TopBar({
       <div className="flex items-center gap-1.5">
         <Popover.Root open={themeOpen} onOpenChange={setThemeOpen}>
           <Popover.Trigger asChild>
-            <button
-              type="button"
+            <Button
+              size="sm"
               data-testid="topbar-theme-trigger"
               aria-label="Hızlı Tema Seçimi"
               title="Tema Galerisini Aç"
-              className="flex h-7 items-center gap-1.5 rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 px-2.5 text-[11px] text-[var(--color-text)] outline-none transition-colors hover:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
             >
               <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
-                <span className="h-2 w-2 rounded-full border border-white/20" style={{ backgroundColor: currentColors.accent }} />
-                <span className="h-2 w-2 rounded-full border border-white/20" style={{ backgroundColor: currentColors.accentSecondary }} />
+                <span className="h-2 w-2 rounded-full border border-[var(--color-border)]" style={{ backgroundColor: currentColors.accent }} />
+                <span className="h-2 w-2 rounded-full border border-[var(--color-border)]" style={{ backgroundColor: currentColors.accentSecondary }} />
               </span>
               <span className="hidden max-w-[118px] truncate sm:inline">
                 {activePreset ? activePreset.name : 'Özel'}
               </span>
               <ChevronDown className="h-3 w-3 text-[var(--color-muted)]" />
-            </button>
+            </Button>
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
@@ -305,18 +288,14 @@ export function TopBar({
 
         <Popover.Root open={toolsOpen} onOpenChange={setToolsOpen}>
           <Popover.Trigger asChild>
-            <button
-              type="button"
-              aria-label="Araçlar"
+            <IconButton
+              label="Araçlar"
               title="Araçlar (Yerel Ses, PiP, Komut Paleti, MIDI)"
-              className={`flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/55 transition-colors ${
-                activeView === 'local'
-                  ? 'text-[var(--color-accent)]'
-                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-              }`}
+              size="sm"
+              style={activeView === 'local' ? ({ '--tk-fg': 'var(--color-accent)' } as CSSProperties) : undefined}
             >
               <MoreHorizontal className="h-3.5 w-3.5" />
-            </button>
+            </IconButton>
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content
@@ -388,15 +367,9 @@ export function TopBar({
           </Popover.Portal>
         </Popover.Root>
 
-        <button
-          type="button"
-          onClick={onOpenStudio}
-          title="Özelleştir (C)"
-          aria-label="Özelleştir"
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-accent)] transition-transform hover:scale-105"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-        </button>
+        <IconButton label="Özelleştir" title="Özelleştir (C)" size="sm" variant="secondary" onClick={onOpenStudio}>
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+        </IconButton>
       </div>
     </header>
   );

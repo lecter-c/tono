@@ -20,7 +20,8 @@ export function useCarouselMotion(options: MotionOptions) {
       state.target += getCircularOffset(options.focus, state.lastFocus, options.count);
       state.lastFocus = options.focus;
     }
-    if (options.mode === 'compact') return;
+    // Yalnızca Sahne (halka) kare başına DOM hareketi kullanır; raf/kenar native scroll'dur.
+    if (options.mode !== 'ring') return;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let raf = 0, lastTime = 0;
     const draw = (now: number) => {

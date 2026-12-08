@@ -1,0 +1,305 @@
+/* Tono arayüz bileşen seti (kit): tüm görünüm token'lardan gelir. */
+
+.tk-btn,
+.tk-icon,
+.tk-seg-item {
+  --tk-h: 32px;
+  --tk-pad: 12px;
+  --tk-radius: var(--radius-md, 10px);
+  --tk-bg: var(--color-surface-elevated);
+  --tk-fg: var(--color-text);
+  --tk-border: var(--color-border);
+  --tk-glow: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: var(--tk-h);
+  padding: 0 var(--tk-pad);
+  border: 1px solid var(--tk-border);
+  border-radius: var(--tk-radius);
+  background: var(--tk-bg);
+  color: var(--tk-fg);
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+.tk-icon {
+  width: var(--tk-h);
+  padding: 0;
+}
+
+.tk-btn:hover:not(:disabled),
+.tk-icon:hover:not(:disabled),
+.tk-seg-item:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-accent) 60%, var(--color-border));
+}
+
+.tk-btn:disabled,
+.tk-icon:disabled,
+.tk-seg-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Varyantlar */
+.tk-btn[data-variant='secondary'],
+.tk-icon[data-variant='secondary'] {
+  --tk-bg: var(--color-surface-elevated);
+}
+
+.tk-btn[data-variant='ghost'],
+.tk-icon[data-variant='ghost'] {
+  --tk-bg: transparent;
+  --tk-border: transparent;
+  --tk-fg: var(--color-muted);
+}
+
+.tk-btn[data-variant='ghost']:hover:not(:disabled),
+.tk-icon[data-variant='ghost']:hover:not(:disabled) {
+  --tk-bg: var(--color-surface-elevated);
+  --tk-fg: var(--color-text);
+}
+
+.tk-btn[data-variant='primary'],
+.tk-icon[data-variant='primary'] {
+  --tk-bg: var(--color-accent);
+  --tk-border: var(--color-accent);
+  --tk-fg: var(--color-bg);
+  --tk-glow: 0 0 calc(var(--glow-spread, 24px) * var(--glow-enabled, 1))
+    color-mix(
+      in oklab,
+      var(--glow-color, var(--color-accent)) calc(var(--glow-intensity, 0.7) * 40% * var(--glow-enabled, 1)),
+      transparent
+    );
+}
+
+/* Basılı / aktif durum */
+.tk-btn[aria-pressed='true'],
+.tk-icon[aria-pressed='true'],
+.tk-seg-item[aria-checked='true'] {
+  --tk-border: var(--color-accent);
+  --tk-fg: var(--color-accent);
+  --tk-bg: var(--color-surface-elevated);
+  --tk-glow: 0 0 calc(var(--glow-spread, 24px) * var(--glow-enabled, 1))
+    color-mix(
+      in oklab,
+      var(--glow-color, var(--color-accent)) calc(var(--glow-intensity, 0.7) * 40% * var(--glow-enabled, 1)),
+      transparent
+    );
+}
+
+.tk-btn[data-variant='primary'][aria-pressed='true'],
+.tk-icon[data-variant='primary'][aria-pressed='true'] {
+  --tk-bg: var(--color-accent);
+  --tk-fg: var(--color-bg);
+}
+
+/* Boyutlar */
+.tk-btn[data-size='sm'],
+.tk-icon[data-size='sm'] {
+  --tk-h: 26px;
+  --tk-pad: 8px;
+  --tk-radius: var(--radius-sm, 6px);
+  font-size: 11px;
+}
+
+.tk-btn[data-size='lg'],
+.tk-icon[data-size='lg'] {
+  --tk-h: 42px;
+  --tk-pad: 18px;
+  font-size: 13px;
+}
+
+.tk-icon[data-shape='round'],
+.tk-btn[data-shape='round'] {
+  --tk-radius: 9999px;
+}
+
+/* Yoğunluk */
+:root[data-density='compact'] .tk-btn,
+:root[data-density='compact'] .tk-icon,
+:root[data-density='compact'] .tk-seg-item {
+  --tk-h: 28px;
+  --tk-pad: 10px;
+}
+:root[data-density='compact'] [data-size='sm'].tk-btn,
+:root[data-density='compact'] [data-size='sm'].tk-icon,
+:root[data-density='compact'] [data-size='sm'].tk-seg-item {
+  --tk-h: 22px;
+  --tk-pad: 6px;
+}
+:root[data-density='compact'] [data-size='lg'].tk-btn,
+:root[data-density='compact'] [data-size='lg'].tk-icon {
+  --tk-h: 36px;
+  --tk-pad: 14px;
+}
+
+:root[data-density='normal'] .tk-btn,
+:root[data-density='normal'] .tk-icon,
+:root[data-density='normal'] .tk-seg-item {
+  --tk-h: 32px;
+  --tk-pad: 12px;
+}
+:root[data-density='normal'] [data-size='sm'].tk-btn,
+:root[data-density='normal'] [data-size='sm'].tk-icon,
+:root[data-density='normal'] [data-size='sm'].tk-seg-item {
+  --tk-h: 26px;
+  --tk-pad: 8px;
+}
+:root[data-density='normal'] [data-size='lg'].tk-btn,
+:root[data-density='normal'] [data-size='lg'].tk-icon {
+  --tk-h: 42px;
+  --tk-pad: 18px;
+}
+
+:root[data-density='comfortable'] .tk-btn,
+:root[data-density='comfortable'] .tk-icon,
+:root[data-density='comfortable'] .tk-seg-item {
+  --tk-h: 38px;
+  --tk-pad: 16px;
+}
+:root[data-density='comfortable'] [data-size='sm'].tk-btn,
+:root[data-density='comfortable'] [data-size='sm'].tk-icon,
+:root[data-density='comfortable'] [data-size='sm'].tk-seg-item {
+  --tk-h: 30px;
+  --tk-pad: 10px;
+}
+:root[data-density='comfortable'] [data-size='lg'].tk-btn,
+:root[data-density='comfortable'] [data-size='lg'].tk-icon {
+  --tk-h: 48px;
+  --tk-pad: 22px;
+}
+
+/* Segment */
+.tk-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.tk-seg-item {
+  --tk-bg: color-mix(in oklab, var(--color-surface) 60%, transparent);
+  --tk-radius: var(--radius-md, 10px);
+}
+
+/* Panel */
+.tk-panel {
+  box-sizing: border-box;
+  padding: var(--deck-gap, 12px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Malzeme: düz */
+:root[data-material='flat'] .tk-btn,
+:root[data-material='flat'] .tk-icon,
+:root[data-material='flat'] .tk-seg-item,
+:root[data-material='flat'] .tk-panel {
+  box-shadow: none;
+}
+
+/* Malzeme: cam */
+:root[data-material='glass'] .tk-btn,
+:root[data-material='glass'] .tk-icon,
+:root[data-material='glass'] .tk-seg-item,
+:root[data-material='glass'] .tk-panel {
+  background: color-mix(in oklab, var(--tk-bg, var(--color-surface)) 55%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-text) 14%, transparent);
+}
+:root[data-material='glass'] .tk-panel {
+  background: color-mix(in oklab, var(--color-surface) 55%, transparent);
+}
+:root[data-material='glass'] .tk-btn[data-variant='primary'],
+:root[data-material='glass'] .tk-icon[data-variant='primary'] {
+  background: color-mix(in oklab, var(--color-accent) 80%, transparent);
+}
+
+/* Malzeme: fiziksel */
+:root[data-material='physical'] .tk-btn,
+:root[data-material='physical'] .tk-icon,
+:root[data-material='physical'] .tk-seg-item {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-text) 14%, transparent),
+    transparent 60%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-text) 18%, transparent),
+    0 3px 0 color-mix(in oklab, var(--color-muted) 40%, transparent),
+    0 4px 8px color-mix(in oklab, var(--color-muted) 30%, transparent);
+}
+:root[data-material='physical'] .tk-panel {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-text) 8%, transparent),
+    transparent 50%
+  );
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--color-muted) 30%, transparent);
+}
+:root[data-material='physical'] .tk-btn:active:not(:disabled),
+:root[data-material='physical'] .tk-icon:active:not(:disabled),
+:root[data-material='physical'] .tk-seg-item:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-text) 12%, transparent),
+    0 2px 0 color-mix(in oklab, var(--color-muted) 40%, transparent),
+    0 2px 4px color-mix(in oklab, var(--color-muted) 25%, transparent);
+}
+
+/* Işıma: --glow-enabled 0 iken yayılım 0 ve renk saydam olur, gölge görünmez */
+.tk-btn[data-variant='primary'],
+.tk-btn[aria-pressed='true'],
+.tk-icon[data-variant='primary'],
+.tk-icon[aria-pressed='true'],
+.tk-seg-item[aria-checked='true'] {
+  box-shadow: var(--tk-glow);
+}
+:root[data-material='physical'] .tk-btn[data-variant='primary'],
+:root[data-material='physical'] .tk-btn[aria-pressed='true'],
+:root[data-material='physical'] .tk-icon[data-variant='primary'],
+:root[data-material='physical'] .tk-icon[aria-pressed='true'],
+:root[data-material='physical'] .tk-seg-item[aria-checked='true'] {
+  box-shadow:
+    var(--tk-glow),
+    inset 0 1px 0 color-mix(in oklab, var(--color-text) 18%, transparent),
+    0 3px 0 color-mix(in oklab, var(--color-muted) 40%, transparent);
+}
+
+/* Odak */
+.tk-btn:focus-visible,
+.tk-icon:focus-visible,
+.tk-seg-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Hareketi azalt */
+:root[data-reduce-motion='true'] .tk-btn,
+:root[data-reduce-motion='true'] .tk-icon,
+:root[data-reduce-motion='true'] .tk-seg-item {
+  transition: none;
+}
+:root[data-reduce-motion='true'] .tk-btn:active,
+:root[data-reduce-motion='true'] .tk-icon:active,
+:root[data-reduce-motion='true'] .tk-seg-item:active {
+  transform: none;
+}

@@ -1,0 +1,57 @@
+import { useRef, type KeyboardEvent } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { ArrowDownToLine, ArrowUpToLine, Pin, PinOff } from 'lucide-react';
+
+export const COVER_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#6366f1', '#ec4899'] as const;
+const COLOR_NAMES = ['Kırmızı', 'Turuncu', 'Yeşil', 'Turkuaz', 'Mor', 'Pembe'];
+
+export interface PlaylistMenuTarget { id: string; name: string; x: number; y: number; pinned: boolean; accent?: string }
+
+interface Props {
+  target: PlaylistMenuTarget | null;
+  onClose: () => void;
+  onTogglePin: (id: string) => void;
+  onMoveToStart: (id: string) => void;
+  onMoveToEnd: (id: string) => void;
+  onAccent: (id: string, accent: string | undefined) => void;
+}
+
+export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStart, onMoveToEnd, onAccent }: Props) {
+  const content = useRef<HTMLDivElement>(null);
+  if (!target) return null;
+  const run = (fn: () => void) => () => { fn(); onClose(); };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = Array.from(content.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    if (items.length === 0) return;
+    e.preventDefault();
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    items[(current + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  };
+  return (
+    <Popover.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Popover.Anchor asChild>
+        <span aria-hidden="true" style={{ position: 'fixed', left: target.x, top: target.y, width: 0, height: 0 }} />
+      </Popover.Anchor>
+      <Popover.Portal>
+        <Popover.Content ref={content} role="menu" aria-label={`${target.name} işlemleri`} align="start" sideOffset={4} onKeyDown={onKeyDown} className="tono-context-menu"
+          onOpenAutoFocus={(e) => { e.preventDefault(); content.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus(); }}>
+          <button type="button" role="menuitem" onClick={run(() => onTogglePin(target.id))}>
+            {target.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+            {target.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}
+          </button>
+          <button type="button" role="menuitem" onClick={run(() => onMoveToStart(target.id))}><ArrowUpToLine className="h-3.5 w-3.5" />Başa taşı</button>
+          <button type="button" role="menuitem" onClick={run(() => onMoveToEnd(target.id))}><ArrowDownToLine className="h-3.5 w-3.5" />Sona taşı</button>
+          <div className="tono-context-label" id="tono-cover-color-label">Kapak rengi</div>
+          <div className="tono-context-swatches" role="group" aria-labelledby="tono-cover-color-label">
+            {COVER_COLORS.map((color, i) => (
+              <button key={color} type="button" role="menuitemradio" aria-checked={target.accent === color} aria-label={COLOR_NAMES[i]}
+                className="tono-context-swatch" style={{ background: color }} onClick={run(() => onAccent(target.id, color))} />
+            ))}
+          </div>
+          <button type="button" role="menuitem" onClick={run(() => onAccent(target.id, undefined))}>Otomatik</button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

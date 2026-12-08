@@ -72,7 +72,7 @@ describe('ZenStage', () => {
     // Rapid visualizer selections settle on the final selection
     await user.click(screen.getByRole('button', { name: /Spektrum/i }));
     await user.click(screen.getByRole('button', { name: /Jiroskop/i }));
-    await user.click(screen.getByRole('button', { name: /Kapalı/i }));
+    await user.click(screen.getByRole('button', { name: /^Kapalı/i }));
     expect(useThemeStore.getState().theme.layout.visualizerStyle).toBe('off');
   });
 });

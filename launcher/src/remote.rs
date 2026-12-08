@@ -2,6 +2,7 @@
 
 use serde::Deserialize;
 use std::io::Write;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -11,9 +12,12 @@ const PING_INTERVAL: Duration = Duration::from_secs(20);
 /// Windows NOTIFYICONDATAW.szTip holds 128 UTF-16 units including the terminator.
 const MAX_TOOLTIP_UNITS: usize = 127;
 
+type Subscriber = (u64, Sender<String>);
+
 #[derive(Clone, Default)]
 pub struct RemoteBus {
-    subscribers: Arc<Mutex<Vec<Sender<String>>>>,
+    subscribers: Arc<Mutex<Vec<Subscriber>>>,
+    next_id: Arc<AtomicU64>,
     tooltip: Arc<Mutex<String>>,
 }
 
@@ -26,12 +30,25 @@ impl RemoteBus {
         bus
     }
 
+    #[allow(dead_code)]
     pub fn subscribe(&self) -> Receiver<String> {
+        self.subscribe_tracked().1
+    }
+
+    /// Like `subscribe`, but also returns an id for `unsubscribe`.
+    pub fn subscribe_tracked(&self) -> (u64, Receiver<String>) {
         let (tx, rx) = channel();
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
         if let Ok(mut subs) = self.subscribers.lock() {
-            subs.push(tx);
+            subs.push((id, tx));
         }
-        rx
+        (id, rx)
+    }
+
+    pub fn unsubscribe(&self, id: u64) {
+        if let Ok(mut subs) = self.subscribers.lock() {
+            subs.retain(|(sid, _)| *sid != id);
+        }
     }
 
     /// Sends the SSE-formatted event to every subscriber, dropping dead ones.
@@ -39,14 +56,13 @@ impl RemoteBus {
     pub fn broadcast(&self, cmd: &str) -> usize {
         let payload = format_event(cmd);
         if let Ok(mut subs) = self.subscribers.lock() {
-            subs.retain(|tx| tx.send(payload.clone()).is_ok());
+            subs.retain(|(_, tx)| tx.send(payload.clone()).is_ok());
             subs.len()
         } else {
             0
         }
     }
 
-    #[allow(dead_code)]
     pub fn subscriber_count(&self) -> usize {
         self.subscribers.lock().map(|s| s.len()).unwrap_or(0)
     }
@@ -72,8 +88,19 @@ impl RemoteBus {
 /// connection closes, and every write is flushed. A write error ends the loop and drops the
 /// receiver, so the bus prunes the subscriber on its next broadcast.
 pub fn serve_events(bus: &RemoteBus, request: Request) {
-    let rx = bus.subscribe();
+    let (id, rx) = bus.subscribe_tracked();
+    crate::tray::refresh_smtc();
+    let bus = bus.clone();
     std::thread::spawn(move || {
+        stream_events(&rx, request);
+        // Connection ended: drop the subscriber right away so the media overlay can hide.
+        bus.unsubscribe(id);
+        crate::tray::refresh_smtc();
+    });
+}
+
+fn stream_events(rx: &Receiver<String>, request: Request) {
+    {
         let mut writer = request.into_writer();
         let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n: ok\n\n";
         if writer.write_all(head.as_bytes()).is_err() || writer.flush().is_err() {
@@ -89,7 +116,7 @@ pub fn serve_events(bus: &RemoteBus, request: Request) {
                 return;
             }
         }
-    });
+    }
 }
 
 pub fn format_event(cmd: &str) -> String {

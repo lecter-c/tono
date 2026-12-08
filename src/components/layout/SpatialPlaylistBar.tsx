@@ -1,14 +1,24 @@
-import { useMemo, useRef, useState, type CSSProperties, type WheelEvent } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type WheelEvent } from 'react';
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
 import { useElementSize } from '../../hooks/useElementSize';
+import { orderPlaylists } from '../../lib/playlistOrder';
 import { playWheelTick } from '../../lib/tactileSound';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
-import { PLAYLIST_LAYOUT_OPTIONS, useUiPreferencesStore, type PlaylistBarMode } from '../../store/uiPreferencesStore';
-import { getCircularOffset, getFlowPose, getRingCapacity, getRingPose, poseStyle } from './carouselGeometry';
+import { useUiPreferencesStore, type PlaylistBarMode } from '../../store/uiPreferencesStore';
+import { getCircularOffset, getRingCapacity, getRingPose, poseStyle } from './carouselGeometry';
 import { useCarouselMotion } from './useCarouselMotion';
-import { PlaylistStageCard } from './PlaylistStageCard';
+import { PlaylistContextMenu, type PlaylistMenuTarget } from './PlaylistContextMenu';
+import { PlaylistLayoutPicker } from './PlaylistLayoutPicker';
+import { PlaylistStageCard, type PlaylistCardVariant } from './PlaylistStageCard';
 import { usePlaylistSource } from './usePlaylistSource';
+
+const VARIANTS: Record<PlaylistBarMode, PlaylistCardVariant> = { showcase: 'shelf', compact: 'small', leftFlow: 'edge', rightFlow: 'edge', ring: 'ring' };
+
+function prefersReducedMotion(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true') return true;
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
 
 export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}) {
   const { source, items } = usePlaylistSource();
@@ -18,37 +28,85 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
   const setMode = useUiPreferencesStore((s) => s.setPlaylistBarMode);
   const pinnedIds = useUiPreferencesStore((s) => s.pinnedPlaylistIds);
   const togglePin = useUiPreferencesStore((s) => s.togglePinPlaylist);
+  const orderMap = useUiPreferencesStore((s) => s.playlistOrder);
+  const movePlaylist = useUiPreferencesStore((s) => s.movePlaylist);
+  const resetPlaylistOrder = useUiPreferencesStore((s) => s.resetPlaylistOrder);
+  const badges = useUiPreferencesStore((s) => s.playlistBadges);
+  const setBadge = useUiPreferencesStore((s) => s.setPlaylistBadge);
   const mode = layout ?? preferred;
-  const compact = mode === 'compact';
+  const variant = VARIANTS[mode];
+  const isRing = mode === 'ring';
+  const isEdge = variant === 'edge';
   const axis = mode === 'leftFlow' ? 'left' : mode === 'rightFlow' ? 'right' : 'horizontal';
-  const stage = useElementSize<HTMLDivElement>(mode.endsWith('Flow') ? 300 : 1200, mode === 'ring' ? 320 : mode.endsWith('Flow') ? 640 : 150);
+  const stage = useElementSize<HTMLDivElement>(1200, 320);
   const [focusIds, setFocusIds] = useState<Record<string, string>>({});
   const [queries, setQueries] = useState<Record<string, string>>({});
   const [filterOpen, setFilterOpen] = useState(false);
+  const [menu, setMenu] = useState<PlaylistMenuTarget | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; side: 'before' | 'after' } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const wheelDelta = useRef(0);
-  const chipRow = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const navIntent = useRef<'key' | 'scroll' | null>(null);
+  const refocusId = useRef<string | null>(null);
   const query = queries[source] ?? '';
+  const savedOrder = orderMap[source];
+  const arranged = useMemo(() => orderPlaylists(items, savedOrder ?? [], pinnedIds), [items, savedOrder, pinnedIds]);
   const ordered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr');
-    const pins = new Set(pinnedIds);
-    const filtered = items.filter((p) => !q || p.name.toLocaleLowerCase('tr').includes(q));
-    return [...filtered.filter((p) => pins.has(p.id)), ...filtered.filter((p) => !pins.has(p.id))];
-  }, [items, query, pinnedIds]);
+    return q ? arranged.filter((p) => p.name.toLocaleLowerCase('tr').includes(q)) : arranged;
+  }, [arranged, query]);
   const count = ordered.length;
   const focusedIndex = Math.max(0, ordered.findIndex((p) => p.id === focusIds[source]));
   const focused = ordered[focusedIndex];
   const slots = getRingCapacity(stage.width, count);
   const motionLayer = useCarouselMotion({ key: `${source}:${query}:${mode}`, count, focus: focusedIndex, slots, mode, animation: carouselAnimation, width: stage.width, height: stage.height });
-  const step = (delta: number) => {
+  const canReorder = !isRing && !query;
+  const arrangedIds = useMemo(() => arranged.map((p) => p.id), [arranged]);
+
+  const findCard = (id: string | undefined) => (id ? Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-card-id]') ?? []).find((el) => el.dataset.cardId === id) : undefined);
+
+  // Raf/Kenar: odak değişince kartı görünüme kaydır; klavye ile gelindiyse DOM odağını da taşı.
+  useEffect(() => {
+    if (isRing || !navIntent.current) return;
+    const el = findCard(focused?.id);
+    if (el) {
+      el.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      if (navIntent.current === 'key') el.focus({ preventScroll: true });
+    }
+    navIntent.current = null;
+  }, [focused?.id, isRing]);
+  // Taşıma sonrası React düğümü yeniden konumlandırabilir; odağı geri ver.
+  useEffect(() => {
+    if (!refocusId.current) return;
+    const el = findCard(refocusId.current);
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+    el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    refocusId.current = null;
+  }, [arranged]);
+
+  const step = (delta: number, how: 'key' | 'scroll' = 'scroll') => {
     if (count <= 1) return;
     const next = ordered[((focusedIndex + delta) % count + count) % count];
+    navIntent.current = how;
     setFocusIds((old) => ({ ...old, [source]: next.id }));
     const { tactileSound, tactileVolume } = useThemeStore.getState().theme.controls3D;
     if (tactileSound) playWheelTick(tactileVolume);
   };
+  const moveTo = (id: string, toIndex: number) => {
+    const from = arrangedIds.indexOf(id);
+    const to = Math.max(0, Math.min(arrangedIds.length - 1, toIndex));
+    if (from < 0 || from === to) return;
+    refocusId.current = id;
+    movePlaylist(source, id, to, arrangedIds);
+    const name = arranged[from]?.name ?? '';
+    setAnnouncement(`${name}, ${to + 1}. sıraya taşındı`);
+  };
   const onWheel = (e: WheelEvent<HTMLElement>) => {
-    if (compact) {
-      if (chipRow.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) chipRow.current.scrollLeft += e.deltaY;
+    if (isEdge) return;
+    if (!isRing) {
+      if (listRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) listRef.current.scrollLeft += e.deltaY;
       return;
     }
     const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -58,59 +116,105 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
     step(wheelDelta.current > 0 ? 1 : -1);
     wheelDelta.current = 0;
   };
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('input, select, [role="menu"]')) return;
+    const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+    const backward = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
+    if (!forward && !backward) return;
+    if (e.altKey) {
+      const reorderKeys = isEdge ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+      if (!canReorder || !reorderKeys.includes(e.key)) return;
+      e.preventDefault();
+      const id = target.closest<HTMLElement>('[data-card-id]')?.dataset.cardId ?? focused?.id;
+      if (id) moveTo(id, arrangedIds.indexOf(id) + (forward ? 1 : -1));
+      return;
+    }
+    e.preventDefault();
+    step(forward ? 1 : -1, isRing ? 'scroll' : 'key');
+  };
+  const sideFor = (e: DragEvent<HTMLElement>): 'before' | 'after' => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return isEdge ? (e.clientY > rect.top + rect.height / 2 ? 'after' : 'before') : (e.clientX > rect.left + rect.width / 2 ? 'after' : 'before');
+  };
+  const clearDrag = () => { setDragId(null); setDrop(null); };
+  const dropOn = (overId: string, side: 'before' | 'after') => {
+    if (dragId && dragId !== overId) {
+      const from = arrangedIds.indexOf(dragId);
+      let to = arrangedIds.indexOf(overId) + (side === 'after' ? 1 : 0);
+      if (from < to) to -= 1;
+      moveTo(dragId, to);
+    }
+    clearDrag();
+  };
 
   return (
     <section data-testid="spatial-playlist-carousel" data-source={source}
       data-focused-id={focused?.id ?? ''} data-animation={carouselAnimation} data-bar-mode={mode} data-axis={axis}
-      aria-label={source === 'local' ? 'Yerel Çalma Listesi Çarkı' : '3D Çalma Listesi Çarkı'}
-      onWheel={onWheel} className={`tono-playlist-stage tono-playlist-${mode}`}
-      onKeyDown={(e) => {
-        if ((e.target as HTMLElement).closest('input, select')) return;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
-      }}>
+      aria-label={source === 'local' ? 'Yerel Çalma Listeleri' : 'Çalma Listeleri'}
+      onWheel={onWheel} className={`tono-playlist-stage tono-playlist-${mode}`} onKeyDown={onKeyDown}>
       <div className="tono-playlist-toolbar">
         <span className="tono-meta-label truncate">{source === 'local' ? 'Yerel Listeler' : 'Çalma Listeleri'}</span>
         <div className="ml-auto flex min-w-0 items-center gap-1">
+          {savedOrder && savedOrder.length > 0 && <button type="button" aria-label="Sıralamayı sıfırla" title="Sıralamayı sıfırla" onClick={() => { resetPlaylistOrder(source); setAnnouncement('Sıralama sıfırlandı'); }} className="tono-stage-tool"><RotateCcw className="h-3.5 w-3.5" /></button>}
           <button type="button" aria-label="Çalma listesi bul" title="Liste bul" onClick={() => setFilterOpen((v) => !v)} className="tono-stage-tool"><Search className="h-3.5 w-3.5" /></button>
-          <select aria-label="Liste yerleşimi" value={preferred} onChange={(e) => setMode(e.target.value as PlaylistBarMode)} className="tono-stage-select">
-            {PLAYLIST_LAYOUT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          <PlaylistLayoutPicker value={preferred} onChange={setMode} />
         </div>
       </div>
       {filterOpen && <div className="flex items-center gap-1 px-2 pb-1">
         <input aria-label="Çalma listesi ara" placeholder="Liste bul..." value={query} onChange={(e) => setQueries((old) => ({ ...old, [source]: e.target.value }))} className="uiverse-input min-w-0 flex-1 rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-xs outline-none" />
         <button type="button" aria-label="Liste aramasını kapat" className="tono-stage-tool" onClick={() => { setQueries((old) => ({ ...old, [source]: '' })); setFilterOpen(false); }}><X className="h-3.5 w-3.5" /></button>
       </div>}
-      <div ref={stage.ref} className={`tono-playlist-cards ${compact ? 'tono-playlist-scroll' : ''}`}>
+      <div ref={isRing ? stage.ref : undefined} className={`tono-playlist-cards ${isRing ? 'tono-playlist-ring-stage' : 'tono-playlist-scroll'}`}>
         {count === 0 ? <p className="m-auto px-4 text-center text-xs text-[var(--color-muted)]">{query ? 'Eşleşen liste bulunamadı.' : 'Henüz çalma listesi yok.'}</p> :
-          <div ref={compact ? chipRow : motionLayer} className={compact ? 'tono-playlist-chip-row' : 'tono-playlist-card-layer'}>
+          isRing ? <div ref={motionLayer} className="tono-playlist-card-layer">
             {ordered.map((item, index) => {
               const offset = getCircularOffset(index, focusedIndex, count);
-              let style: CSSProperties | undefined;
-              if (!compact) {
-                // Keep a small overscan window mounted while cards traverse the orbit.
-                if (Math.abs(offset) > (mode === 'ring' ? slots / 2 + 2 : 5)) return null;
-                const pose = mode === 'ring'
-                  ? getRingPose(offset, slots, stage.width, stage.height)
-                  : getFlowPose(offset, carouselAnimation, stage.width, stage.height, axis);
-                style = { ...poseStyle(pose), left: '50%', top: '50%',
-                  visibility: pose.visible ? 'visible' : 'hidden', pointerEvents: pose.visible ? 'auto' : 'none' };
-              }
-              return <PlaylistStageCard key={`${source}:${item.id}`} item={item} index={index}
-                focused={offset === 0} playing={playingContext === item.uri} pinned={pinnedIds.includes(item.id)} compact={compact} style={style}
-                onPin={() => togglePin(item.id)} onOpen={() => {
-                  setFocusIds((old) => ({ ...old, [source]: item.id }));
-                  item.open();
-                }} />;
+              // Yörüngede dolaşan kartlar için küçük bir önyükleme penceresi.
+              if (Math.abs(offset) > slots / 2 + 2) return null;
+              const pose = getRingPose(offset, slots, stage.width, stage.height);
+              const style: CSSProperties = { ...poseStyle(pose), left: '50%', top: '50%',
+                visibility: pose.visible ? 'visible' : 'hidden', pointerEvents: pose.visible ? 'auto' : 'none' };
+              return <PlaylistStageCard key={`${source}:${item.id}`} item={item} index={index} variant="ring"
+                focused={offset === 0} playing={playingContext === item.uri} pinned={pinnedIds.includes(item.id)} style={style}
+                onContextMenu={(x, y) => setMenu({ id: item.id, name: item.name, x, y, pinned: pinnedIds.includes(item.id), accent: badges[item.id]?.accent })}
+                onOpen={() => { setFocusIds((old) => ({ ...old, [source]: item.id })); item.open(); }} />;
             })}
+          </div> :
+          <div ref={listRef} role="list" aria-label="Çalma listeleri" data-orientation={isEdge ? 'vertical' : 'horizontal'}
+            className={`tono-shelf-list tono-shelf-${variant}`}>
+            {ordered.map((item, index) => (
+              <div key={`${source}:${item.id}`} role="listitem" className="tono-pcard-slot">
+                <PlaylistStageCard item={item} index={index} variant={variant}
+                  focused={item.id === focused?.id} playing={playingContext === item.uri} pinned={pinnedIds.includes(item.id)}
+                  draggable={canReorder} dragging={dragId === item.id} dropSide={drop?.id === item.id ? drop.side : null}
+                  onContextMenu={(x, y) => setMenu({ id: item.id, name: item.name, x, y, pinned: pinnedIds.includes(item.id), accent: badges[item.id]?.accent })}
+                  onOpen={() => { setFocusIds((old) => ({ ...old, [source]: item.id })); item.open(); }}
+                  onDragStart={(e) => { setDragId(item.id); if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', item.id); } }}
+                  onDragOver={(e) => {
+                    if (!dragId) return;
+                    e.preventDefault();
+                    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                    const side = sideFor(e);
+                    setDrop((old) => old && old.id === item.id && old.side === side ? old : { id: item.id, side });
+                  }}
+                  onDrop={(e) => { e.preventDefault(); dropOn(item.id, sideFor(e)); }}
+                  onDragEnd={clearDrag} />
+              </div>
+            ))}
           </div>}
       </div>
-      {!compact && count > 1 && <div className="tono-playlist-navigation">
+      {isRing && count > 1 && <div className="tono-playlist-navigation">
         <button type="button" aria-label="Önceki çalma listesi" className="tono-stage-tool" onClick={() => step(-1)}><ChevronLeft className="h-3.5 w-3.5" /></button>
-        <span className="min-w-0 truncate text-[10px] text-[var(--color-muted)]" aria-live="polite">{focusedIndex + 1} / {count} · {focused?.name}</span>
+        <span className="min-w-0 truncate text-[10px] text-[var(--color-muted)]">{focusedIndex + 1} / {count} · {focused?.name}</span>
         <button type="button" aria-label="Sonraki çalma listesi" className="tono-stage-tool" onClick={() => step(1)}><ChevronRight className="h-3.5 w-3.5" /></button>
       </div>}
+      <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
+      <PlaylistContextMenu target={menu} onClose={() => setMenu(null)}
+        onTogglePin={togglePin}
+        onMoveToStart={(id) => moveTo(id, 0)}
+        onMoveToEnd={(id) => moveTo(id, arrangedIds.length - 1)}
+        onAccent={(id, accent) => setBadge(id, { glyph: badges[id]?.glyph ?? 'none', accent })} />
     </section>
   );
 }

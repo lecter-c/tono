@@ -1,16 +1,17 @@
 import { create } from 'zustand';
 import type { RenderQuality } from '../lib/renderQuality';
+import { moveId } from '../lib/playlistOrder';
 
 export const UI_PREFS_STORAGE_KEY = 'tono.ui.prefs.v1';
 
 export type WorkspaceDensity = 'balanced' | 'wide';
 export type PlaylistBarMode = 'showcase' | 'compact' | 'leftFlow' | 'rightFlow' | 'ring';
 export const PLAYLIST_LAYOUT_OPTIONS: Array<{ value: PlaylistBarMode; label: string }> = [
-  { value: 'showcase', label: 'Üst Vitrin' },
-  { value: 'compact', label: 'Kompakt Raf' },
-  { value: 'leftFlow', label: 'Sol Akış' },
-  { value: 'rightFlow', label: 'Sağ Akış' },
-  { value: 'ring', label: 'Halka Sahne' },
+  { value: 'showcase', label: 'Raf' },
+  { value: 'compact', label: 'Küçük raf' },
+  { value: 'leftFlow', label: 'Kenar · Sol' },
+  { value: 'rightFlow', label: 'Kenar · Sağ' },
+  { value: 'ring', label: 'Sahne' },
 ];
 export type MotionPreference = 'system' | 'reduced' | 'full';
 export type StudioMode = 'simple' | 'advanced';
@@ -22,6 +23,19 @@ export interface PlaylistBadge {
   accent?: string;
 }
 
+export type PlaylistOrderSource = 'local' | 'spotify';
+export type PlaylistOrderMap = Partial<Record<PlaylistOrderSource, string[]>>;
+
+function sanitizeOrder(raw: unknown): PlaylistOrderMap {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: PlaylistOrderMap = {};
+  for (const key of ['local', 'spotify'] as const) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (Array.isArray(v)) out[key] = Array.from(new Set(v.filter((id): id is string => typeof id === 'string')));
+  }
+  return out;
+}
+
 export interface UiPreferencesData {
   renderQuality: RenderQuality;
   workspaceDensity: WorkspaceDensity;
@@ -29,6 +43,7 @@ export interface UiPreferencesData {
   playlistBarMode: PlaylistBarMode;
   pinnedPlaylistIds: string[];
   playlistBadges: Record<string, PlaylistBadge>;
+  playlistOrder: PlaylistOrderMap;
   pinnedQueuePanel: boolean;
   showRemainingTime: boolean;
   showLocalWaveform: boolean;
@@ -48,6 +63,7 @@ function defaultData(): UiPreferencesData {
     playlistBarMode: 'showcase',
     pinnedPlaylistIds: [],
     playlistBadges: {},
+    playlistOrder: {},
     pinnedQueuePanel: false,
     showRemainingTime: false,
     showLocalWaveform: true,
@@ -107,6 +123,7 @@ function loadPersisted(): UiPreferencesData {
         parsed.playlistBadges && typeof parsed.playlistBadges === 'object'
           ? (parsed.playlistBadges as Record<string, PlaylistBadge>)
           : {},
+      playlistOrder: sanitizeOrder(parsed.playlistOrder),
       pinnedQueuePanel: Boolean(parsed.pinnedQueuePanel),
       showRemainingTime: Boolean(parsed.showRemainingTime),
       showLocalWaveform:
@@ -149,6 +166,9 @@ export interface UiPreferencesStore extends UiPreferencesData {
   setPlaylistBarMode: (mode: PlaylistBarMode) => void;
   togglePinPlaylist: (playlistId: string) => void;
   setPlaylistBadge: (playlistId: string, badge: PlaylistBadge) => void;
+  /** `currentIds`: şu an görünen tam sıra; verilmezse kayıtlı sıra temel alınır. */
+  movePlaylist: (source: PlaylistOrderSource, id: string, toIndex: number, currentIds?: string[]) => void;
+  resetPlaylistOrder: (source: PlaylistOrderSource) => void;
   setPinnedQueuePanel: (pinned: boolean) => void;
   toggleShowRemainingTime: () => void;
   setShowLocalWaveform: (show: boolean) => void;
@@ -184,6 +204,7 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       playlistBarMode: patch.playlistBarMode ?? cur.playlistBarMode,
       pinnedPlaylistIds: patch.pinnedPlaylistIds ?? cur.pinnedPlaylistIds,
       playlistBadges: patch.playlistBadges ?? cur.playlistBadges,
+      playlistOrder: patch.playlistOrder ?? cur.playlistOrder,
       pinnedQueuePanel:
         patch.pinnedQueuePanel !== undefined ? patch.pinnedQueuePanel : cur.pinnedQueuePanel,
       showRemainingTime:
@@ -229,6 +250,17 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
           [playlistId]: badge,
         },
       });
+    },
+    movePlaylist: (source, id, toIndex, currentIds) => {
+      const cur = get().playlistOrder;
+      const base = currentIds ?? cur[source] ?? [];
+      const withId = base.includes(id) ? base : [...base, id];
+      commit({ playlistOrder: { ...cur, [source]: moveId(withId, id, toIndex) } });
+    },
+    resetPlaylistOrder: (source) => {
+      const next = { ...get().playlistOrder };
+      delete next[source];
+      commit({ playlistOrder: next });
     },
     setPinnedQueuePanel: (pinnedQueuePanel) => commit({ pinnedQueuePanel }),
     toggleShowRemainingTime: () => commit({ showRemainingTime: !get().showRemainingTime }),

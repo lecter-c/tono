@@ -1,7 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod migrate;
 mod remote;
+mod settings;
+mod smtc;
 mod tray;
+mod window;
 
 use remote::RemoteBus;
 use rust_embed::Embed;
@@ -455,7 +459,14 @@ fn main() {
     let is_relaunch = args.iter().any(|a| a == "--relaunch");
 
     if !is_relaunch && is_already_running() {
-        launch_app_window(APP_URL);
+        if settings::load_mode() == settings::WindowMode::Webview {
+            // Ask the running instance to show its own window instead of opening Chrome.
+            let _ = ureq::post(&format!("{APP_URL}/api/window/show"))
+                .timeout(Duration::from_secs(2))
+                .send_string("");
+        } else {
+            launch_app_window(APP_URL);
+        }
         return;
     }
 
@@ -469,17 +480,118 @@ fn main() {
 
     cleanup_old_binary();
 
-    if !is_relaunch {
+    let bus = RemoteBus::new();
+    tray::start(bus.clone());
+    window::init(bus.clone());
+
+    let use_webview = window::effective_webview();
+    if !is_relaunch && !use_webview {
         thread::spawn(|| {
             thread::sleep(Duration::from_millis(160));
             launch_app_window(APP_URL);
         });
     }
 
-    let bus = RemoteBus::new();
-    tray::start(bus.clone());
+    // The HTTP server runs on its own thread; the main thread hosts the window event loop.
+    thread::spawn(move || {
+        serve(server, bus);
+        tray::remove_icon();
+        std::process::exit(0);
+    });
+    window::run(use_webview)
+}
 
-    for mut request in server.incoming_requests() {
+fn request_origin(request: &tiny_http::Request) -> Option<String> {
+    request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv("Origin"))
+        .map(|h| h.value.as_str().to_string())
+}
+
+fn respond_status(request: tiny_http::Request, code: u16) {
+    let _ = request.respond(Response::empty(StatusCode(code)));
+}
+
+/// Handles `/api/window/*` and `/api/migrate`. Returns the request back when it is not one of them.
+fn handle_window_api(mut request: tiny_http::Request) -> Option<tiny_http::Request> {
+    let url = request.url().to_string();
+    let method = request.method().clone();
+    let is_window = url == "/api/window/mode" || url == "/api/window/show";
+    if !is_window && url != "/api/migrate" {
+        return Some(request);
+    }
+    if !settings::origin_allowed(request_origin(&request).as_deref(), APP_URL) {
+        respond_status(request, 403);
+        return None;
+    }
+
+    if method == Method::Get && url == "/api/window/mode" {
+        let body = serde_json::json!({
+            "mode": window::configured_mode().as_str(),
+            "webviewAvailable": window::webview_available(),
+        });
+        let _ = request.respond(json_response(200, &body));
+    } else if method == Method::Post && url == "/api/window/mode" {
+        let mut body = String::new();
+        let parsed = request
+            .as_reader()
+            .take(4 * 1024)
+            .read_to_string(&mut body)
+            .ok()
+            .and_then(|_| settings::parse_mode_body(&body));
+        match parsed {
+            None => respond_status(request, 400),
+            Some(mode) => {
+                if mode == settings::WindowMode::Webview && !window::webview_available() {
+                    respond_status(request, 409);
+                } else if let Err(e) = settings::save_mode(mode) {
+                    window::log(&format!("could not save launcher.json: {e}"));
+                    respond_status(request, 500);
+                } else if window::switch_mode(mode).is_err() {
+                    respond_status(request, 409);
+                } else {
+                    respond_status(request, 204);
+                }
+            }
+        }
+    } else if method == Method::Post && url == "/api/window/show" {
+        window::show();
+        respond_status(request, 204);
+    } else if method == Method::Post && url == "/api/migrate" {
+        let mut body = String::new();
+        let read = request
+            .as_reader()
+            .take(migrate::MAX_BODY as u64 + 1)
+            .read_to_string(&mut body);
+        if read.is_err() {
+            respond_status(request, 400);
+        } else if body.len() > migrate::MAX_BODY {
+            respond_status(request, 413);
+        } else {
+            migrate::STORE.put(body);
+            respond_status(request, 204);
+        }
+    } else if method == Method::Get && url == "/api/migrate" {
+        match migrate::STORE.take() {
+            Some(body) => {
+                let header =
+                    Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
+                let _ = request.respond(Response::from_string(body).with_header(header));
+            }
+            None => respond_status(request, 204),
+        }
+    } else {
+        respond_status(request, 405);
+    }
+    None
+}
+
+fn serve(server: Server, bus: RemoteBus) {
+    for request in server.incoming_requests() {
+        let Some(mut request) = handle_window_api(request) else {
+            continue;
+        };
         let url = request.url().to_string();
         let method = request.method().clone();
 
@@ -500,6 +612,7 @@ fn main() {
                 Some((title, artist, is_playing)) => {
                     bus.set_tooltip(remote::tooltip_for(&title, &artist, is_playing));
                     tray::update_tooltip();
+                    smtc::set_state(&title, &artist, is_playing);
                     let _ = request.respond(Response::empty(StatusCode(204)));
                 }
                 None => {

@@ -123,3 +123,30 @@ describe('uiPreferencesStore', () => {
     expect(saved.onboardingDismissed).toBe(true);
   });
 });
+
+describe('uiPreferencesStore playlist order', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useUiPreferencesStore.getState().resetUiPreferences();
+  });
+
+  it('persists movePlaylist and clears it with resetPlaylistOrder', () => {
+    const s = useUiPreferencesStore.getState();
+    s.movePlaylist('local', 'c', 0, ['a', 'b', 'c']);
+    expect(useUiPreferencesStore.getState().playlistOrder.local).toEqual(['c', 'a', 'b']);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).playlistOrder.local).toEqual(['c', 'a', 'b']);
+    useUiPreferencesStore.getState().resetPlaylistOrder('local');
+    expect(useUiPreferencesStore.getState().playlistOrder.local).toBeUndefined();
+  });
+
+  it('drops invalid saved order data on load', async () => {
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify({ playlistOrder: { local: ['a', 3, null, 'a', 'b'], spotify: 'nope', other: ['x'] } }));
+    vi.resetModules();
+    const { useUiPreferencesStore: fresh } = await import('./uiPreferencesStore');
+    expect(fresh.getState().playlistOrder).toEqual({ local: ['a', 'b'] });
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify({ playlistOrder: 'bad' }));
+    vi.resetModules();
+    const again = await import('./uiPreferencesStore');
+    expect(again.useUiPreferencesStore.getState().playlistOrder).toEqual({});
+  });
+});

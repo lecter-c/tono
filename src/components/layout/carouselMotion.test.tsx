@@ -46,14 +46,14 @@ describe('continuous carousel motion', () => {
     expect(screen.getByTestId('carousel-card-center').dataset.motion).toBe('idle');
     expect(screen.getByTestId('carousel-card-center').style.transform).toContain('translate3d(0.00px');
     act(() => usePlayerStore.getState().setActiveView('local'));
-    expect(screen.getByTestId('carousel-card-center')).toHaveAttribute('aria-label', 'Tüm Parçalar');
+    expect(screen.getByTestId('carousel-card-center')).toHaveAttribute('aria-label', expect.stringMatching(/^Tüm Parçalar, /));
     act(() => usePlayerStore.getState().setActiveView('liked'));
     expect(screen.getByTestId('spatial-playlist-carousel').dataset.focusedId).toBe(focused);
     expect(screen.getByTestId('carousel-card-center').dataset.motion).toBe('idle');
   });
   it('respects reduced motion and never leaves an animation loop running', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    render(<SpatialPlaylistBar layout="leftFlow" />);
+    render(<SpatialPlaylistBar layout="ring" />);
     fireEvent.click(screen.getByRole('button', { name: 'Sonraki çalma listesi' }));
     expect(screen.getByTestId('carousel-card-center').dataset.motion).toBe('idle');
     expect(frames.size).toBe(0);

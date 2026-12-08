@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Box, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, SwatchBook, Undo2, X } from 'lucide-react';
+import { Disc3, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, Undo2, Wrench, X } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
-import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { useUiPreferencesStore, type StudioMode } from '../../store/uiPreferencesStore';
+import { Button, IconButton, Segmented } from '../ui/kit';
+import { AdvancedTab } from './AdvancedTab';
+import { DesignTab } from './DesignTab';
+import { LayoutTab } from './LayoutTab';
+import { PlayerTab } from './PlayerTab';
 import { SimpleStudioPanel } from './SimpleStudioPanel';
-import { ColorFontTab } from './ColorFontTab';
-import { Deck3DTab } from './Deck3DTab';
-import { LayoutCodeTab } from './LayoutCodeTab';
-import { ThemesTab } from './ThemesTab';
 import { VisualTab } from './VisualTab';
 
 interface CustomizationStudioProps {
@@ -17,12 +18,17 @@ interface CustomizationStudioProps {
 }
 
 const TAB_ITEMS = [
-  { value: 'themes', label: 'Temalar', Icon: SwatchBook },
-  { value: '3d', label: '3D Tuşlar', Icon: Box },
-  { value: 'visual', label: 'Görünüm', Icon: Sparkles },
-  { value: 'colorFont', label: 'Renk & Font', Icon: Palette },
-  { value: 'layoutCode', label: 'Düzen', Icon: LayoutGrid },
+  { value: 'design', label: 'Tasarım', Icon: Palette },
+  { value: 'layout', label: 'Düzen', Icon: LayoutGrid },
+  { value: 'visual', label: 'Görsel', Icon: Sparkles },
+  { value: 'player', label: 'Oynatıcı', Icon: Disc3 },
+  { value: 'advanced', label: 'Gelişmiş', Icon: Wrench },
 ] as const;
+
+const MODE_OPTIONS: Array<{ value: StudioMode; label: string }> = [
+  { value: 'simple', label: 'Basit' },
+  { value: 'advanced', label: 'Gelişmiş' },
+];
 
 export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioProps) {
   const resetTheme = useThemeStore((s) => s.resetTheme);
@@ -30,8 +36,6 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const redoTheme = useThemeStore((s) => s.redoTheme);
   const canUndo = useThemeStore((s) => s.pastThemes.length > 0);
   const canRedo = useThemeStore((s) => s.futureThemes.length > 0);
-  const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
-  const setWorkspaceDensity = useUiPreferencesStore((s) => s.setWorkspaceDensity);
   const studioMode = useUiPreferencesStore((s) => s.studioMode);
   const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
   const simple = studioMode === 'simple';
@@ -51,88 +55,28 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                   Özelleştirme
                 </Dialog.Title>
                 <Dialog.Description className="text-[11px] text-[var(--color-muted)]">
-                  Tema, 3B oynatıcı ve yerleşim ayarları
+                  Tasarım, düzen ve oynatıcı ayarları
                 </Dialog.Description>
               </div>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={undoTheme}
-                  disabled={!canUndo}
-                  aria-label="Görünüm değişikliğini geri al"
-                  title="Geri al"
-                  className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)] disabled:opacity-35"
-                >
+                <IconButton size="sm" label="Görünüm değişikliğini geri al" title="Geri al" onClick={undoTheme} disabled={!canUndo}>
                   <Undo2 className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={redoTheme}
-                  disabled={!canRedo}
-                  aria-label="Görünüm değişikliğini yinele"
-                  title="Yinele"
-                  className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)] disabled:opacity-35"
-                >
+                </IconButton>
+                <IconButton size="sm" label="Görünüm değişikliğini yinele" title="Yinele" onClick={redoTheme} disabled={!canRedo}>
                   <Redo2 className="h-3.5 w-3.5" />
-                </button>
+                </IconButton>
                 <Dialog.Close asChild>
-                  <button type="button" aria-label="Stüdyoyu kapat" className="rounded-lg p-1.5 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]">
+                  <IconButton size="sm" label="Stüdyoyu kapat">
                     <X className="h-4 w-4" />
-                  </button>
+                  </IconButton>
                 </Dialog.Close>
               </div>
             </div>
 
             <div className="flex items-center justify-between rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 px-2.5 py-1.5 text-[11px]">
               <span className="text-[var(--color-muted)]">Mod</span>
-              <div className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
-                {(['simple', 'advanced'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setStudioMode(m)}
-                    aria-pressed={studioMode === m}
-                    className={`rounded px-2 py-0.5 transition-colors ${
-                      studioMode === m
-                        ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-                        : 'text-[var(--color-muted)]'
-                    }`}
-                  >
-                    {m === 'simple' ? 'Basit' : 'Gelişmiş'}
-                  </button>
-                ))}
-              </div>
+              <Segmented ariaLabel="Stüdyo modu" value={studioMode} options={MODE_OPTIONS} onChange={setStudioMode} />
             </div>
-
-            {!simple && (
-            <div className="flex items-center justify-between rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 px-2.5 py-1.5 text-[11px]">
-              <span className="text-[var(--color-muted)]">Çalışma Alanı</span>
-              <div className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setWorkspaceDensity('balanced')}
-                  className={`rounded px-2 py-0.5 transition-colors ${
-                    workspaceDensity === 'balanced'
-                      ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-                      : 'text-[var(--color-muted)]'
-                  }`}
-                >
-                  Dengeli
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWorkspaceDensity('wide')}
-                  className={`rounded px-2 py-0.5 transition-colors ${
-                    workspaceDensity === 'wide'
-                      ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-                      : 'text-[var(--color-muted)]'
-                  }`}
-                >
-                  Geniş
-                </button>
-              </div>
-            </div>
-            )}
 
             {!simple && (
             <div className="relative">
@@ -156,7 +100,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
           {simple ? (
           <SimpleStudioPanel onShowAdvanced={() => setStudioMode('advanced')} />
           ) : (
-          <Tabs.Root defaultValue="3d" className="flex min-h-0 flex-1 flex-col">
+          <Tabs.Root defaultValue="design" className="flex min-h-0 flex-1 flex-col">
             <Tabs.List className="grid grid-cols-5 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 p-1.5 text-[10px]">
               {TAB_ITEMS.map(({ value, label, Icon }) => (
                 <Tabs.Trigger
@@ -171,11 +115,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             </Tabs.List>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
-              <Tabs.Content value="themes" className="outline-none"><ThemesTab searchQuery={searchQuery} /></Tabs.Content>
-              <Tabs.Content value="3d" className="outline-none"><Deck3DTab searchQuery={searchQuery} /></Tabs.Content>
+              <Tabs.Content value="design" className="outline-none"><DesignTab searchQuery={searchQuery} /></Tabs.Content>
+              <Tabs.Content value="layout" className="outline-none"><LayoutTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="visual" className="outline-none"><VisualTab searchQuery={searchQuery} /></Tabs.Content>
-              <Tabs.Content value="colorFont" className="outline-none"><ColorFontTab searchQuery={searchQuery} /></Tabs.Content>
-              <Tabs.Content value="layoutCode" className="outline-none"><LayoutCodeTab searchQuery={searchQuery} /></Tabs.Content>
+              <Tabs.Content value="player" className="outline-none"><PlayerTab searchQuery={searchQuery} /></Tabs.Content>
+              <Tabs.Content value="advanced" className="outline-none"><AdvancedTab searchQuery={searchQuery} /></Tabs.Content>
             </div>
           </Tabs.Root>
           )}
@@ -184,10 +128,9 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             <span className="text-[11px] text-[var(--color-muted)]">
               Kısayol: <kbd className="rounded border border-[var(--color-border)] px-1 font-mono text-[10px]">C</kbd>
             </span>
-            <button type="button" onClick={resetTheme} className="flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1 text-xs text-[var(--color-muted)] transition-colors hover:border-rose-500/60 hover:text-rose-400">
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Varsayılana Sıfırla</span>
-            </button>
+            <Button size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={resetTheme}>
+              Varsayılana Sıfırla
+            </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

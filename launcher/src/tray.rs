@@ -9,9 +9,11 @@ pub fn start(_bus: RemoteBus) {}
 pub fn update_tooltip() {}
 #[cfg(not(windows))]
 pub fn remove_icon() {}
+#[cfg(not(windows))]
+pub fn refresh_smtc() {}
 
 #[cfg(windows)]
-pub use win::{remove_icon, start, update_tooltip};
+pub use win::{refresh_smtc, remove_icon, start, update_tooltip};
 
 #[cfg(windows)]
 mod win {
@@ -32,8 +34,8 @@ mod win {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
         DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW, PostMessageW, PostQuitMessage,
-        RegisterClassW, RegisterWindowMessageW, SetForegroundWindow, TrackPopupMenu,
-        TranslateMessage, HWND_MESSAGE, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG, TPM_RETURNCMD,
+        RegisterClassW, RegisterWindowMessageW, SendMessageTimeoutW, SetForegroundWindow, TrackPopupMenu,
+        TranslateMessage, HWND_MESSAGE, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG, SMTO_ABORTIFHUNG, TPM_RETURNCMD,
         TPM_RIGHTBUTTON, WM_APP, WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP,
         WNDCLASSW,
     };
@@ -45,6 +47,10 @@ mod win {
 
     const WM_TRAY: u32 = WM_APP;
     const WM_TOOLTIP: u32 = WM_APP + 1;
+    /// Re-evaluates the media-overlay (SMTC) state on the tray thread.
+    const WM_SMTC: u32 = WM_APP + 2;
+    /// Hides and releases the media-overlay registration (shutdown).
+    const WM_SMTC_OFF: u32 = WM_APP + 3;
     const ICON_ID: u32 = 1;
 
     const ID_TOGGLE: usize = 1001;
@@ -127,6 +133,11 @@ mod win {
         if raw == 0 {
             return;
         }
+        // SAFETY: SendMessageTimeoutW is thread-safe; the controller lives on the tray thread, so
+        // the shutdown is delivered there. A hung/stale window just times out.
+        unsafe {
+            SendMessageTimeoutW(raw as HWND, WM_SMTC_OFF, 0, 0, SMTO_ABORTIFHUNG, 500, null_mut());
+        }
         let nid = new_nid(raw as HWND);
         // SAFETY: nid is fully initialised; deleting an already-removed icon is harmless.
         unsafe { Shell_NotifyIconW(NIM_DELETE, &nid) };
@@ -141,6 +152,15 @@ mod win {
         }
     }
 
+    /// Asks the tray thread to re-apply the media-overlay state (track or subscribers changed).
+    pub fn refresh_smtc() {
+        let raw = HWND_SLOT.load(Ordering::SeqCst);
+        if raw != 0 {
+            // SAFETY: PostMessageW is thread-safe; a stale handle just fails.
+            unsafe { PostMessageW(raw as HWND, WM_SMTC, 0, 0) };
+        }
+    }
+
     fn broadcast(cmd: &str) {
         if let Some(bus) = BUS.get() {
             bus.broadcast(cmd);
@@ -148,17 +168,13 @@ mod win {
     }
 
     fn show_window() {
-        if let Some(bus) = BUS.get() {
-            // No live subscriber means the app window is closed: reopen it.
-            if bus.broadcast("show") == 0 {
-                crate::launch_app_window(crate::APP_URL);
-            }
-        }
+        crate::window::show();
     }
 
-    fn quit() -> ! {
+    fn quit() {
         remove_icon();
-        std::process::exit(0);
+        // Stops the main-thread event loop (hard-exits after a short grace period).
+        crate::window::quit();
     }
 
     fn show_menu(hwnd: HWND) {
@@ -234,6 +250,14 @@ mod win {
                 modify_tip(hwnd);
                 0
             }
+            WM_SMTC => {
+                crate::smtc::apply(BUS.get().map(|b| b.subscriber_count()).unwrap_or(0));
+                0
+            }
+            WM_SMTC_OFF => {
+                crate::smtc::disable();
+                0
+            }
             WM_DESTROY => {
                 PostQuitMessage(0);
                 0
@@ -285,6 +309,13 @@ mod win {
             TASKBAR_CREATED.store(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()), Ordering::SeqCst);
             HWND_SLOT.store(hwnd as isize, Ordering::SeqCst);
             add_icon(hwnd);
+
+            if let Some(bus) = BUS.get() {
+                match crate::smtc::init(hwnd, bus.clone()) {
+                    Some(kind) => log(&format!("media overlay registered via {kind}")),
+                    None => log("media overlay unavailable"),
+                }
+            }
 
             for (id, vk, cmd) in HOTKEYS {
                 if RegisterHotKey(hwnd, id, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, vk as u32) == 0 {

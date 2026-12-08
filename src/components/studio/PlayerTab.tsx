@@ -1,9 +1,11 @@
 import { useThemeStore } from '../../store/themeStore';
+import { Button } from '../ui/kit';
 import { OrganicFamilyControls } from './OrganicFamilyControls';
 import { PlayerGalleryCard } from './PlayerGalleryCard';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import {
   CHASSIS_STYLE_OPTIONS,
+  HARDWARE_KITS,
   GLYPH_STYLE_OPTIONS,
   LIGHT_MODE_OPTIONS,
   MATERIAL_OPTIONS,
@@ -12,12 +14,52 @@ import {
   VOLUME_OPTIONS,
 } from './studioOptions';
 
-export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
+export function PlayerTab({ searchQuery }: { searchQuery: string }) {
   const c = useThemeStore((s) => s.theme.controls3D);
   const setControls3D = useThemeStore((s) => s.setControls3D);
+  const physical = useThemeStore((s) => s.theme.design.material) === 'physical';
 
   return (
     <div className="space-y-3">
+      <div
+        data-testid="player-material-summary"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/60 px-3 py-2 text-xs text-[var(--color-muted)]"
+      >
+        <span>{physical ? '3B fiziksel tuşlar kullanılıyor.' : 'Düz tuşlar kullanılıyor. 3B tuşlar yalnızca Fiziksel malzemede görünür.'}</span>
+        {physical ? (
+          <Button size="sm" onClick={() => useThemeStore.getState().setDesign({ material: 'flat' })}>
+            Düz tuşlara dön
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => useThemeStore.getState().setDesign({ material: 'physical' })}>
+            Fiziksel'e geç
+          </Button>
+        )}
+      </div>
+      <div
+        data-testid="player-cards"
+        data-dimmed={physical ? undefined : 'true'}
+        className={`space-y-3 transition-opacity ${physical ? '' : 'opacity-60'}`}
+      >
+      <StudioCard title="Hızlı 3D Donanım Kitleri" badge="Tek Tık" searchQuery={searchQuery} keywords="kit rocker mpc op1 cam altın hex">
+        <div className="grid grid-cols-2 gap-1.5">
+          {HARDWARE_KITS.map((kit) => (
+            <button
+              key={kit.id}
+              type="button"
+              onClick={() => setControls3D(kit.patch)}
+              className={`rounded-lg border p-2 text-left transition-colors ${
+                c.shape === kit.patch.shape
+                  ? 'deck-glow-border bg-[var(--color-surface-elevated)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface)]/60 hover:border-[var(--color-accent)]/60'
+              }`}
+            >
+              <div className="text-xs font-medium text-[var(--color-text)]">{kit.name}</div>
+              <div className="text-[10px] text-[var(--color-muted)]">{kit.desc}</div>
+            </button>
+          ))}
+        </div>
+      </StudioCard>
       <PlayerGalleryCard searchQuery={searchQuery} />
 
       {c.playerStyle !== 'mechanical' && (
@@ -106,6 +148,7 @@ export function Deck3DTab({ searchQuery }: { searchQuery: string }) {
       </StudioCard>
         </>
       )}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,11 @@
 import { useState } from 'react';
+import { Save } from 'lucide-react';
+import { BUILT_IN_PRESETS } from '../../data/presets';
+import { ThemeGallery } from '../ui/ThemeGallery';
+import { Button } from '../ui/kit';
 import { CURATED_FONTS, type ColorsConfig } from '../../types/theme';
 import { useThemeStore } from '../../store/themeStore';
+import { DesignControls } from './DesignControls';
 import { SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import { DECK_COLORS, UI_COLORS } from './studioOptionsLayout';
 
@@ -19,8 +24,13 @@ function ColorGrid({ items }: { items: Array<{ key: keyof ColorsConfig; label: s
   );
 }
 
-export function ColorFontTab({ searchQuery }: { searchQuery: string }) {
+export function DesignTab({ searchQuery }: { searchQuery: string }) {
   const theme = useThemeStore((s) => s.theme);
+  const customPresets = useThemeStore((s) => s.customPresets);
+  const autoTheme = useThemeStore((s) => s.autoTheme);
+  const setAutoTheme = useThemeStore((s) => s.setAutoTheme);
+  const saveCustomPreset = useThemeStore((s) => s.saveCustomPreset);
+  const [presetName, setPresetName] = useState('');
   const setGlow = useThemeStore((s) => s.setGlow);
   const setTypography = useThemeStore((s) => s.setTypography);
   const resetThemeSection = useThemeStore((s) => s.resetThemeSection);
@@ -28,6 +38,33 @@ export function ColorFontTab({ searchQuery }: { searchQuery: string }) {
 
   return (
     <div className="space-y-3">
+      <StudioCard title="Tasarım dili" searchQuery={searchQuery} keywords="tasarım ton vurgu malzeme köşe yoğunluk ışıma yazı ikilisi">
+        <DesignControls />
+      </StudioCard>
+
+      <StudioCard title="Tema Galerisi" badge={`${BUILT_IN_PRESETS.length + customPresets.length}`} searchQuery={searchQuery} keywords="tema preset hazır renk favori koyu açık özel">
+        <ThemeGallery externalSearch={searchQuery} showSearch={!searchQuery} allowDeleteCustom />
+      </StudioCard>
+
+      <StudioCard title="Kendi Temanı Kaydet & Otomasyon" defaultOpen={false} searchQuery={searchQuery} keywords="kaydet özel tema gündüz gece otomatik">
+        <div className="flex gap-1.5">
+          <input
+            type="text"
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            placeholder="Tema adı..."
+            className="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+          />
+          <Button variant="primary" size="sm" icon={<Save className="h-3.5 w-3.5" />} onClick={() => { saveCustomPreset(presetName); setPresetName(''); }}>
+            Kaydet
+          </Button>
+        </div>
+
+        <div className="border-t border-[var(--color-border)] pt-2.5">
+          <ToggleRow label="Otomatik Gündüz / Gece Teması" checked={autoTheme.enabled} onChange={(enabled) => setAutoTheme({ enabled })} />
+        </div>
+      </StudioCard>
+
       <StudioCard title="Arayüz & 3D Renk Paleti" searchQuery={searchQuery} keywords="renk palet vurgu arka plan metin tuş" onReset={() => resetThemeSection('colors')}>
         <div className="text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">Arayüz Renkleri</div>
         <ColorGrid items={UI_COLORS} />
@@ -73,13 +110,9 @@ export function ColorFontTab({ searchQuery }: { searchQuery: string }) {
             placeholder="Sistem fontu (örn: Segoe UI)"
             className="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
           />
-          <button
-            type="button"
-            onClick={() => { if (customFontInput.trim()) setTypography({ fontFamily: customFontInput.trim() }); }}
-            className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--color-text)] hover:border-[var(--color-accent)]"
-          >
+          <Button size="sm" onClick={() => { if (customFontInput.trim()) setTypography({ fontFamily: customFontInput.trim() }); }}>
             Uygula
-          </button>
+          </Button>
         </div>
         <SliderRow label="Yazı Ölçeği" valueText={`${Math.round(theme.typography.fontScale * 100)}%`} value={theme.typography.fontScale} min={0.85} max={1.25} step={0.02} onChange={(v) => setTypography({ fontScale: v })} />
         <SliderRow label="Başlık Kalınlığı" valueText={String(theme.typography.headingWeight)} value={theme.typography.headingWeight} min={400} max={700} step={100} onChange={(v) => setTypography({ headingWeight: v })} />

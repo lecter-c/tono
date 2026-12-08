@@ -1,5 +1,19 @@
-import { Transport3DCanvas } from '../deck3d/Transport3DCanvas';
+import { lazy, Suspense } from 'react';
+import { useThemeStore } from '../../store/themeStore';
+import { FlatTransport } from './FlatTransport';
+
+const Transport3DCanvas = lazy(() =>
+  import('../deck3d/Transport3DCanvas').then((m) => ({ default: m.Transport3DCanvas }))
+);
 
 export function PlayerEngineHost() {
-  return <Transport3DCanvas />;
+  const material = useThemeStore((s) => s.theme.design.material);
+
+  if (material !== 'physical') return <FlatTransport />;
+
+  return (
+    <Suspense fallback={<FlatTransport />}>
+      <Transport3DCanvas />
+    </Suspense>
+  );
 }

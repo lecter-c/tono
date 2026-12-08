@@ -1,10 +1,12 @@
 import { create } from 'zustand';
-import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
+import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME } from '../data/presets';
+import { applyDesign } from '../lib/designSystem';
 import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson } from '../lib/theme-css';
 import type {
   AutoThemeConfig,
   ColorsConfig,
   Controls3DConfig,
+  DesignConfig,
   GlowConfig,
   LayoutConfig,
   SurfaceConfig,
@@ -85,7 +87,7 @@ function loadPersisted(): PersistedThemeState {
     if (!raw) {
       return {
         theme: structuredClone(DEFAULT_THEME),
-        activePresetId: BUILT_IN_PRESETS[0].id,
+        activePresetId: DEFAULT_PRESET_ID,
         customPresets: [],
         autoTheme: { ...DEFAULT_AUTO_THEME },
         favoritePresetIds: [],
@@ -140,7 +142,7 @@ function loadPersisted(): PersistedThemeState {
   } catch {
     return {
       theme: structuredClone(DEFAULT_THEME),
-      activePresetId: BUILT_IN_PRESETS[0].id,
+      activePresetId: DEFAULT_PRESET_ID,
       customPresets: [],
       autoTheme: { ...DEFAULT_AUTO_THEME },
       favoritePresetIds: [],
@@ -170,6 +172,7 @@ export interface ThemeStoreState {
   preserveLayoutOnPreset: boolean;
   pastThemes: ThemeConfig[];
   futureThemes: ThemeConfig[];
+  setDesign: (patch: Partial<DesignConfig>) => void;
   setColor: <K extends keyof ColorsConfig>(key: K, value: ColorsConfig[K]) => void;
   setGlow: (patch: Partial<GlowConfig>) => void;
   setTypography: (patch: Partial<TypographyConfig>) => void;
@@ -244,6 +247,15 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
     ...initial,
     pastThemes: [],
     futureThemes: [],
+
+    setDesign: (patch) => {
+      const { theme, customPresets } = get();
+      commit({
+        theme: applyDesign(theme, patch),
+        activePresetId: null,
+        customPresets,
+      }, true);
+    },
 
     setColor: (key, value) => {
       const { theme, customPresets } = get();
@@ -445,7 +457,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       const { customPresets } = get();
       commit({
         theme: structuredClone(DEFAULT_THEME),
-        activePresetId: BUILT_IN_PRESETS[0].id,
+        activePresetId: DEFAULT_PRESET_ID,
         customPresets,
       });
     },

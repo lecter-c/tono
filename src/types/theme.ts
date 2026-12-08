@@ -205,7 +205,25 @@ export interface SurfaceConfig {
   vignette: number; // 0 .. 0.85
 }
 
+export type DesignTone = 'dark' | 'oled' | 'light';
+export type DesignMaterial = 'flat' | 'glass' | 'physical';
+export type DesignCorners = 'sharp' | 'soft' | 'round';
+export type DesignDensity = 'compact' | 'normal' | 'comfortable';
+export type DesignGlow = 'none' | 'subtle' | 'neon';
+export type FontPairId = 'grotesk' | 'humanist' | 'editorial' | 'terminal';
+
+export interface DesignConfig {
+  tone: DesignTone;
+  accent: string;
+  material: DesignMaterial;
+  corners: DesignCorners;
+  density: DesignDensity;
+  glow: DesignGlow;
+  fontPair: FontPairId;
+}
+
 export interface ThemeConfig {
+  design: DesignConfig;
   colors: ColorsConfig;
   glow: GlowConfig;
   typography: TypographyConfig;

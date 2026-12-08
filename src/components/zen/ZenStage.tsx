@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import * as Switch from '@radix-ui/react-switch';
 import { Heart, MicVocal, Minimize2, Moon, SlidersHorizontal, Waves } from 'lucide-react';
@@ -14,6 +14,7 @@ import { PlayerEngineHost } from '../player/PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { FocusTimerWidget } from '../ui/FocusTimerWidget';
 import { VisualizerGallery } from '../ui/VisualizerGallery';
+import { Button, IconButton } from '../ui/kit';
 import type { ZenScale } from '../../types/theme';
 
 interface ZenStageProps {
@@ -79,16 +80,15 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
 
   const trackActions = currentTrack && (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        aria-label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
+      <IconButton
+        label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
+        variant="secondary"
+        shape="round"
         onClick={() => void toggleLike(currentTrack)}
-        className={`uiverse-btn flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 ${
-          isSaved ? 'deck-glow-border text-[var(--color-accent)]' : 'text-[var(--color-muted)]'
-        }`}
+        style={isSaved ? ({ '--tk-fg': 'var(--color-accent)' } as CSSProperties) : undefined}
       >
         <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-      </button>
+      </IconButton>
       <AddToPlaylistPopover track={currentTrack} />
     </div>
   );
@@ -129,18 +129,18 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             ))}
           </div>
           {remainingMin !== null && (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => setSleepTimer(null)}
               title="Uyku zamanlayıcısını iptal et"
-              className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-accent)] bg-[var(--color-surface)]/80 px-2.5 py-1 text-xs text-[var(--color-accent)]"
+              icon={<Moon className="h-3 w-3" />}
+              style={{ '--tk-fg': 'var(--color-accent)', '--tk-border': 'var(--color-accent)' } as CSSProperties}
             >
-              <Moon className="h-3 w-3" />
               <span className="tabular-nums">{remainingMin} dk</span>
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
             aria-pressed={lyricsEnabled}
             onClick={() => {
               const next = !lyricsEnabled;
@@ -156,28 +156,20 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
                 ? 'Şarkı sözlerini gizle'
                 : "Şarkı sözlerini göster (parça adı ve sanatçı lrclib.net'e gönderilir)"
             }
-            className={`uiverse-btn flex items-center gap-1.5 rounded-full border bg-[var(--color-surface)]/80 px-3 py-1 text-xs ${
-              lyricsEnabled
-                ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-                : 'border-[var(--color-border)] text-[var(--color-text)]'
-            }`}
+            icon={<MicVocal className={`h-3.5 w-3.5 ${lyricsEnabled ? '' : 'text-[var(--color-muted)]'}`} />}
           >
-            <MicVocal
-              className={`h-3.5 w-3.5 ${lyricsEnabled ? '' : 'text-[var(--color-muted)]'}`}
-            />
             <span>Sözler</span>
-          </button>
+          </Button>
           <Popover.Root>
             <Popover.Trigger asChild>
-              <button
-                type="button"
+              <Button
+                size="sm"
                 onDoubleClick={cycleVisualizer}
                 title="Görselleştirici stilini değiştir (V)"
-                className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-xs text-[var(--color-text)]"
+                icon={<Waves className="h-3.5 w-3.5 text-[var(--color-accent)]" />}
               >
-                <Waves className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                 <span>{VIZ_LABELS_MAP[visualizerStyle] ?? 'Spektrum'}</span>
-              </button>
+              </Button>
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content sideOffset={8} align="end" className="deck-panel tono-panel-pop z-50 max-h-[68vh] w-[min(92vw,370px)] overflow-y-auto p-3 shadow-2xl outline-none">
@@ -216,27 +208,20 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             </Popover.Portal>
           </Popover.Root>
 
-          <button
-            type="button"
-            onClick={onOpenStudio}
-            aria-label="Özelleştir"
-            title="Özelleştir (C)"
-            className="uiverse-btn flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 text-[var(--color-accent)]"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
+          <IconButton label="Özelleştir" title="Özelleştir (C)" size="sm" variant="secondary" onClick={onOpenStudio}>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+          </IconButton>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={onExitZen}
             aria-label="Zen modundan çık"
             title="Zen modundan çık (Z / Esc)"
-            className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-xs text-[var(--color-text)]"
+            icon={<Minimize2 className="h-3.5 w-3.5" />}
           >
-            <Minimize2 className="h-3.5 w-3.5" />
             <span>Çık</span>
             <kbd className="font-mono text-[10px] text-[var(--color-muted)]">Z</kbd>
-          </button>
+          </Button>
         </div>
       </div>
 

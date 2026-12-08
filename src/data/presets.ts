@@ -1,5 +1,7 @@
+import { applyDesign, inferDesign } from '../lib/designSystem';
 import type {
   Controls3DConfig,
+  DesignConfig,
   LayoutConfig,
   OrganicProfilesMap,
   SurfaceConfig,
@@ -137,7 +139,10 @@ function makeControls3D(patch: Partial<Controls3DConfig> = {}): Controls3DConfig
   };
 }
 
-export const BUILT_IN_PRESETS: ThemePreset[] = [
+type LegacyTheme = Omit<ThemeConfig, 'design'>;
+type LegacyPreset = Omit<ThemePreset, 'theme'> & { theme: LegacyTheme };
+
+const CLASSIC_PRESETS: LegacyPreset[] = [
   /* =========================================================================
      8 UPGRADED CLASSIC PRESETS (each with a distinct 3D deck variation)
      ========================================================================= */
@@ -1675,4 +1680,72 @@ export const BUILT_IN_PRESETS: ThemePreset[] = [
   },
 ];
 
-export const DEFAULT_THEME: ThemeConfig = structuredClone(BUILT_IN_PRESETS[0].theme);
+function withDesign(theme: LegacyTheme): ThemeConfig {
+  return { ...theme, design: inferDesign(theme) };
+}
+
+export const DEFAULT_PRESET_ID = CLASSIC_PRESETS[0].id;
+
+export const DEFAULT_THEME: ThemeConfig = withDesign(structuredClone(CLASSIC_PRESETS[0].theme));
+
+function makeTonoPreset(
+  id: string,
+  name: string,
+  design: Partial<DesignConfig>,
+  backgroundMode: 'solid' | 'grainGradient',
+  backgroundIntensity: number
+): ThemePreset {
+  const base = applyDesign(structuredClone(DEFAULT_THEME), design);
+  return {
+    id,
+    name,
+    builtIn: true,
+    theme: {
+      ...base,
+      surface: { ...base.surface, backgroundMode, backgroundIntensity, vignette: 0.12 },
+    },
+  };
+}
+
+const TONO_PRESETS: ThemePreset[] = [
+  makeTonoPreset(
+    'tono-graphite',
+    'Grafit',
+    { tone: 'dark', accent: '#8ab4f8', material: 'flat', corners: 'soft', density: 'normal', glow: 'none', fontPair: 'humanist' },
+    'grainGradient',
+    0.3
+  ),
+  makeTonoPreset(
+    'tono-oled',
+    'OLED Siyah',
+    { tone: 'oled', accent: '#a3e635', material: 'flat', corners: 'sharp', density: 'compact', glow: 'subtle', fontPair: 'grotesk' },
+    'solid',
+    0.2
+  ),
+  makeTonoPreset(
+    'tono-paper',
+    'Kâğıt',
+    { tone: 'light', accent: '#d9480f', material: 'flat', corners: 'soft', density: 'comfortable', glow: 'none', fontPair: 'editorial' },
+    'solid',
+    0.2
+  ),
+  makeTonoPreset(
+    'tono-contrast',
+    'Yüksek Kontrast',
+    { tone: 'oled', accent: '#ffd43b', material: 'flat', corners: 'sharp', density: 'normal', glow: 'none', fontPair: 'grotesk' },
+    'solid',
+    0.15
+  ),
+  makeTonoPreset(
+    'tono-amber',
+    'Kehribar',
+    { tone: 'dark', accent: '#f59f00', material: 'glass', corners: 'round', density: 'normal', glow: 'subtle', fontPair: 'humanist' },
+    'grainGradient',
+    0.35
+  ),
+];
+
+export const BUILT_IN_PRESETS: ThemePreset[] = [
+  ...TONO_PRESETS,
+  ...CLASSIC_PRESETS.map((p) => ({ ...p, theme: withDesign(p.theme) })),
+];

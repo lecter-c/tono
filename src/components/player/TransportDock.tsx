@@ -1,5 +1,7 @@
+import type { CSSProperties } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { Heart, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
+import { Button, IconButton } from '../ui/kit';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
@@ -39,6 +41,7 @@ export function TransportDock({
   const toggleMute = usePlayerStore((s) => s.toggleMute);
   const setVolume = usePlayerStore((s) => s.setVolume);
 
+  const physical = useThemeStore((s) => s.theme.design.material) === 'physical';
   const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
   const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
   const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
@@ -116,16 +119,14 @@ export function TransportDock({
 
           {currentTrack && (
             <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                aria-label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
+              <IconButton
+                label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
+                size="sm"
                 onClick={() => void toggleLike(currentTrack)}
-                className={`rounded p-1.5 transition-colors hover:bg-[var(--color-surface-elevated)] ${
-                  isSaved ? 'text-[var(--color-accent)]' : 'text-[var(--color-muted)]'
-                }`}
+                style={isSaved ? ({ '--tk-fg': 'var(--color-accent)' } as CSSProperties) : undefined}
               >
                 <Heart className={`h-4 w-4 ${isSaved ? 'fill-current' : ''}`} />
-              </button>
+              </IconButton>
               <AddToPlaylistPopover track={currentTrack} />
             </div>
           )}
@@ -143,94 +144,80 @@ export function TransportDock({
         }`}
       >
         <div className="tono-transport-engine flex min-w-0 flex-1 items-center justify-center gap-3">
-          {secondaryMode === '2d' && (
-            <button
-              type="button"
-              aria-label="Karıştır"
+          {physical && secondaryMode === '2d' && (
+            <IconButton
+              label="Karıştır"
               title="Karıştır (S)"
+              pressed={shuffle}
               onClick={() => void toggleShuffle()}
-              className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
-                shuffle
-                  ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-                  : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
-              }`}
             >
               <Shuffle className="h-4 w-4" />
-            </button>
+            </IconButton>
           )}
 
           <PlayerEngineHost />
 
-          {secondaryMode === '2d' && (
-            <button
-              type="button"
-              aria-label="Tekrarla"
+          {physical && secondaryMode === '2d' && (
+            <IconButton
+              label="Tekrarla"
               title="Tekrarla (R)"
+              pressed={repeatMode !== 'off'}
               onClick={() => void cycleRepeat()}
-              className={`uiverse-btn rounded-md border px-2.5 py-1.5 text-xs ${
-                repeatMode !== 'off'
-                  ? 'deck-glow-border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-                  : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'
-              }`}
             >
-              {repeatMode === 'track' ? (
-                <Repeat1 className="h-4 w-4" />
-              ) : (
-                <Repeat className="h-4 w-4" />
-              )}
-            </button>
+              {repeatMode === 'track' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
+            </IconButton>
           )}
         </div>
 
         <div className={`tono-transport-tools shrink-0 items-center gap-2 ${sideBySide ? 'flex w-full justify-between' : 'hidden sm:flex'}`}>
           {!sideBySide && <VuMeterWidget />}
           {onOpenQueue && (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={onOpenQueue}
               data-testid="transport-queue-btn"
               aria-label="Sıra"
               title="Sıradaki Parçalar (Q)"
-              className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-xs text-[var(--color-text)] hover:border-[var(--color-accent)]"
+              icon={<ListOrdered className="h-3.5 w-3.5 text-[var(--color-accent)]" />}
             >
-              <ListOrdered className="h-3.5 w-3.5 text-[var(--color-accent)]" />
               <span>Sıra</span>
               {queueCount > 0 && (
                 <span className="rounded-full bg-[var(--color-bg)] px-1.5 font-mono text-[10px] tabular-nums text-[var(--color-accent)]">
                   {queueCount}
                 </span>
               )}
-            </button>
+            </Button>
           )}
           {onOpenEq && (
-            <button
-              type="button"
-              onClick={onOpenEq}
-              aria-label="Yerel Ekolayzır"
+            <IconButton
+              label="Yerel Ekolayzır"
               title="Yerel 10 Bant EQ & Ses Araçları"
-              className="uiverse-btn rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1.5 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+              size="sm"
+              variant="secondary"
+              onClick={onOpenEq}
             >
-              <SlidersVertical className="h-3.5 w-3.5" />
-            </button>
+              <SlidersVertical className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+            </IconButton>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
             aria-label="Ses"
             title="Sessize al (M)"
             onClick={() => void toggleMute()}
-            className="uiverse-btn flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-xs text-[var(--color-muted)] hover:text-[var(--color-text)]"
+            icon={
+              muted || volume === 0 ? (
+                <VolumeX className="h-3.5 w-3.5" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              )
+            }
           >
-            {muted || volume === 0 ? (
-              <VolumeX className="h-3.5 w-3.5" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            )}
             <span className="tabular-nums w-8 text-right">
               {muted ? '0%' : `${Number((volume * 100).toFixed(1))}%`}
             </span>
-          </button>
+          </Button>
 
-          {(volumeMode === '2d' || volumeMode === 'both') && (
+          {(!physical || volumeMode === '2d' || volumeMode === 'both') && (
             <Slider.Root
               aria-label="Ses Seviyesi"
               value={[muted ? 0 : Math.round(volume * 100)]}
@@ -248,14 +235,15 @@ export function TransportDock({
           )}
 
           {!showTopBar && onOpenStudio && (
-            <button
-              type="button"
-              onClick={onOpenStudio}
+            <IconButton
+              label="Özelleştir"
               title="Özelleştir (C)"
-              className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1.5 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+              size="sm"
+              variant="secondary"
+              onClick={onOpenStudio}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-            </button>
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+            </IconButton>
           )}
         </div>
       </div>

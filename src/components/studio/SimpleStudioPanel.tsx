@@ -1,6 +1,9 @@
 import { ThemeGallery } from '../ui/ThemeGallery';
 import { useThemeStore } from '../../store/themeStore';
+import { DesignControls } from './DesignControls';
+import { Button } from '../ui/kit';
 import { DisplayComfortControls } from './DisplayComfortControls';
+import { LayoutPresetsCard } from './LayoutPresetsCard';
 import { StudioCard, ToggleRow } from './StudioPrimitives';
 
 export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => void }) {
@@ -10,6 +13,10 @@ export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => vo
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5">
       <div className="space-y-3">
+        <StudioCard title="Tasarım">
+          <DesignControls />
+        </StudioCard>
+        <LayoutPresetsCard />
         <StudioCard title="Tema">
           <ThemeGallery />
         </StudioCard>
@@ -19,13 +26,9 @@ export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => vo
         <StudioCard title="Ses">
           <ToggleRow label="Mekanik tuş sesleri" checked={tactileSound} onChange={(v) => setControls3D({ tactileSound: v })} />
         </StudioCard>
-        <button
-          type="button"
-          onClick={onShowAdvanced}
-          className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)]"
-        >
+        <Button className="w-full" onClick={onShowAdvanced}>
           Tüm ayarlar
-        </button>
+        </Button>
       </div>
     </div>
   );

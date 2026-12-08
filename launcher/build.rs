@@ -6,7 +6,7 @@ fn main() {
         let mut res = winres::WindowsResource::new();
         res.set_icon("../public/tono.ico");
         res.set("ProductName", "Tono");
-        res.set("FileDescription", "Tono — Spatial Audio Deck");
+        res.set("FileDescription", "Tono");
         res.set("OriginalFilename", "Tono.exe");
         res.set("LegalCopyright", "Tono Open Source");
         if let Err(err) = res.compile() {

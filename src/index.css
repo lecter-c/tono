@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/uiverse.css";
+@import "./styles/kit.css";
 @import "./styles/shells.css";
 @import "./styles/visuals2.css";
 @import "./styles/motion.css";
@@ -211,4 +212,9 @@ textarea {
 
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+}
+
+/* Tono: başlıklar tasarım ikilisinin display fontunu kullanır */
+h1, h2, h3, .tono-playlist-name {
+  font-family: var(--font-display, var(--font-family));
 }
