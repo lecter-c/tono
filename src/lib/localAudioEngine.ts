@@ -1,5 +1,6 @@
 import { EQ_FREQUENCIES } from './eqPresets';
 import { volumeToGain } from './volume';
+import { parseFileNameFallback } from './audioTags';
 import type { RhythmFrame } from './rhythmEngine';
 import type { Track } from '../types/spotify';
 
@@ -174,13 +175,13 @@ class LocalAudioEngine {
         continue;
       }
       const url = URL.createObjectURL(file);
-      const cleanName = file.name.replace(/\.[^.]+$/, '');
+      const fallback = parseFileNameFallback(file.name.replace(/\.[^.]+$/, ''));
       const rel = opts?.relativePaths?.[i] ?? file.webkitRelativePath ?? file.name;
       tracks.push({
         id: `local-${rel}-${file.size}-${file.lastModified}`,
         uri: `local:track:${rel}`,
-        name: cleanName,
-        artist: 'Yerel Ses Dosyası',
+        name: fallback.title,
+        artist: fallback.artist ?? 'Yerel Ses Dosyası',
         durationMs: 0,
         localUrl: url,
         isLocal: true,

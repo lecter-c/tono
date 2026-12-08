@@ -131,7 +131,7 @@ export default function App() {
       if (!isOwner) {
         usePlayerStore
           .getState()
-          .pushToast('Müzik başka bir pencerede aktif; bu pencere kumanda modunda.', 'info');
+          .pushToast('Tono başka bir pencerede aktif; bu pencere kumanda modunda.', 'info');
       }
     });
 

@@ -58,7 +58,7 @@ export function DevicePickerPopover() {
               onClick={() => void selectDevice(localDeviceId)}
               className="mb-2 w-full rounded-lg border border-[var(--color-accent)]/60 bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--color-accent)]"
             >
-              Bu bilgisayarda devam et (Müzik)
+              Bu bilgisayarda devam et (Tono)
             </button>
           )}
 

@@ -19,7 +19,7 @@ if (
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
               usePlayerStore
                 .getState()
-                .pushToast('Yeni Müzik sürümü hazır · Ctrl+Shift+R ile güncelleyebilirsin.', 'info');
+                .pushToast('Yeni Tono sürümü hazır · Ctrl+Shift+R ile güncelleyebilirsin.', 'info');
             }
           });
         });

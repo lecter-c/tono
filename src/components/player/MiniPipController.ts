@@ -21,7 +21,7 @@ export async function openMiniPipDeck(): Promise<boolean> {
 
   const pipWin = await api.requestWindow({ width: 340, height: 164 });
   const doc = pipWin.document;
-  doc.title = 'Müzik · Mini Deck';
+  doc.title = 'Tono · Mini Deck';
 
   const rootStyle = getComputedStyle(document.documentElement);
   const bg = rootStyle.getPropertyValue('--color-bg').trim() || '#090b10';

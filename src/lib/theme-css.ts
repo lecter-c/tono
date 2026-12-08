@@ -166,7 +166,7 @@ export function applyThemeToDocument(
   s.setProperty('--film-grain', String(theme.surface.filmGrain));
   s.setProperty('--vignette-opacity', String(theme.surface.vignette));
 
-  // Uiverse.io & Müzik 2.0 style attributes (zero React re-renders)
+  // Uiverse.io & Tono 2.0 style attributes (zero React re-renders)
   root.dataset.uiBtn = theme.surface.uiButtonStyle;
   root.dataset.uiToggle = theme.surface.uiToggleStyle;
   root.dataset.uiInput = theme.surface.uiInputStyle;

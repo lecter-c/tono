@@ -32,6 +32,8 @@ export interface Track {
   isLocal?: boolean;
   folderId?: string | null;
   relativePath?: string;
+  album?: string;
+  tagsResolved?: boolean;
 }
 
 export interface LocalFolder {

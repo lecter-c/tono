@@ -37,6 +37,18 @@ function mapTrack(raw: RawTrack): Track {
   };
 }
 
+export interface RemotePlaybackSnapshot {
+  deviceId: string | null;
+  deviceName: string | null;
+  isPlaying: boolean;
+  progressMs: number;
+  durationMs: number;
+  track: Track | null;
+  shuffle: boolean;
+  repeatMode: RepeatMode;
+  contextUri: string | null;
+}
+
 export class SpotifyApiClient {
   private currentUserId: string | null = null;
   private getToken: () => string;
@@ -55,24 +67,40 @@ export class SpotifyApiClient {
     init: RequestInit = {},
     allowRetry = true,
     overrideToken?: string,
-    allowRateRetry = true
+    allowRateRetry = true,
+    allowTransientRetry = true
   ): Promise<T> {
     const token = overrideToken ?? this.getToken();
-    const res = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
+    const isGet = !init.method || init.method.toUpperCase() === 'GET';
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(init.headers ?? {}),
+        },
+      });
+    } catch (err) {
+      if (isGet && allowTransientRetry && err instanceof TypeError) {
+        await new Promise((r) => setTimeout(r, 600));
+        return this.request<T>(path, init, allowRetry, overrideToken, allowRateRetry, false);
+      }
+      throw err;
+    }
+
+    if (isGet && allowTransientRetry && [500, 502, 503, 504].includes(res.status)) {
+      await new Promise((r) => setTimeout(r, 600));
+      return this.request<T>(path, init, allowRetry, overrideToken, allowRateRetry, false);
+    }
 
     if (res.status === 401 && allowRetry) {
       const nextToken = await this.onRefreshToken();
       if (!nextToken) {
         throw new SpotifyAuthError();
       }
-      return this.request<T>(path, init, false, nextToken, allowRateRetry);
+      return this.request<T>(path, init, false, nextToken, allowRateRetry, allowTransientRetry);
     }
 
     if (res.status === 401) {
@@ -84,7 +112,7 @@ export class SpotifyApiClient {
       const waitSec = Number.isFinite(rawAfter) ? Math.max(1, Math.min(rawAfter, 4)) : 2;
       if (allowRateRetry) {
         await new Promise((r) => setTimeout(r, waitSec * 1000));
-        return this.request<T>(path, init, allowRetry, overrideToken, false);
+        return this.request<T>(path, init, allowRetry, overrideToken, false, allowTransientRetry);
       }
       throw new Error(`Spotify hız sınırı aşıldı (${rawAfter || waitSec} sn sonra tekrar deneyin).`);
     }
@@ -360,6 +388,58 @@ export class SpotifyApiClient {
         supportsVolume: Boolean(d.supports_volume),
         volumePercent: d.volume_percent ?? null,
       }));
+  }
+
+  async getPlaybackState(): Promise<RemotePlaybackSnapshot | null> {
+    const data = await this.request<
+      | {
+          device?: { id?: string | null; name?: string | null } | null;
+          is_playing?: boolean;
+          progress_ms?: number | null;
+          item?:
+            | (Partial<RawTrack> & { type?: string; show?: { name?: string } | null })
+            | null;
+          shuffle_state?: boolean;
+          repeat_state?: string;
+          context?: { uri?: string } | null;
+        }
+      | undefined
+    >('/me/player?additional_types=episode');
+    if (!data) return null;
+    const item = data.item ?? null;
+    let track: Track | null = null;
+    if (item && item.id) {
+      if (item.type === 'episode') {
+        track = {
+          id: item.id,
+          uri: item.uri ?? `spotify:episode:${item.id}`,
+          name: item.name ?? '',
+          artist: item.show?.name ?? '',
+          durationMs: item.duration_ms ?? 0,
+        };
+      } else {
+        track = mapTrack({
+          id: item.id,
+          uri: item.uri ?? `spotify:track:${item.id}`,
+          name: item.name ?? '',
+          duration_ms: item.duration_ms ?? 0,
+          artists: Array.isArray(item.artists) ? item.artists : [],
+        });
+      }
+    }
+    const repeat = data.repeat_state;
+    const repeatMode: RepeatMode = repeat === 'context' || repeat === 'track' ? repeat : 'off';
+    return {
+      deviceId: data.device?.id ?? null,
+      deviceName: data.device?.name ?? null,
+      isPlaying: Boolean(data.is_playing),
+      progressMs: data.progress_ms ?? 0,
+      durationMs: track ? track.durationMs : 0,
+      track,
+      shuffle: Boolean(data.shuffle_state),
+      repeatMode,
+      contextUri: data.context?.uri ?? null,
+    };
   }
 
   async getQueue(): Promise<{ current: Track | null; queue: Track[] }> {

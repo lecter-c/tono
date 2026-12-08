@@ -1,5 +1,5 @@
 /**
- * Single playback owner lock across same-origin Müzik windows using Web Locks API
+ * Single playback owner lock across same-origin Tono windows using Web Locks API
  * with graceful fallback when navigator.locks is unavailable.
  */
 export function acquirePlaybackOwnerLock(

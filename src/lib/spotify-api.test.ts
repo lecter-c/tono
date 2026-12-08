@@ -169,4 +169,69 @@ describe('spotify-auth & spotify-api', () => {
     const api = new SpotifyApiClient(() => 'tok', async () => null);
     await expect(api.setShuffle(true, 'dev-1')).resolves.toBeUndefined();
   });
+
+  it('getPlaybackState returns null on 204', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 })));
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    await expect(api.getPlaybackState()).resolves.toBeNull();
+  });
+
+  it('getPlaybackState maps a playing track snapshot', async () => {
+    const body = {
+      device: { id: 'phone', name: 'Telefon' },
+      is_playing: true,
+      progress_ms: 12345,
+      shuffle_state: true,
+      repeat_state: 'track',
+      context: { uri: 'spotify:playlist:abc' },
+      item: {
+        id: 't1',
+        uri: 'spotify:track:t1',
+        name: 'Şarkı',
+        duration_ms: 200000,
+        artists: [{ name: 'A' }, { name: 'B' }],
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      )
+    );
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const snap = await api.getPlaybackState();
+    expect(snap?.deviceId).toBe('phone');
+    expect(snap?.isPlaying).toBe(true);
+    expect(snap?.progressMs).toBe(12345);
+    expect(snap?.durationMs).toBe(200000);
+    expect(snap?.track?.artist).toBe('A, B');
+    expect(snap?.repeatMode).toBe('track');
+    expect(snap?.shuffle).toBe(true);
+    expect(snap?.contextUri).toBe('spotify:playlist:abc');
+  });
+
+  it('retries a GET once after a transient 503', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ items: [], total: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const res = await api.getUserPlaylists(0, 50);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(res.items).toEqual([]);
+  });
+
+  it('does not retry non-GET requests on 503', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    await expect(api.setShuffle(true, 'dev-1')).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

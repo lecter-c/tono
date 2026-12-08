@@ -54,7 +54,7 @@ export function syncMediaSessionState(
     ms.metadata = new MediaMetadata({
       title: track.name,
       artist: track.artist,
-      album: 'Müzik',
+      album: 'Tono',
     });
   }
 

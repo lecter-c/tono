@@ -6,6 +6,7 @@ import {
   DEMO_PLAYLIST_TRACKS,
 } from '../data/demoData';
 import { localAudioEngine } from '../lib/localAudioEngine';
+import { probeDurationMs, readAudioTags } from '../lib/audioTags';
 import {
   clearLocalTrackRecords,
   getSavedDirectoryHandleEntries,
@@ -45,6 +46,63 @@ let connectionAttemptCounter = 0;
 let playlistLoadCounter = 0;
 let playbackActionCounter = 0;
 let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
+let remotePollTimer: ReturnType<typeof setInterval> | null = null;
+let remotePollInFlight = false;
+let lastUserCommandAt = 0;
+let remoteVisibilityHandler: (() => void) | null = null;
+
+export const REMOTE_POLL_MS = 3000;
+const LOCAL_DEVICE_POLL_MS = 10000;
+const COMMAND_GRACE_MS = 1500;
+const ENRICH_CONCURRENCY = 4;
+const ENRICH_FLUSH_MS = 250;
+
+function markUserCommand() {
+  lastUserCommandAt = Date.now();
+}
+
+function stopRemotePolling() {
+  if (remotePollTimer) {
+    clearInterval(remotePollTimer);
+    remotePollTimer = null;
+  }
+  if (remoteVisibilityHandler) {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', remoteVisibilityHandler);
+    }
+    remoteVisibilityHandler = null;
+  }
+}
+
+function startRemotePolling(get: () => PlayerStoreState, attemptId: number) {
+  stopRemotePolling();
+  let lastRunAt = 0;
+  const run = () => {
+    lastRunAt = Date.now();
+    void get().syncRemotePlayback();
+  };
+  remotePollTimer = setInterval(() => {
+    if (attemptId !== connectionAttemptCounter) {
+      stopRemotePolling();
+      return;
+    }
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    const { deviceId, localDeviceId } = get();
+    const onOwnDevice = localDeviceId !== null && deviceId === localDeviceId;
+    if (onOwnDevice && Date.now() - lastRunAt < LOCAL_DEVICE_POLL_MS) return;
+    run();
+  }, REMOTE_POLL_MS);
+  if (typeof document !== 'undefined') {
+    remoteVisibilityHandler = () => {
+      if (attemptId !== connectionAttemptCounter) {
+        stopRemotePolling();
+        return;
+      }
+      if (document.visibilityState === 'visible') run();
+    };
+    document.addEventListener('visibilitychange', remoteVisibilityHandler);
+  }
+}
 
 async function ensureDiskFolderTree(
   folders: LocalFolder[],
@@ -259,6 +317,7 @@ export interface PlayerStoreState {
   cycleFocusPreset: () => void;
   resetFocusTimer: () => void;
   connectSpotifyWithTokens: (tokens: SpotifyTokenSet) => Promise<void>;
+  syncRemotePlayback: () => Promise<void>;
   disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
   setSleepTimer: (minutes: number | null) => void;
@@ -291,6 +350,103 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       playlists: st.localPlaylists,
       likedIds: Array.from(st.localLikedIds),
     });
+  };
+
+  const enrichLocalTracksInBackground = async (
+    tracks: Track[],
+    opts?: { persistRecords?: boolean }
+  ): Promise<void> => {
+    const queue = tracks.filter((t) => t.tagsResolved !== true && Boolean(t.localUrl));
+    if (queue.length === 0) return;
+    const pending = new Map<string, { patch: Partial<Track>; blob: Blob | null; src: Track }>();
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const flush = () => {
+      if (flushTimer) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      if (pending.size === 0) return;
+      const batch = new Map(pending);
+      pending.clear();
+      const patchOf = (t: Track): Track => {
+        const entry = batch.get(t.id);
+        return entry ? { ...t, ...entry.patch } : t;
+      };
+      set((s) => {
+        const cur = s.playback.currentTrack;
+        const curEntry = cur ? batch.get(cur.id) : undefined;
+        let nextPlayback = s.playback;
+        if (cur && curEntry) {
+          const { durationMs: patchedDuration, ...rest } = curEntry.patch;
+          nextPlayback = {
+            ...s.playback,
+            currentTrack: { ...cur, ...rest, durationMs: patchedDuration ?? cur.durationMs },
+            durationMs: s.playback.durationMs === 0 && patchedDuration ? patchedDuration : s.playback.durationMs,
+          };
+        }
+        return {
+          localTracks: s.localTracks.map(patchOf),
+          localPlaybackTracks: s.localPlaybackTracks.map(patchOf),
+          playback: nextPlayback,
+        };
+      });
+      if (opts?.persistRecords) {
+        const records = Array.from(batch.values())
+          .filter((e) => e.blob)
+          .map((e) => {
+            const merged = { ...e.src, ...e.patch };
+            return {
+              id: merged.id,
+              name: merged.name,
+              artist: merged.artist,
+              durationMs: merged.durationMs,
+              folderId: merged.folderId ?? null,
+              relativePath: merged.relativePath,
+              file: e.blob as Blob,
+            };
+          });
+        if (records.length > 0) void saveLocalTrackRecords(records).catch(() => {});
+      }
+    };
+
+    const schedule = () => {
+      if (!flushTimer) flushTimer = setTimeout(flush, ENRICH_FLUSH_MS);
+    };
+
+    const processOne = async (track: Track) => {
+      try {
+        const blob = await (await fetch(track.localUrl as string)).blob();
+        const tags = await readAudioTags(blob, track.relativePath ?? track.name);
+        const probed = track.durationMs > 0 ? 0 : await probeDurationMs(track.localUrl as string);
+        pending.set(track.id, {
+          src: track,
+          blob,
+          patch: {
+            name: tags.title || track.name,
+            artist: tags.artist || track.artist,
+            album: tags.album,
+            durationMs: probed > 0 ? probed : track.durationMs,
+            tagsResolved: true,
+          },
+        });
+      } catch {
+        pending.set(track.id, { src: track, blob: null, patch: { tagsResolved: true } });
+      }
+      schedule();
+    };
+
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const t = queue[cursor++];
+        await processOne(t);
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(ENRICH_CONCURRENCY, queue.length) }, () => worker())
+    );
+    flush();
   };
 
   const getCurrentDemoPosition = (pb: PlaybackState): number => {
@@ -434,6 +590,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     playTrack: async (track, contextTracks, contextUri = null) => {
+      markUserCommand();
       const actionId = ++playbackActionCounter;
       const { sessionMode, mode, apiClient, sdkController, deviceId, localDeviceId, playback } = get();
       const hasSpotifySession = sessionMode === 'spotify' || mode === 'spotify' || Boolean(apiClient);
@@ -524,6 +681,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     togglePlay: async () => {
+      markUserCommand();
       const { mode, playbackSource, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
       if (playbackSource === 'local' || mode === 'local' || playback.currentTrack?.localUrl) {
         if (playback.isPlaying) {
@@ -561,6 +719,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     nextTrack: async () => {
+      markUserCommand();
       const {
         mode,
         playbackSource,
@@ -632,6 +791,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     prevTrack: async () => {
+      markUserCommand();
       const {
         mode,
         playbackSource,
@@ -675,6 +835,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     seekTo: async (positionMs) => {
+      markUserCommand();
       const { mode, playbackSource, playback, sdkController, apiClient, deviceId, localDeviceId } = get();
       const clamped = Math.max(0, Math.min(playback.durationMs, Math.round(positionMs)));
       set({ playback: { ...playback, positionMs: clamped, positionUpdatedAt: Date.now() } });
@@ -739,6 +900,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     toggleShuffle: async () => {
+      markUserCommand();
       const { mode, playbackSource, playback, apiClient, deviceId } = get();
       const nextShuffle = !playback.shuffle;
       set({ playback: { ...playback, shuffle: nextShuffle } });
@@ -753,6 +915,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     cycleRepeat: async () => {
+      markUserCommand();
       const { mode, playbackSource, playback, apiClient, deviceId } = get();
       const idx = REPEAT_ORDER.indexOf(playback.repeatMode);
       const nextMode = REPEAT_ORDER[(idx + 1) % REPEAT_ORDER.length];
@@ -1235,6 +1398,9 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           isLoadingLibrary: false,
         });
 
+        startRemotePolling(get, attemptId);
+        void get().syncRemotePlayback();
+
         // Background-paginate remaining playlists and liked songs
         void (async () => {
           try {
@@ -1306,6 +1472,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     disconnectSpotify: (reasonToast, markReconnect = false) => {
+      stopRemotePolling();
       connectionAttemptCounter++;
       get().sdkController?.disconnect();
       clearSavedTokens();
@@ -1321,6 +1488,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     resetToDemo: () => {
+      stopRemotePolling();
       if (sleepTimerHandle) {
         clearTimeout(sleepTimerHandle);
         sleepTimerHandle = null;
@@ -1353,6 +1521,57 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
       }, ms);
     },
 
+    syncRemotePlayback: async () => {
+      const st = get();
+      const { apiClient, mode, playbackSource } = st;
+      if (!apiClient || mode !== 'spotify' || playbackSource === 'local') return;
+      if (remotePollInFlight) return;
+      if (Date.now() - lastUserCommandAt < COMMAND_GRACE_MS) return;
+      remotePollInFlight = true;
+      try {
+        const snap = await apiClient.getPlaybackState();
+        const cur = get();
+        if (cur.apiClient !== apiClient || cur.mode !== 'spotify' || cur.playbackSource === 'local') return;
+        if (Date.now() - lastUserCommandAt < COMMAND_GRACE_MS) return;
+        if (!snap) {
+          if (cur.deviceId && cur.deviceId !== cur.localDeviceId) {
+            set((s) => ({
+              connectionStatus: 'paused',
+              playback: { ...s.playback, isPlaying: false },
+            }));
+          }
+          return;
+        }
+        if (snap.deviceId === cur.localDeviceId) {
+          if (cur.localDeviceId && cur.deviceId !== cur.localDeviceId) {
+            set({ deviceId: cur.localDeviceId });
+          }
+          return;
+        }
+        const prevDeviceId = cur.deviceId;
+        set((s) => ({
+          deviceId: snap.deviceId,
+          connectionStatus: snap.isPlaying ? 'playing' : 'paused',
+          playback: {
+            ...s.playback,
+            currentTrack: snap.track,
+            isPlaying: snap.isPlaying,
+            positionMs: snap.progressMs,
+            positionUpdatedAt: Date.now(),
+            durationMs: snap.durationMs,
+            shuffle: snap.shuffle,
+            repeatMode: snap.repeatMode,
+            contextUri: snap.contextUri,
+          },
+        }));
+        if (prevDeviceId !== snap.deviceId) void get().refreshDevices();
+      } catch {
+        // Non-fatal polling error
+      } finally {
+        remotePollInFlight = false;
+      }
+    },
+
     refreshDevices: async () => {
       const { sessionMode, mode, apiClient } = get();
       if ((sessionMode !== 'spotify' && mode !== 'spotify') || !apiClient) return;
@@ -1365,6 +1584,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
     },
 
     selectDevice: async (targetDeviceId) => {
+      markUserCommand();
       const { apiClient, devices, playback } = get();
       const target = devices.find((d) => d.id === targetDeviceId);
       if (target?.isRestricted) {
@@ -1423,6 +1643,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
             })
             .filter((x): x is NonNullable<typeof x> => Boolean(x));
           const res = await saveLocalTrackRecords(recordsToSave);
+          // Enrich only after the initial records are written so enriched data is never overwritten.
+          void enrichLocalTracksInBackground(uniqueNew, { persistRecords: true });
           if (res.quotaExceeded) {
             pushToast('Tarayıcı depolama alanı doldu; bazı dosyalar kalıcı kaydedilemedi.', 'error');
           } else {
@@ -1477,6 +1699,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
           isLocal: true,
           folderId: rec.folderId ?? null,
           relativePath: rec.relativePath,
+          tagsResolved: rec.artist !== 'Yerel Ses Dosyası' && rec.durationMs > 0,
         });
       }
 
@@ -1535,6 +1758,8 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         localPlaylists: catalog?.playlists ?? s.localPlaylists,
         localLikedIds: catalog?.likedIds ? new Set(catalog.likedIds) : s.localLikedIds,
       }));
+      void enrichLocalTracksInBackground(restoredTracks, { persistRecords: true });
+      void enrichLocalTracksInBackground(scannedTracks);
     },
 
     connectLocalDirectory: async (dirHandle, existingKey) => {
@@ -1580,6 +1805,7 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
         activeView: 'local',
       }));
       persistLocalCatalog();
+      void enrichLocalTracksInBackground(newTracks);
       pushToast(
         newTracks.length > 0
           ? `"${dirHandle.name}" klasöründen ${newTracks.length} parça eklendi.`
