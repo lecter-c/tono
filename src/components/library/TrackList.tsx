@@ -14,6 +14,7 @@ interface TrackListProps {
   scrollSignal?: number;
   selectedIds?: Set<string>;
   onToggleSelect?: (trackId: string) => void;
+  onSelectRange?: (trackIds: string[]) => void;
   onRemoveTrack?: (track: Track) => void;
   onMoveTrack?: (fromIndex: number, toIndex: number) => void;
 }
@@ -33,6 +34,7 @@ export function TrackList({
   scrollSignal = 0,
   selectedIds,
   onToggleSelect,
+  onSelectRange,
   onRemoveTrack,
   onMoveTrack,
 }: TrackListProps) {
@@ -51,6 +53,11 @@ export function TrackList({
   const [ctxMenu, setCtxMenu] = useState<{ track: Track; index: number; x: number; y: number } | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastHandledScrollSignalRef = useRef(0);
+  const anchorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    anchorRef.current = null;
+  }, [tracks]);
 
   const canRemoveFromActivePlaylist =
     Boolean(onRemoveTrack) ||
@@ -162,9 +169,25 @@ export function TrackList({
                 key={`${track.id}-${vRow.index}`}
                 role="row"
                 onClick={(e) => {
+                  if (onToggleSelect && onSelectRange && e.shiftKey) {
+                    e.preventDefault();
+                    const anchorIdx = anchorRef.current
+                      ? tracks.findIndex((t) => t.id === anchorRef.current)
+                      : -1;
+                    if (anchorIdx < 0) {
+                      onToggleSelect(track.id);
+                      anchorRef.current = track.id;
+                    } else {
+                      const from = Math.min(anchorIdx, vRow.index);
+                      const to = Math.max(anchorIdx, vRow.index);
+                      onSelectRange(tracks.slice(from, to + 1).map((t) => t.id));
+                    }
+                    return;
+                  }
                   if (onToggleSelect && (e.ctrlKey || e.metaKey)) {
                     e.preventDefault();
                     onToggleSelect(track.id);
+                    anchorRef.current = track.id;
                     return;
                   }
                   void playTrack(track, playbackTracks ?? tracks, contextUri);
@@ -195,6 +218,7 @@ export function TrackList({
                       if (!onToggleSelect) return;
                       e.stopPropagation();
                       onToggleSelect(track.id);
+                      anchorRef.current = track.id;
                     }}
                     title={onToggleSelect ? 'Seç / Seçimi kaldır' : undefined}
                     className={`flex items-center justify-center text-xs ${

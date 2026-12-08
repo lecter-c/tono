@@ -15,8 +15,14 @@ import {
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
 import { useEqAndMacroStore } from '../../store/eqAndMacroStore';
+import {
+  playFromHistory,
+  queueFromHistory,
+  useHistoryStore,
+} from '../../store/historyStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import type { Track } from '../../types/spotify';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -32,6 +38,7 @@ interface PaletteItem {
   sub?: string;
   icon: 'track' | 'playlist' | 'theme' | 'action' | 'timer' | 'layout';
   run: () => void;
+  alt?: () => void;
 }
 
 export function CommandPalette({
@@ -42,6 +49,8 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+  const [remoteResults, setRemoteResults] = useState<Track[]>([]);
+  const [remoteSearching, setRemoteSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const playlists = usePlayerStore((s) => s.playlists);
@@ -49,6 +58,10 @@ export function CommandPalette({
   const activePlaylistTracks = usePlayerStore((s) => s.activePlaylistTracks);
   const selectPlaylist = usePlayerStore((s) => s.selectPlaylist);
   const playTrack = usePlayerStore((s) => s.playTrack);
+  const addToQueue = usePlayerStore((s) => s.addToQueue);
+  const localTracks = usePlayerStore((s) => s.localTracks);
+  const apiClient = usePlayerStore((s) => s.apiClient);
+  const historyEntries = useHistoryStore((s) => s.entries);
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const customPresets = useThemeStore((s) => s.customPresets);
@@ -67,7 +80,36 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const allItems = useMemo<PaletteItem[]>(() => {
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || !apiClient || q.length < 2) {
+      setRemoteResults([]);
+      setRemoteSearching(false);
+      return;
+    }
+    const controller = new AbortController();
+    setRemoteSearching(true);
+    const timer = setTimeout(() => {
+      apiClient
+        .searchTracks(q, controller.signal)
+        .then((res) => {
+          if (controller.signal.aborted) return;
+          setRemoteResults(res);
+          setRemoteSearching(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setRemoteResults([]);
+          setRemoteSearching(false);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, query, apiClient]);
+
+  const baseItems = useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = [
       {
         id: 'act-zen',
@@ -204,26 +246,11 @@ export function CommandPalette({
       });
     }
 
-    const seenTrackIds = new Set<string>();
-    for (const t of [...activePlaylistTracks, ...likedTracks].slice(0, 80)) {
-      if (seenTrackIds.has(t.id)) continue;
-      seenTrackIds.add(t.id);
-      items.push({
-        id: `tr-${t.id}`,
-        group: 'Parçalar',
-        label: t.name,
-        sub: t.artist,
-        icon: 'track',
-        run: () => void playTrack(t),
-      });
-    }
-
     return items;
   }, [
     playlists,
-    likedTracks,
-    activePlaylistTracks,
     customPresets,
+    macros,
     tactileSound,
     onToggleZen,
     onToggleStudio,
@@ -233,30 +260,96 @@ export function CommandPalette({
     setSleepTimer,
     selectPlaylist,
     applyPreset,
-    playTrack,
   ]);
+
+  const queueTrackAlt = (t: Track) => () => {
+    void addToQueue(t);
+    usePlayerStore.getState().pushToast('Sıraya eklendi.', 'success');
+  };
+
+  const makeTrackItem = (t: Track, prefix: string, group: string): PaletteItem => ({
+    id: `${prefix}-${t.id}`,
+    group,
+    label: t.name,
+    sub: t.artist,
+    icon: 'track',
+    run: () => void playTrack(t),
+    alt: queueTrackAlt(t),
+  });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr');
-    if (!q) return allItems.slice(0, 14);
-    return allItems
-      .filter(
-        (item) =>
-          item.label.toLocaleLowerCase('tr').includes(q) ||
-          (item.sub && item.sub.toLocaleLowerCase('tr').includes(q)) ||
-          item.group.toLocaleLowerCase('tr').includes(q)
-      )
-      .slice(0, 14);
-  }, [allItems, query]);
+    const matches = (item: PaletteItem) =>
+      item.label.toLocaleLowerCase('tr').includes(q) ||
+      Boolean(item.sub && item.sub.toLocaleLowerCase('tr').includes(q)) ||
+      item.group.toLocaleLowerCase('tr').includes(q);
+
+    if (!q) {
+      const recent: PaletteItem[] = historyEntries.slice(0, 5).map((entry) => ({
+        id: `hs-${entry.track.id}-${entry.playedAt}`,
+        group: 'Son Çalınanlar',
+        label: entry.track.name,
+        sub: entry.track.artist,
+        icon: 'track',
+        run: () => playFromHistory(entry),
+        alt: () => queueFromHistory(entry),
+      }));
+      return [...recent, ...baseItems.slice(0, 14 - recent.length)];
+    }
+
+    const base = baseItems.filter(matches).slice(0, 8);
+
+    const seen = new Set<string>();
+    const libraryAll: PaletteItem[] = [];
+    for (const t of [...activePlaylistTracks, ...likedTracks]) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      const item = makeTrackItem(t, 'tr', 'Parçalar');
+      if (matches(item)) libraryAll.push(item);
+    }
+    const localAll: PaletteItem[] = [];
+    for (const t of localTracks) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      const item = makeTrackItem(t, 'lt', 'Yerel Parçalar');
+      if (matches(item)) localAll.push(item);
+    }
+    const shownIds = new Set([...libraryAll, ...localAll].map((i) => i.id.slice(3)));
+    const remote: PaletteItem[] = [];
+    for (const t of remoteResults) {
+      if (shownIds.has(t.id)) continue;
+      shownIds.add(t.id);
+      remote.push(makeTrackItem(t, 'rs', 'Spotify Arama'));
+    }
+
+    return [
+      ...base,
+      ...libraryAll.slice(0, 8),
+      ...localAll.slice(0, 8),
+      ...remote.slice(0, 8),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    baseItems,
+    query,
+    historyEntries,
+    activePlaylistTracks,
+    likedTracks,
+    localTracks,
+    remoteResults,
+    playTrack,
+    addToQueue,
+  ]);
 
   useEffect(() => {
     setActiveIdx(0);
   }, [query]);
 
-  const execute = (item: PaletteItem | undefined) => {
+  const execute = (item: PaletteItem | undefined, useAlt = false) => {
     if (!item) return;
     onOpenChange(false);
-    item.run();
+    if (useAlt && item.alt) item.alt();
+    else item.run();
   };
 
   const renderIcon = (icon: PaletteItem['icon']) => {
@@ -307,10 +400,10 @@ export function CommandPalette({
                   );
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
-                  execute(filtered[activeIdx]);
+                  execute(filtered[activeIdx], e.shiftKey);
                 }
               }}
-              placeholder="Komut, çalma listesi, parça, tema veya zamanlayıcı yaz..."
+              placeholder="Parça, liste, tema veya komut ara…"
               className="flex-1 bg-transparent text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
             />
             <kbd className="hidden rounded bg-[var(--color-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted)] sm:inline">
@@ -328,7 +421,9 @@ export function CommandPalette({
           </div>
 
           <div className="max-h-[54vh] overflow-y-auto p-2">
-            {filtered.length === 0 ? (
+            {filtered.length === 0 && remoteSearching ? (
+              <div className="py-8 text-center text-xs text-[var(--color-muted)]">aranıyor…</div>
+            ) : filtered.length === 0 ? (
               <div className="py-8 text-center text-xs text-[var(--color-muted)]">
                 Eşleşen komut veya içerik bulunamadı.
               </div>
@@ -342,12 +437,15 @@ export function CommandPalette({
                       {showGroupHeader && (
                         <div className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
                           {item.group}
+                          {item.group === 'Spotify Arama' && remoteSearching && (
+                            <span className="ml-2 normal-case tracking-normal">aranıyor…</span>
+                          )}
                         </div>
                       )}
                       <button
                         type="button"
                         onMouseEnter={() => setActiveIdx(idx)}
-                        onClick={() => execute(item)}
+                        onClick={(e) => execute(item, e.shiftKey)}
                         className={`flex w-full items-center justify-between gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-xs transition-colors ${
                           idx === activeIdx
                             ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
@@ -374,7 +472,7 @@ export function CommandPalette({
           <div className="flex items-center justify-between border-t border-[var(--color-border)] bg-[var(--color-bg)]/60 px-4 py-1.5 text-[10px] text-[var(--color-muted)]">
             <span className="flex items-center gap-2">
               <Disc3 className="h-3 w-3 text-[var(--color-accent)]" />
-              <span>↑↓ gezin · Enter uygula</span>
+              <span>↑↓ gezin · Enter uygula · Shift+Enter sıraya ekle</span>
             </span>
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="h-3 w-3" />

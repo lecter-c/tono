@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowDown, ArrowUp, ListOrdered, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListOrdered, ListPlus, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
+import { playFromHistory, queueFromHistory, useHistoryStore } from '../../store/historyStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { formatRelativeTime } from '../../lib/relativeTime';
 import { formatDuration } from '../library/TrackList';
 
 interface QueueDrawerProps {
@@ -23,6 +25,10 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const refreshSpotifyQueue = usePlayerStore((s) => s.refreshSpotifyQueue);
   const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
   const setPinnedQueuePanel = useUiPreferencesStore((s) => s.setPinnedQueuePanel);
+
+  const historyEntries = useHistoryStore((s) => s.entries);
+  const clearHistory = useHistoryStore((s) => s.clear);
+  const [tab, setTab] = useState<'queue' | 'history'>('queue');
 
   const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
 
@@ -45,7 +51,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
             <div className="flex items-center gap-2">
               <ListOrdered className="h-4 w-4 text-[var(--color-accent)]" />
               <Dialog.Title className="text-sm font-semibold text-[var(--color-text)]">
-                Sıradaki Parçalar
+                {tab === 'queue' ? 'Sıradaki Parçalar' : 'Çalma Geçmişi'}
               </Dialog.Title>
             </div>
             <div className="flex items-center gap-1">
@@ -62,7 +68,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               >
                 {pinnedQueuePanel ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               </button>
-              {hasSpotify && (
+              {tab === 'queue' && hasSpotify && (
                 <button
                   type="button"
                   onClick={() => void refreshSpotifyQueue()}
@@ -72,11 +78,22 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
               )}
-              {queueTracks.length > 0 && (
+              {tab === 'queue' && queueTracks.length > 0 && (
                 <button
                   type="button"
                   onClick={clearQueue}
                   title="Sırayı temizle"
+                  className="rounded p-1 text-[var(--color-muted)] hover:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {tab === 'history' && historyEntries.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearHistory}
+                  title="Geçmişi temizle"
+                  aria-label="Geçmişi temizle"
                   className="rounded p-1 text-[var(--color-muted)] hover:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -94,10 +111,70 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
             </div>
           </div>
 
+          <div role="tablist" aria-label="Sıra veya geçmiş" className="flex gap-1 border-b border-[var(--color-border)] px-3 py-1.5 text-[11px]">
+            {([
+              ['queue', 'Sıra'],
+              ['history', 'Geçmiş'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
+                onClick={() => setTab(value)}
+                className={`rounded-md px-2.5 py-1 transition-colors ${
+                  tab === value
+                    ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <Dialog.Description className="sr-only">
             Sıraya eklenen parçaların isim listesi
           </Dialog.Description>
 
+          {tab === 'history' ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              {historyEntries.length === 0 ? (
+                <p className="py-4 text-center text-xs text-[var(--color-muted)]">
+                  Henüz çalınan parça yok.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {historyEntries.map((entry) => (
+                    <li
+                      key={`${entry.track.id}-${entry.playedAt}`}
+                      className="group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 hover:bg-[var(--color-surface-elevated)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => playFromHistory(entry)}
+                        className="min-w-0 flex-1 text-left text-xs"
+                      >
+                        <div className="truncate text-[var(--color-text)]">{entry.track.name}</div>
+                        <div className="truncate text-[10px] text-[var(--color-muted)]">
+                          {entry.track.artist} · {formatRelativeTime(entry.playedAt)}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Sıraya ekle"
+                        title="Sıraya ekle"
+                        onClick={() => queueFromHistory(entry)}
+                        className="shrink-0 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-accent)]"
+                      >
+                        <ListPlus className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {currentTrack && (
               <div className="mb-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-3 py-2">
@@ -199,6 +276,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               </ul>
             )}
           </div>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

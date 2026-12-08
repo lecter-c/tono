@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Select from '@radix-ui/react-select';
-import { ArrowDownUp, Check, ChevronDown, Crosshair, GripHorizontal, Search, X } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronDown, Crosshair, GripHorizontal, ListPlus, Search, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { LocalCatalogView } from './LocalCatalogView';
@@ -24,11 +24,14 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const isSearching = usePlayerStore((s) => s.isSearching);
   const isLoadingLibrary = usePlayerStore((s) => s.isLoadingLibrary);
   const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
+  const addTracksToQueueBatch = usePlayerStore((s) => s.addTracksToQueueBatch);
+  const addTracksToPlaylist = usePlayerStore((s) => s.addTracksToPlaylist);
 
   const [localFilter, setLocalFilter] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'name' | 'artist' | 'duration'>('default');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [scrollSignal, setScrollSignal] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
   const showFilterBar = useThemeStore((s) => s.theme.layout.showFilterBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
@@ -37,10 +40,35 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   useEffect(() => {
     setLocalFilter('');
     setSortBy('default');
+    setSelectedIds(new Set());
     if (activeView === 'search') {
       searchInputRef.current?.focus();
     }
   }, [activeView, selectedPlaylistId]);
+
+  const hasSelection = selectedIds.size > 0;
+  useEffect(() => {
+    if (!hasSelection) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
+        return;
+      }
+      setSelectedIds(new Set());
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hasSelection]);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  };
 
   const selectedPlaylist = playlists.find((p) => p.id === selectedPlaylistId) ?? null;
 
@@ -158,6 +186,10 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
 
   const title = activeView === 'liked' ? 'Beğendiklerim' : (selectedPlaylist?.name ?? 'Çalma Listesi');
   const count = activeView === 'liked' ? likedTotal : (selectedPlaylist?.trackCount ?? displayedTracks.length);
+  const selectedTrackObjects = displayedTracks.filter((t) => selectedIds.has(t.id));
+  const writablePlaylists = playlists.filter(
+    (p) => p.isWritable && !p.id.startsWith('local-pl-') && p.id !== selectedPlaylistId
+  );
   const contextUri = activeView === 'liked' ? null : (selectedPlaylist?.uri ?? null);
 
   return (
@@ -313,17 +345,48 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
           ))}
         </div>
       ) : (
+        <>
+        {hasSelection && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-elevated)]/70 px-4 py-1.5 text-xs">
+            <span className="font-medium text-[var(--color-accent)]">{selectedIds.size} parça seçili</span>
+            {writablePlaylists.length > 0 && (
+              <select
+                defaultValue=""
+                aria-label="Seçilenleri listeye ekle"
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id) return;
+                  void addTracksToPlaylist(id, selectedTrackObjects);
+                  setSelectedIds(new Set());
+                  e.target.value = '';
+                }}
+                className="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px]"
+              >
+                <option value="" disabled>Listeye ekle...</option>
+                {writablePlaylists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            )}
+            <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="flex items-center gap-1 rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px]">
+              <ListPlus className="h-3 w-3 text-[var(--color-accent)]" /><span>Sıraya ekle</span>
+            </button>
+            <button type="button" onClick={() => setSelectedIds(new Set())} className="ml-auto text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]">Seçimi temizle</button>
+          </div>
+        )}
         <TrackList
           tracks={displayedTracks}
           playbackTracks={baseTracks}
           contextUri={contextUri}
           scrollSignal={scrollSignal}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelect}
+          onSelectRange={(ids) => setSelectedIds((prev) => new Set([...prev, ...ids]))}
           emptyText={
             localFilter.trim()
               ? 'Filtreyle eşleşen parça bulunamadı.'
               : 'Bu listede parça bulunmuyor.'
           }
         />
+        </>
       )}
     </main>
   );

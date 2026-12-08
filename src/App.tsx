@@ -26,6 +26,7 @@ import {
 import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
+import { startHistoryRecording } from './store/historyStore';
 import type { ListDockPosition } from './types/theme';
 import { useElementSize } from './hooks/useElementSize';
 import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
@@ -116,6 +117,7 @@ export default function App() {
         st.playback.durationMs
       );
     });
+    const stopHistory = startHistoryRecording();
     const cleanMediaHandlers = initMediaSessionHandlers({
       onPlay: () => {
         if (!usePlayerStore.getState().playback.isPlaying) void usePlayerStore.getState().togglePlay();
@@ -140,6 +142,7 @@ export default function App() {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       unsubMedia();
+      stopHistory();
       cleanMediaHandlers();
       releaseTabLock();
     };

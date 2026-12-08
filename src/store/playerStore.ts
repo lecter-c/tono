@@ -275,6 +275,7 @@ export interface PlayerStoreState {
   cycleRepeat: () => Promise<void>;
   toggleLike: (track: Track) => Promise<void>;
   addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
+  addTracksToPlaylist: (playlistId: string, tracks: Track[]) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, track: Track) => Promise<void>;
   createPlaylist: (name: string) => Promise<Playlist | null>;
   deletePlaylist: (playlistId: string) => Promise<boolean>;
@@ -1049,6 +1050,67 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
             activePlaylistTracks: nextActive,
           };
         });
+        handleApiError(err, 'Listeye eklenemedi.');
+      }
+    },
+
+    addTracksToPlaylist: async (playlistId, tracks) => {
+      const remote = tracks.filter((t) => !t.localUrl && !t.isLocal);
+      if (remote.length === 0) {
+        if (tracks.length > 0) pushToast('Yerel parçalar Spotify listesine eklenemez.', 'info');
+        return;
+      }
+      const { sessionMode, mode, playlists, apiClient } = get();
+      const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
+      const target = playlists.find((p) => p.id === playlistId);
+      if (!target) return;
+      const n = remote.length;
+      const message = `${n} parça "${target.name}" listesine eklendi.`;
+
+      if (isDemo) {
+        set((s) => {
+          const nextList = [...(s.demoPlaylistTracks[playlistId] ?? []), ...remote];
+          return {
+            playlists: s.playlists.map((p) =>
+              p.id === playlistId ? { ...p, trackCount: p.trackCount + n } : p
+            ),
+            demoPlaylistTracks: { ...s.demoPlaylistTracks, [playlistId]: nextList },
+            activePlaylistTracks:
+              s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+                ? nextList
+                : s.activePlaylistTracks,
+          };
+        });
+        pushToast(message, 'success');
+        return;
+      }
+
+      if (!apiClient) return;
+      set((s) => ({
+        playlists: s.playlists.map((p) =>
+          p.id === playlistId ? { ...p, trackCount: p.trackCount + n } : p
+        ),
+        activePlaylistTracks:
+          s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+            ? [...s.activePlaylistTracks, ...remote]
+            : s.activePlaylistTracks,
+      }));
+      try {
+        await apiClient.addTracksToPlaylistBatch(
+          playlistId,
+          remote.map((t) => t.uri)
+        );
+        pushToast(message, 'success');
+      } catch (err) {
+        set((s) => ({
+          playlists: s.playlists.map((p) =>
+            p.id === playlistId ? { ...p, trackCount: Math.max(0, p.trackCount - n) } : p
+          ),
+          activePlaylistTracks:
+            s.activeView === 'playlist' && s.selectedPlaylistId === playlistId
+              ? s.activePlaylistTracks.slice(0, Math.max(0, s.activePlaylistTracks.length - n))
+              : s.activePlaylistTracks,
+        }));
         handleApiError(err, 'Listeye eklenemedi.');
       }
     },

@@ -179,6 +179,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             contextUri={contextUri}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
+            onSelectRange={(ids) => setSelectedIds((prev) => new Set([...prev, ...ids]))}
             onRemoveTrack={activeLocalPlaylist ? (t) => removeTracksFromLocalPlaylist(activeLocalPlaylist.id, [t.id]) : undefined}
             onMoveTrack={activeLocalPlaylist && sortBy === 'default' && !filterText.trim() ? (from, to) => reorderLocalPlaylistTrack(activeLocalPlaylist.id, from, to) : undefined}
             emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."

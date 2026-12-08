@@ -1,4 +1,5 @@
 import { Keyboard, ChevronUp, ChevronDown } from 'lucide-react';
+import { PLAYBACK_SHORTCUT_COUNT, SHORTCUTS } from '../../lib/shortcuts';
 import { useThemeStore } from '../../store/themeStore';
 
 interface ShortcutGuideProps {
@@ -7,37 +8,8 @@ interface ShortcutGuideProps {
   hiddenByOverlay?: boolean;
 }
 
-const PLAYBACK_SHORTCUTS = [
-  { keys: 'Space', label: 'Oynat / Duraklat' },
-  { keys: '← / →', label: 'Önceki / Sonraki' },
-  { keys: 'Shift + ←/→', label: '10 sn Sar' },
-  { keys: '↑ / ↓', label: 'Ses ±%5' },
-  { keys: 'M', label: 'Sessiz' },
-  { keys: 'S', label: 'Karıştır' },
-  { keys: 'R', label: 'Tekrarla' },
-  { keys: 'L', label: 'Beğen' },
-];
-
-const PANEL_SHORTCUTS = [
-  { keys: 'C', label: 'Özelleştirme Stüdyosu' },
-  { keys: 'Z', label: 'Zen Sahne Modu' },
-  { keys: 'Q', label: 'Çalma Sırası' },
-  { keys: 'V', label: 'Görselleştirici Değiştir' },
-  { keys: '/', label: 'Aramaya Odaklan' },
-  { keys: 'Ctrl + K', label: 'Komut Paleti' },
-  { keys: '?', label: 'Bu Rehberi Aç / Kapat' },
-  { keys: 'Esc', label: 'Zen / Panel Kapat' },
-];
-
-const QUICK_ITEMS = [
-  { keys: 'Space', label: 'Oynat' },
-  { keys: '← →', label: 'Parça' },
-  { keys: '↑ ↓', label: 'Ses' },
-  { keys: 'C', label: 'Stüdyo' },
-  { keys: 'Z', label: 'Zen' },
-  { keys: 'Q', label: 'Sıra' },
-  { keys: 'Ctrl+K', label: 'Komut' },
-];
+const PLAYBACK_SHORTCUTS = SHORTCUTS.slice(0, PLAYBACK_SHORTCUT_COUNT);
+const PANEL_SHORTCUTS = SHORTCUTS.slice(PLAYBACK_SHORTCUT_COUNT);
 
 export function ShortcutGuide({ expanded, onToggleExpanded, hiddenByOverlay = false }: ShortcutGuideProps) {
   const showShortcutGuide = useThemeStore((s) => s.theme.layout.showShortcutGuide);

@@ -53,12 +53,22 @@ Tono connects directly with your own free Spotify Developer Client ID (tokens st
 
 ## Keyboard Shortcuts
 
+<!-- Keep in sync with src/lib/shortcuts.ts (checked by src/lib/shortcuts.test.ts) -->
 | Key | Action |
 |---|---|
 | `Space` | Play / Pause |
-| `←` / `→` | Previous / Next track |
+| `← / →` | Previous / Next track |
+| `Shift + ←/→` | Seek 10 seconds |
+| `↑ / ↓` | Volume ±5% |
 | `M` | Mute / Unmute |
+| `S` | Shuffle |
+| `R` | Repeat |
+| `L` | Like |
+| `C` | Customization Studio |
 | `Z` | Zen Stage Mode |
 | `Q` | Queue Drawer |
-| `C` | Customization Studio |
+| `V` | Cycle visualizer |
+| `/` | Focus search |
 | `Ctrl + K` | Command Palette |
+| `?` | Toggle shortcut guide |
+| `Esc` | Close Zen / panels |
