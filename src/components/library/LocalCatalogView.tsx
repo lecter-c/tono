@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileAudio, Folder, FolderPlus, GripHorizontal, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
+import { hasNativeFiles, useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { Track } from '../../types/spotify';
@@ -19,6 +20,8 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   const addLocalFiles = usePlayerStore((s) => s.addLocalFiles);
   const clearLocalTracks = usePlayerStore((s) => s.clearLocalTracks);
   const connectLocalDirectory = usePlayerStore((s) => s.connectLocalDirectory);
+  const connectNativeFolder = usePlayerStore((s) => s.connectNativeFolder);
+  const nativeFiles = hasNativeFiles(useShellInfo());
   const setLocalCatalogFilter = usePlayerStore((s) => s.setLocalCatalogFilter);
   const createLocalFolder = usePlayerStore((s) => s.createLocalFolder);
   const createLocalPlaylist = usePlayerStore((s) => s.createLocalPlaylist);
@@ -73,6 +76,10 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   }, [baseTracks, filterText, smartLongOnly, sortBy]);
 
   const handleConnectFolder = async () => {
+    if (nativeFiles) {
+      await connectNativeFolder();
+      return;
+    }
     if (!isDirectoryPickerSupported()) return;
     try {
       const picker = (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;
@@ -127,7 +134,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
           <button type="button" onClick={() => setNewItemMode(newItemMode === 'playlist' ? null : 'playlist')} className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
             <Plus className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Yeni Liste</span>
           </button>
-          {isDirectoryPickerSupported() && (
+          {(isDirectoryPickerSupported() || nativeFiles) && (
             <button type="button" onClick={() => void handleConnectFolder()} className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
               <Folder className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Klasör Bağla</span>
             </button>

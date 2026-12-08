@@ -1,6 +1,8 @@
 //! One-shot, in-memory hand-over of the page's settings between window hosts
 //! (Chrome profile <-> WebView2 profile have separate localStorage).
 
+use std::io;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -39,6 +41,15 @@ impl MigrateStore {
 
 pub static STORE: MigrateStore = MigrateStore::new();
 
+/// Copy of the payload for the installed Tauri app (`%LOCALAPPDATA%\Tono\pending-migrate.json`),
+/// which loads and deletes it on its first start.
+pub const PENDING_FILE: &str = "pending-migrate.json";
+
+pub fn write_pending(dir: &Path, body: &str) -> io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join(PENDING_FILE), body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,5 +82,16 @@ mod tests {
         s.put_at("old".into(), t0);
         s.put_at("new".into(), t0);
         assert_eq!(s.take_at(t0).as_deref(), Some("new"));
+    }
+
+    #[test]
+    fn pending_file_is_written_and_overwritten() {
+        let dir = std::env::temp_dir().join(format!("tono_l_pending_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        write_pending(&dir, "{\"a\":1}").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join(PENDING_FILE)).unwrap(), "{\"a\":1}");
+        write_pending(&dir, "{\"b\":2}").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join(PENDING_FILE)).unwrap(), "{\"b\":2}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

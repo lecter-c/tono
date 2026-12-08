@@ -34,6 +34,7 @@ import type { ListDockPosition } from './types/theme';
 import { useReducedMotion } from './hooks/useMotion';
 import { usePerformanceGuard } from './hooks/usePerformanceGuard';
 import { GettingStartedCard } from './components/onboarding/GettingStartedCard';
+import { SuccessorBanner } from './components/onboarding/SuccessorBanner';
 import { useElementSize } from './hooks/useElementSize';
 import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
 
@@ -41,10 +42,10 @@ let spotifyBootstrapped = false;
 let windowStartupChecked = false;
 
 const DROP_LABELS: Record<ListDockPosition, string> = {
-  top: 'Üstte (Oynatıcı Altta Sabit)',
-  bottom: 'Altta (Oynatıcı Üstte Sabit)',
-  left: 'Solda · Yan Yana (Oynatıcı Sağda Sabit)',
-  right: 'Sağda · Yan Yana (Oynatıcı Solda Sabit)',
+  top: 'Oynatıcı altta · liste üstte',
+  bottom: 'Oynatıcı üstte · liste altta',
+  left: 'Oynatıcı sağda · yan yana',
+  right: 'Oynatıcı solda · yan yana',
 };
 
 export default function App() {
@@ -375,6 +376,7 @@ export default function App() {
             maxWidthClass={maxWidthClass}
           />
         )}
+        <SuccessorBanner />
         <GettingStartedCard onOpenConnect={() => setConnectOpen(true)} />
 
         {/* Stable grid slots preserve navigator focus and the WebGL player while layouts change. */}

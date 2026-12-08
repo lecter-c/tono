@@ -9,7 +9,7 @@ const REPEAT_LABELS = {
 } as const;
 
 /** Varsayılan düz (SVG) oynatma tuşları. 3B tuşlar yalnızca Malzeme: Fiziksel iken yüklenir. */
-export function FlatTransport() {
+export function FlatTransport({ large = false }: { large?: boolean } = {}) {
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const shuffle = usePlayerStore((s) => s.playback.shuffle);
   const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
@@ -26,7 +26,8 @@ export function FlatTransport() {
       role="group"
       aria-label="Oynatma Kontrolleri"
       data-testid="flat-transport"
-      className="flex items-center justify-center gap-2"
+      data-large={large || undefined}
+      className="tono-flat-transport flex items-center justify-center gap-2"
     >
       <IconButton label="Karıştır" title="Karıştır (S)" pressed={shuffle} onClick={() => void toggleShuffle()}>
         <Shuffle className="h-4 w-4" />

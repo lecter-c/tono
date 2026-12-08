@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
+import { hasNativeFiles, peekShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 
@@ -18,6 +19,10 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
   }
 
   const handleAddMusic = async () => {
+    if (hasNativeFiles(peekShellInfo())) {
+      await usePlayerStore.getState().connectNativeFolder();
+      return;
+    }
     if (isDirectoryPickerSupported()) {
       try {
         const picker = (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker;

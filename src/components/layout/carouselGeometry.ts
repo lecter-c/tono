@@ -91,6 +91,13 @@ export function getFlowPose(offset: number, animation: CarouselAnimation, width:
   };
 }
 
+/** Sahne (ring) modu: 'orbit' elips yörüngesini, diğer animasyonlar 3B akış pozlarını kullanır. */
+export function getStagePose(offset: number, animation: CarouselAnimation, slots: number, width: number, height: number): CarouselPose {
+  return animation === 'orbit'
+    ? getRingPose(offset, slots, width, height)
+    : getFlowPose(offset, animation, width, height, 'horizontal');
+}
+
 export function poseStyle(pose: CarouselPose) {
   return {
     width: pose.width, height: pose.height,

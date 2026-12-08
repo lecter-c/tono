@@ -41,6 +41,18 @@ export function handleRemoteCommand(cmd: string): void {
   }
 }
 
+/** Handles one parsed SSE payload; unknown commands are ignored. */
+export function handleRemoteMessage(data: { cmd?: unknown; folderId?: unknown } | null): void {
+  if (!data || typeof data.cmd !== 'string') return;
+  if (data.cmd === 'libraryChanged') {
+    if (typeof data.folderId === 'string' && data.folderId) {
+      void usePlayerStore.getState().syncNativeFolder(data.folderId, { announce: true });
+    }
+    return;
+  }
+  handleRemoteCommand(data.cmd);
+}
+
 export function startLauncherBridge(): () => void {
   let stopped = false;
   let source: EventSource | null = null;
@@ -74,8 +86,7 @@ export function startLauncherBridge(): () => void {
     es.onmessage = (ev: MessageEvent) => {
       errors = 0;
       try {
-        const data = JSON.parse(String(ev.data)) as { cmd?: unknown };
-        if (data && typeof data.cmd === 'string') handleRemoteCommand(data.cmd);
+        handleRemoteMessage(JSON.parse(String(ev.data)) as { cmd?: unknown; folderId?: unknown } | null);
       } catch {
         // ignore malformed payloads
       }

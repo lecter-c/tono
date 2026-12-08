@@ -1,5 +1,17 @@
 import { localAudioEngine } from '../../lib/localAudioEngine';
-import { clearLocalTrackRecords, getSavedDirectoryHandleEntries, loadLocalCatalogState, loadLocalTrackRecords, removeDirectoryHandle, saveDirectoryHandle, saveLocalTrackRecords, scanDirectoryAudioFiles } from '../../lib/localCatalogDb';
+import {
+  buildNativeTrack,
+  diffNativeTracks,
+  isNativeFolderKey,
+  listNativeFolders,
+  nativeFolderKey,
+  pickNativeFolder,
+  removeNativeFolder,
+  scanNativeFolder,
+  type NativeScanEntry,
+} from '../../lib/nativeLibrary';
+import { getShellInfo, hasNativeFiles } from '../../lib/nativeShell';
+import { clearLocalTrackRecords, getSavedDirectoryHandleEntries, loadLocalCatalogState, loadLocalTrackRecords, removeDirectoryHandle, saveDirectoryHandle, saveLocalTrackRecords, scanDirectoryAudioFiles, type StoredLocalTrackRecord } from '../../lib/localCatalogDb';
 import type { LocalFolder, LocalPlaylist, Track } from '../../types/spotify';
 import { ensureDiskFolderTree } from './runtime';
 import type { StoreHelpers } from './context';
@@ -11,6 +23,40 @@ export function createLocalCatalogSlice(
   helpers: StoreHelpers
 ): LocalCatalogSlice {
   const { pushToast, persistLocalCatalog, enrichLocalTracksInBackground } = helpers;
+
+  /** Applies a native scan to the catalog; existing tracks keep their (stable) ids and enriched tags. */
+  const applyNativeScan = (libId: string, name: string, entries: NativeScanEntry[]) => {
+    const key = nativeFolderKey(libId);
+    const scanned = entries.map((e) => buildNativeTrack(libId, e));
+    const existing = get().localTracks.filter((t) => t.folderId === key);
+    const { added, removed } = diffNativeTracks(existing, scanned);
+    const removedIds = new Set(removed.map((t) => t.id));
+    const folders = get().localFolders.some((f) => f.id === key)
+      ? get().localFolders.map((f) => (f.id === key ? { ...f, needsReconnect: false } : f))
+      : [
+          ...get().localFolders,
+          { id: key, name, parentId: null, kind: 'disk' as const, needsReconnect: false, createdAt: Date.now() },
+        ];
+    set((s) => ({
+      localFolders: folders,
+      localTracks: [...s.localTracks.filter((t) => !removedIds.has(t.id)), ...added],
+    }));
+    persistLocalCatalog();
+    if (added.length > 0) {
+      void saveLocalTrackRecords(
+        added.map((t) => ({
+          id: t.id,
+          name: t.name,
+          artist: t.artist,
+          durationMs: t.durationMs,
+          folderId: t.folderId ?? null,
+          relativePath: t.relativePath,
+        }))
+      ).then(() => enrichLocalTracksInBackground(added, { persistRecords: true }));
+    }
+    return { added, removed };
+  };
+
   return {
     addLocalFiles: async (files) => {
       const fileList = Array.from(files);
@@ -61,6 +107,9 @@ export function createLocalCatalogSlice(
 
     clearLocalTracks: () => {
       const { localTracks, playbackSource, mode } = get();
+      for (const f of get().localFolders) {
+        if (isNativeFolderKey(f.id) && f.parentId === null) void removeNativeFolder(f.id.slice(7));
+      }
       if (playbackSource === 'local' || mode === 'local') localAudioEngine.pause();
       localAudioEngine.revokeTracks(localTracks);
       void clearLocalTrackRecords();
@@ -85,8 +134,12 @@ export function createLocalCatalogSlice(
       ]);
 
       const restoredTracks: Track[] = [];
+      const nativeRecords = new Map<string, StoredLocalTrackRecord>();
       for (const rec of storedRecords) {
-        if (!rec.file) continue;
+        if (!rec.file) {
+          if (isNativeFolderKey(rec.folderId)) nativeRecords.set(rec.id, rec);
+          continue;
+        }
         const url = URL.createObjectURL(rec.file);
         restoredTracks.push({
           id: rec.id,
@@ -103,7 +156,7 @@ export function createLocalCatalogSlice(
       }
 
       const baseFolders: LocalFolder[] = catalog?.folders ?? [];
-      const updatedFolders: LocalFolder[] = [...baseFolders];
+      let updatedFolders: LocalFolder[] = [...baseFolders];
       const existingTrackIds = new Set(restoredTracks.map((t) => t.id));
       const scannedTracks: Track[] = [];
 
@@ -150,7 +203,50 @@ export function createLocalCatalogSlice(
         }
       }
 
-      const mergedTracks = [...restoredTracks, ...scannedTracks];
+      // Tauri shell: rebuild native folders from the app's own library list (no permission prompts).
+      const nativeTracks: Track[] = [];
+      if (hasNativeFiles(await getShellInfo())) {
+        try {
+          const registered = await listNativeFolders();
+          const keys = new Set(registered.map((f) => nativeFolderKey(f.id)));
+          updatedFolders = updatedFolders.filter((f) => !isNativeFolderKey(f.id) || keys.has(f.id));
+          for (const nf of registered) {
+            const key = nativeFolderKey(nf.id);
+            let root = updatedFolders.find((f) => f.id === key);
+            if (!root) {
+              root = { id: key, name: nf.name, parentId: null, kind: 'disk', needsReconnect: false, createdAt: Date.now() };
+              updatedFolders.push(root);
+            }
+            if (nf.exists === false) {
+              root.needsReconnect = true;
+              continue;
+            }
+            let entries: NativeScanEntry[];
+            try {
+              entries = await scanNativeFolder(nf.id);
+            } catch {
+              root.needsReconnect = true;
+              continue;
+            }
+            root.needsReconnect = false;
+            for (const entry of entries) {
+              const t = buildNativeTrack(nf.id, entry);
+              const rec = nativeRecords.get(t.id);
+              if (rec) {
+                t.name = rec.name;
+                t.artist = rec.artist;
+                t.durationMs = rec.durationMs;
+                t.tagsResolved = rec.artist !== 'Yerel Ses Dosyası' && rec.durationMs > 0;
+              }
+              nativeTracks.push(t);
+            }
+          }
+        } catch {
+          // Library list unavailable: native folders stay as persisted, without tracks.
+        }
+      }
+
+      const mergedTracks = [...restoredTracks, ...scannedTracks, ...nativeTracks];
       set((s) => ({
         localTracks: mergedTracks.length > 0 ? mergedTracks : s.localTracks,
         localFolders: updatedFolders,
@@ -159,6 +255,48 @@ export function createLocalCatalogSlice(
       }));
       void enrichLocalTracksInBackground(restoredTracks, { persistRecords: true });
       void enrichLocalTracksInBackground(scannedTracks);
+      void enrichLocalTracksInBackground(nativeTracks, { persistRecords: true });
+    },
+
+    connectNativeFolder: async () => {
+      let picked: { id: string; name: string } | null;
+      try {
+        picked = await pickNativeFolder();
+      } catch {
+        pushToast('Klasör seçilemedi.', 'error');
+        return;
+      }
+      if (!picked) return;
+      let entries: NativeScanEntry[];
+      try {
+        entries = await scanNativeFolder(picked.id);
+      } catch {
+        pushToast('Klasör taranamadı.', 'error');
+        return;
+      }
+      const { added } = applyNativeScan(picked.id, picked.name, entries);
+      set({ activeView: 'local' });
+      pushToast(
+        added.length > 0
+          ? `"${picked.name}" klasöründen ${added.length} parça eklendi.`
+          : `"${picked.name}" tarandı; yeni parça bulunamadı.`,
+        'success'
+      );
+    },
+
+    syncNativeFolder: async (libId, opts) => {
+      const folder = get().localFolders.find((f) => f.id === nativeFolderKey(libId));
+      if (!folder) return;
+      let entries: NativeScanEntry[];
+      try {
+        entries = await scanNativeFolder(libId);
+      } catch {
+        return;
+      }
+      const { added, removed } = applyNativeScan(libId, folder.name, entries);
+      if (opts?.announce && (added.length > 0 || removed.length > 0)) {
+        pushToast(`Kütüphane güncellendi: +${added.length} / −${removed.length}`, 'info');
+      }
     },
 
     connectLocalDirectory: async (dirHandle, existingKey) => {
@@ -214,6 +352,10 @@ export function createLocalCatalogSlice(
     },
 
     reconnectLocalFolder: async (folderId) => {
+      if (isNativeFolderKey(folderId)) {
+        await get().syncNativeFolder(folderId.slice(7));
+        return;
+      }
       const folder = get().localFolders.find((f) => f.id === folderId);
       if (!folder?.dirHandleKey) return;
       const entries = await getSavedDirectoryHandleEntries();
@@ -265,6 +407,8 @@ export function createLocalCatalogSlice(
       if (target.dirHandleKey && target.parentId === null) {
         void removeDirectoryHandle(target.dirHandleKey);
       }
+      const nativeRoot = isNativeFolderKey(target.id) && target.parentId === null;
+      if (nativeRoot) void removeNativeFolder(target.id.slice(7));
       set((s) => {
         const remainingFolders = s.localFolders
           .filter((f) => f.id !== folderId)
@@ -275,6 +419,7 @@ export function createLocalCatalogSlice(
         const wasSelected = s.localCatalogFilter === 'folder' && s.selectedLocalFolderId === folderId;
         return {
           localFolders: remainingFolders,
+          localTracks: nativeRoot ? s.localTracks.filter((t) => t.folderId !== folderId) : s.localTracks,
           localPlaylists: movedPlaylists,
           selectedLocalFolderId: wasSelected ? null : s.selectedLocalFolderId,
           localCatalogFilter: wasSelected ? 'all' : s.localCatalogFilter,

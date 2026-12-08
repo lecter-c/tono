@@ -3,7 +3,7 @@ import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
-export function VuMeterWidget() {
+export function VuMeterWidget({ alwaysVisible = false }: { alwaysVisible?: boolean } = {}) {
   const vuStyle = useThemeStore((s) => s.theme.layout.vuMeterStyle);
   const needleLRef = useRef<SVGLineElement>(null);
   const needleRRef = useRef<SVGLineElement>(null);
@@ -59,7 +59,9 @@ export function VuMeterWidget() {
     <div
       data-testid="vu-meter-widget"
       title="Görsel Ritim Simülasyonu (gerçek ses ölçümü değildir)"
-      className="hidden items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2 py-1 lg:flex"
+      className={`items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2 py-1 ${
+        alwaysVisible ? 'flex' : 'hidden lg:flex'
+      }`}
     >
       {vuStyle === 'analog' ? (
         <div className="flex items-center gap-1.5">

@@ -41,10 +41,10 @@ export function PlaylistStageCard({ item, index, variant, focused, playing, pinn
       onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd}
       title={`${item.name} · ${item.trackCount} parça`}
       style={variant === 'ring' ? { ...style, position: 'absolute' } : style}
-      className={`tono-playlist-card tono-pcard tono-pcard-${variant} ${variant === 'ring' ? 'tono-spatial-card' : ''} ${focused && variant === 'ring' ? 'tono-card-hero' : ''}`}>
+      className={`tono-playlist-card tono-pcard tono-pcard-${variant} ${variant === 'ring' ? 'tono-spatial-card' : ''} ${focused && variant === 'ring' ? 'tono-card-hero' : ''} ${item.opened && variant !== 'ring' ? 'tono-pcard-opened' : ''}`}>
       <PlaylistCover id={item.id} name={item.name} playing={playing} />
       <span className="tono-pcard-body">
-        <span className="tono-playlist-name tono-pcard-name">{item.name}</span>
+        <span className="tono-playlist-name tono-pcard-name" title={item.name}>{item.name}</span>
         <span className="tono-pcard-meta">
           <span>{item.trackCount} {small ? '' : 'parça'}</span>
           {!small && duration && <span>{duration}</span>}

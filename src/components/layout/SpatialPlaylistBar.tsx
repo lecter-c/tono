@@ -6,7 +6,7 @@ import { playWheelTick } from '../../lib/tactileSound';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type PlaylistBarMode } from '../../store/uiPreferencesStore';
-import { getCircularOffset, getRingCapacity, getRingPose, poseStyle } from './carouselGeometry';
+import { getCircularOffset, getRingCapacity, getStagePose, poseStyle } from './carouselGeometry';
 import { useCarouselMotion } from './useCarouselMotion';
 import { PlaylistContextMenu, type PlaylistMenuTarget } from './PlaylistContextMenu';
 import { PlaylistLayoutPicker } from './PlaylistLayoutPicker';
@@ -69,7 +69,8 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
 
   // Raf/Kenar: odak değişince kartı görünüme kaydır; klavye ile gelindiyse DOM odağını da taşı.
   useEffect(() => {
-    if (isRing || !navIntent.current) return;
+    if (isRing) { navIntent.current = null; return; }
+    if (!navIntent.current) return;
     const el = findCard(focused?.id);
     if (el) {
       el.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
@@ -77,6 +78,16 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
     }
     navIntent.current = null;
   }, [focused?.id, isRing]);
+  // Açılan liste büyürken kenarda kalmasın: görünür alana getir (büyüme geçişi bitince de).
+  const openedId = isRing ? undefined : ordered.find((p) => p.opened)?.id;
+  useEffect(() => {
+    if (!openedId) return;
+    const reveal = () => findCard(openedId)?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    reveal();
+    if (prefersReducedMotion()) return;
+    const timer = window.setTimeout(reveal, 230);
+    return () => window.clearTimeout(timer);
+  }, [openedId]);
   // Taşıma sonrası React düğümü yeniden konumlandırabilir; odağı geri ver.
   useEffect(() => {
     if (!refocusId.current) return;
@@ -171,8 +182,8 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
             {ordered.map((item, index) => {
               const offset = getCircularOffset(index, focusedIndex, count);
               // Yörüngede dolaşan kartlar için küçük bir önyükleme penceresi.
-              if (Math.abs(offset) > slots / 2 + 2) return null;
-              const pose = getRingPose(offset, slots, stage.width, stage.height);
+              if (Math.abs(offset) > Math.max(slots / 2 + 2, 5)) return null;
+              const pose = getStagePose(offset, carouselAnimation, slots, stage.width, stage.height);
               const style: CSSProperties = { ...poseStyle(pose), left: '50%', top: '50%',
                 visibility: pose.visible ? 'visible' : 'hidden', pointerEvents: pose.visible ? 'auto' : 'none' };
               return <PlaylistStageCard key={`${source}:${item.id}`} item={item} index={index} variant="ring"
@@ -182,7 +193,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
             })}
           </div> :
           <div ref={listRef} role="list" aria-label="Çalma listeleri" data-orientation={isEdge ? 'vertical' : 'horizontal'}
-            className={`tono-shelf-list tono-shelf-${variant}`}>
+            className={`tono-shelf-list tono-shelf-${variant} tono-shelf-${mode}`}>
             {ordered.map((item, index) => (
               <div key={`${source}:${item.id}`} role="listitem" className="tono-pcard-slot">
                 <PlaylistStageCard item={item} index={index} variant={variant}

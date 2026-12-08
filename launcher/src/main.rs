@@ -60,7 +60,7 @@ struct GitHubRelease {
     assets: Vec<GitHubAsset>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct GitHubAsset {
     name: String,
     browser_download_url: String,
@@ -103,6 +103,71 @@ pub fn is_newer_version(latest: &str, current: &str) -> bool {
 
 pub fn is_valid_pe_binary(bytes: &[u8]) -> bool {
     bytes.len() >= 64 * 1024 && bytes.starts_with(b"MZ")
+}
+
+/// The self-update only ever swaps in an asset named exactly `Tono.exe` (never another `.exe`,
+/// e.g. the Tauri installer that is published next to it).
+fn pick_launcher_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
+    assets.iter().find(|a| a.name.eq_ignore_ascii_case("Tono.exe"))
+}
+
+/// The installer of the new Tauri app: an asset whose name ends with `-setup.exe`.
+fn pick_setup_asset(assets: &[GitHubAsset]) -> Option<&GitHubAsset> {
+    assets.iter().find(|a| a.name.to_lowercase().ends_with("-setup.exe"))
+}
+
+/// Download URLs are used as returned by the GitHub API, but only over https from GitHub hosts.
+fn is_trusted_download_url(url: &str) -> bool {
+    url.starts_with("https://github.com/")
+}
+
+fn fetch_successor_setup() -> Result<Option<GitHubAsset>, String> {
+    let repo = github_repo();
+    if repo.is_empty() || repo.starts_with("OWNER/") {
+        return Ok(None);
+    }
+    let release: GitHubRelease = ureq::get(&format!("https://api.github.com/repos/{repo}/releases/latest"))
+        .set("User-Agent", &format!("Tono-Launcher/{APP_VERSION}"))
+        .set("Accept", "application/vnd.github+json")
+        .timeout(Duration::from_secs(6))
+        .call()
+        .map_err(|e| format!("GitHub kontrolü başarısız: {e}"))?
+        .into_json()
+        .map_err(|e| format!("GitHub yanıtı okunamadı: {e}"))?;
+    Ok(pick_setup_asset(&release.assets)
+        .filter(|a| is_trusted_download_url(&a.browser_download_url))
+        .cloned())
+}
+
+/// Downloads the Tauri installer to `%TEMP%` and starts it passively (`/P`) with restart (`/R`:
+/// the new app opens when done). The same flags `tauri-plugin-updater` uses for NSIS.
+fn install_successor() -> Result<(), String> {
+    let asset = fetch_successor_setup()?.ok_or_else(|| "Yeni Tono kurulum dosyası bulunamadı.".to_string())?;
+    let resp = ureq::get(&asset.browser_download_url)
+        .set("User-Agent", &format!("Tono-Launcher/{APP_VERSION}"))
+        .timeout(Duration::from_secs(180))
+        .call()
+        .map_err(|e| format!("Kurulum dosyası indirilemedi: {e}"))?;
+    let mut bytes = Vec::with_capacity(8 * 1024 * 1024);
+    resp.into_reader()
+        .take(200 * 1024 * 1024)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("İndirme akışı kesildi: {e}"))?;
+    if !is_valid_pe_binary(&bytes) {
+        return Err("İndirilen dosya geçerli bir kurulum dosyası değil.".into());
+    }
+    let safe_name: String = asset
+        .name
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect();
+    let path = env::temp_dir().join(safe_name);
+    fs::write(&path, &bytes).map_err(|e| classify_io_error("Kurulum dosyası yazılamadı", &path, &e))?;
+    Command::new(&path)
+        .args(["/P", "/R"])
+        .spawn()
+        .map_err(|e| format!("Kurulum başlatılamadı: {e}"))?;
+    Ok(())
 }
 
 pub fn sanitize_asset_path(raw_url: &str) -> String {
@@ -226,11 +291,7 @@ fn fetch_latest_release() -> Result<UpdateCheckResponse, String> {
         .trim_start_matches('V')
         .to_string();
 
-    let download_url = release
-        .assets
-        .iter()
-        .find(|a| a.name.eq_ignore_ascii_case("Tono.exe") || a.name.to_lowercase().ends_with(".exe"))
-        .map(|a| a.browser_download_url.clone());
+    let download_url = pick_launcher_asset(&release.assets).map(|a| a.browser_download_url.clone());
 
     let update_available =
         is_newer_version(&latest_clean, APP_VERSION) && download_url.is_some();
@@ -569,6 +630,12 @@ fn handle_window_api(mut request: tiny_http::Request) -> Option<tiny_http::Reque
         } else if body.len() > migrate::MAX_BODY {
             respond_status(request, 413);
         } else {
+            if let Some(dir) = settings::config_dir() {
+                // For the installed Tauri app, which reads (and deletes) this file on first start.
+                if let Err(e) = migrate::write_pending(&dir, &body) {
+                    window::log(&format!("could not write pending-migrate.json: {e}"));
+                }
+            }
             migrate::STORE.put(body);
             respond_status(request, 204);
         }
@@ -673,6 +740,38 @@ fn serve(server: Server, bus: RemoteBus) {
             continue;
         }
 
+        if url == "/api/app/successor" || url == "/api/app/install-successor" {
+            if !settings::origin_allowed(request_origin(&request).as_deref(), APP_URL) {
+                respond_status(request, 403);
+                continue;
+            }
+            if method == Method::Get && url == "/api/app/successor" {
+                let body = match fetch_successor_setup() {
+                    Ok(Some(a)) => serde_json::json!({ "available": true, "setupUrl": a.browser_download_url }),
+                    _ => serde_json::json!({ "available": false }),
+                };
+                let _ = request.respond(json_response(200, &body));
+            } else if method == Method::Post && url == "/api/app/install-successor" {
+                match install_successor() {
+                    Ok(()) => {
+                        let _ = request.respond(json_response(200, &serde_json::json!({ "ok": true })));
+                        thread::sleep(Duration::from_millis(300));
+                        tray::remove_icon();
+                        std::process::exit(0);
+                    }
+                    Err(error) => {
+                        let _ = request.respond(json_response(
+                            500,
+                            &serde_json::json!({ "ok": false, "error": error }),
+                        ));
+                    }
+                }
+            } else {
+                respond_status(request, 405);
+            }
+            continue;
+        }
+
         if method == Method::Post && url == "/api/shutdown" {
             let _ = request.respond(Response::from_string("bye").with_status_code(StatusCode(200)));
             tray::remove_icon();
@@ -696,6 +795,32 @@ mod tests {
         assert!(is_newer_version("1.10.0", "1.2.0"));
         assert!(!is_newer_version("1.2.0", "1.10.0"));
         assert!(is_newer_version("v2.0.0-beta.1", "1.9.9"));
+    }
+
+    fn asset(name: &str) -> GitHubAsset {
+        GitHubAsset {
+            name: name.to_string(),
+            browser_download_url: format!("https://github.com/o/r/releases/download/v1/{name}"),
+        }
+    }
+
+    #[test]
+    fn launcher_update_matches_only_exact_tono_exe() {
+        let assets = [asset("Tono_1.5.0_x64-setup.exe"), asset("other.exe"), asset("Tono.exe.sig")];
+        assert!(pick_launcher_asset(&assets).is_none());
+        let assets = [asset("Tono_1.5.0_x64-setup.exe"), asset("tono.EXE"), asset("Tono.exe")];
+        assert_eq!(pick_launcher_asset(&assets).unwrap().name, "tono.EXE");
+        assert!(pick_launcher_asset(&[]).is_none());
+    }
+
+    #[test]
+    fn successor_picks_setup_exe_only() {
+        let assets = [asset("Tono.exe"), asset("latest.json"), asset("Tono_1.5.0_x64-setup.exe.sig"), asset("Tono_1.5.0_x64-setup.exe")];
+        assert_eq!(pick_setup_asset(&assets).unwrap().name, "Tono_1.5.0_x64-setup.exe");
+        assert!(pick_setup_asset(&[asset("Tono.exe"), asset("Tono_1.5.0_x64_en-US.msi")]).is_none());
+        assert!(is_trusted_download_url("https://github.com/o/r/x"));
+        assert!(!is_trusted_download_url("http://github.com/o/r/x"));
+        assert!(!is_trusted_download_url("https://evil.example/github.com/"));
     }
 
     #[test]

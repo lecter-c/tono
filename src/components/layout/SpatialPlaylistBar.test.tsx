@@ -240,4 +240,70 @@ describe('SpatialPlaylistBar', () => {
       rerender(<SpatialPlaylistBar layout="showcase" />);
     }
   });
+
+  it('tags the shelf list with the mode class used by the stylesheet', () => {
+    const { container, rerender } = render(<SpatialPlaylistBar layout="showcase" />);
+    expect(screen.getByRole('list')).toHaveClass('tono-shelf-showcase');
+    rerender(<SpatialPlaylistBar layout="compact" />);
+    expect(screen.getByRole('list')).toHaveClass('tono-shelf-compact');
+    expect(container.querySelector('.tono-shelf-showcase')).toBeNull();
+  });
+
+  it('changes an off-center ring card transform when the stage animation changes', () => {
+    act(() => useThemeStore.getState().setLayout({ carouselAnimation: 'coverflow' }));
+    const { container } = render(<SpatialPlaylistBar layout="ring" />);
+    const side = () => (container.querySelector('[data-card-index="1"]') as HTMLElement).style.transform;
+    const coverflow = side();
+    expect(coverflow).toContain('translate3d');
+    act(() => useThemeStore.getState().setLayout({ carouselAnimation: 'fan' }));
+    expect(side()).not.toBe(coverflow);
+  });
+
+  it('marks the opened playlist as larger and keeps every card name on a single line', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<SpatialPlaylistBar layout="showcase" />);
+    await user.click(screen.getByRole('button', { name: cardLabel(DEMO_PLAYLISTS[1]) }));
+    const opened = screen.getByRole('button', { name: cardLabel(DEMO_PLAYLISTS[1]) });
+    expect(opened).toHaveAttribute('data-opened', 'true');
+    expect(opened).toHaveClass('tono-pcard-opened');
+    expect(container.querySelectorAll('.tono-pcard-opened')).toHaveLength(1);
+    expect(container.querySelectorAll('.tono-pcard[data-opened="true"]')).toHaveLength(1);
+    const names = container.querySelectorAll('.tono-pcard-name');
+    expect(names).toHaveLength(DEMO_PLAYLISTS.length);
+    names.forEach((n) => expect(n).toHaveAttribute('title', n.textContent ?? ''));
+  });
+
+  it('grows only the opened card; a focused but unopened card keeps the resting size', () => {
+    const { container } = render(<SpatialPlaylistBar layout="showcase" />);
+    const carousel = screen.getByTestId('spatial-playlist-carousel');
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    const focusedCard = container.querySelector('[data-focused="true"]') as HTMLElement;
+    expect(focusedCard).not.toBeNull();
+    expect(focusedCard).toHaveAttribute('data-card-id', DEMO_PLAYLISTS[2].id);
+    expect(focusedCard).not.toHaveClass('tono-pcard-opened');
+    expect(focusedCard).toHaveAttribute('data-opened', 'false');
+    expect(container.querySelectorAll('.tono-pcard-opened')).toHaveLength(0);
+    fireEvent.click(focusedCard);
+    expect(container.querySelectorAll('.tono-pcard-opened')).toHaveLength(1);
+    expect(focusedCard).toHaveClass('tono-pcard-opened');
+  });
+
+  it('gives every ring card an inline pose and moves focus and motion layer on step()', () => {
+    const { container } = render(<SpatialPlaylistBar layout="ring" />);
+    const layer = container.querySelector('.tono-playlist-card-layer') as HTMLElement;
+    expect(layer).not.toBeNull();
+    const cards = Array.from(layer.querySelectorAll<HTMLElement>('[data-card-index]'));
+    expect(cards.length).toBeGreaterThan(2);
+    cards.forEach((c) => {
+      expect(c.style.position).toBe('absolute');
+      expect(c.style.transform).toContain('translate3d');
+      expect(c.style.zIndex).not.toBe('');
+    });
+    expect(container.querySelectorAll('.tono-pcard-opened')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Sonraki çalma listesi' }));
+    expect(screen.getByTestId('spatial-playlist-carousel')).toHaveAttribute('data-focused-id', DEMO_PLAYLISTS[1].id);
+    expect(layer.querySelector('[data-card-id="' + DEMO_PLAYLISTS[1].id + '"]')).toHaveAttribute('data-focused', 'true');
+    expect(layer.querySelector<HTMLElement>('[data-motion]')).not.toBeNull();
+  });
 });

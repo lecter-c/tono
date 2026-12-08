@@ -14,7 +14,8 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
-import { applyUpdate, checkForUpdate, waitForUpdatedLauncher, type UpdateStatus } from '../../lib/updater';
+import { applyUpdate, checkForUpdate, updateCopy, waitForUpdatedLauncher, type UpdateStatus } from '../../lib/updater';
+import { useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipController';
@@ -50,6 +51,7 @@ export function TopBar({
 
   const [updateInfo, setUpdateInfo] = useState<UpdateStatus | null>(null);
   const [updating, setUpdating] = useState(false);
+  const shellKind = useShellInfo()?.shell;
   const [toolsOpen, setToolsOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
 
@@ -68,10 +70,13 @@ export function TopBar({
   const handleApplyUpdate = async () => {
     if (updating) return;
     setUpdating(true);
-    pushToast(`Tono v${updateInfo?.latestVersion ?? ''} indiriliyor...`, 'info');
+    const copy = updateCopy(shellKind, updateInfo?.latestVersion ?? '');
+    pushToast(copy.downloading, 'info');
     const res = await applyUpdate();
     if (res.ok) {
-      pushToast('Güncelleme uygulanıyor, yeni sürüm bekleniyor...', 'info');
+      pushToast(copy.installing, 'info');
+      // The Tauri app is closed and restarted by its installer; nothing to wait for here.
+      if (shellKind === 'tauri') return;
       const ready = await waitForUpdatedLauncher(updateInfo?.latestVersion ?? '');
       if (ready) {
         pushToast('Güncelleme hazır, Tono yenileniyor...', 'success');
@@ -193,7 +198,7 @@ export function TopBar({
             variant="secondary"
             disabled={updating}
             onClick={() => void handleApplyUpdate()}
-            title={`Tono v${updateInfo.latestVersion} sürümüne güncelle`}
+            title={updateCopy(shellKind, updateInfo.latestVersion).title}
             icon={<ArrowDownToLine className="h-3 w-3" />}
             style={{ '--tk-fg': 'var(--color-accent)' } as CSSProperties}
           >

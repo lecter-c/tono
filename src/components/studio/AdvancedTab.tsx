@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
+import { useShellInfo } from '../../lib/nativeShell';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { Button } from '../ui/kit';
@@ -13,6 +14,7 @@ export function AdvancedTab({ searchQuery }: { searchQuery: string }) {
   const exportThemeJson = useThemeStore((s) => s.exportThemeJson);
   const importThemeJson = useThemeStore((s) => s.importThemeJson);
   const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
+  const shellInfo = useShellInfo();
   const [jsonBuffer, setJsonBuffer] = useState('');
   const [jsonFeedback, setJsonFeedback] = useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export function AdvancedTab({ searchQuery }: { searchQuery: string }) {
         <textarea rows={3} value={jsonBuffer} onChange={(e) => setJsonBuffer(e.target.value)} placeholder="Tema JSON verisini buraya yapıştır..." className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-2 font-mono text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]" />
         {jsonFeedback && <p className="text-[11px] text-[var(--color-muted)]">{jsonFeedback}</p>}
       </StudioCard>
-      <WindowModeCard searchQuery={searchQuery} />
+      {shellInfo?.shell !== 'tauri' && <WindowModeCard searchQuery={searchQuery} />}
       <BackupCard searchQuery={searchQuery} />
       <Button className="w-full" onClick={() => setStudioMode('simple')}>
         Basit moda dön

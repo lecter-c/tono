@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { checkForUpdate, compareSemver, waitForUpdatedLauncher } from './updater';
+import { applyUpdate, checkForUpdate, compareSemver, updateCopy, waitForUpdatedLauncher } from './updater';
 
 describe('updater', () => {
   afterEach(() => {
@@ -69,5 +69,28 @@ describe('updater', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
     const ready = await waitForUpdatedLauncher('1.2.1', { timeoutMs: 30, intervalMs: 5 });
     expect(ready).toBe(false);
+  });
+
+  it('Tauri: kopya "indir ve yeniden başlat" der, launcher eski metni korur', () => {
+    expect(updateCopy('tauri', '1.5.0').title).toBe('Tono v1.5.0 sürümünü indir ve yeniden başlat');
+    expect(updateCopy('launcher', '1.5.0').title).toBe('Tono v1.5.0 sürümüne güncelle');
+  });
+
+  it('Tauri: applyUpdate başarıda ok, hatada JSON error alanını döndürür', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    expect(await applyUpdate()).toEqual({ ok: true });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        text: async () => JSON.stringify({ ok: false, error: 'Güncelleme indirilemedi' }),
+      })
+    );
+    expect(await applyUpdate()).toEqual({ ok: false, error: 'Güncelleme indirilemedi' });
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, text: async () => 'düz metin' }));
+    expect(await applyUpdate()).toEqual({ ok: false, error: 'düz metin' });
   });
 });

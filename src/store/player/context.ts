@@ -1,4 +1,5 @@
 import { probeDurationMs, readAudioTags } from '../../lib/audioTags';
+import { isNativeTrack, openRemoteBlob } from '../../lib/nativeLibrary';
 import { saveLocalCatalogState, saveLocalTrackRecords } from '../../lib/localCatalogDb';
 import { SpotifyAuthError } from '../../lib/spotify-api';
 import type { PlaybackState, ToastItem, Track } from '../../types/spotify';
@@ -73,7 +74,7 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
       });
       if (opts?.persistRecords) {
         const records = Array.from(batch.values())
-          .filter((e) => e.blob)
+          .filter((e) => e.blob || isNativeTrack(e.src))
           .map((e) => {
             const merged = { ...e.src, ...e.patch };
             return {
@@ -83,7 +84,8 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
               durationMs: merged.durationMs,
               folderId: merged.folderId ?? null,
               relativePath: merged.relativePath,
-              file: e.blob as Blob,
+              // Native-folder tracks stream from disk: metadata only, never the file.
+              file: isNativeTrack(e.src) ? undefined : (e.blob as Blob),
             };
           });
         if (records.length > 0) void saveLocalTrackRecords(records).catch(() => {});
@@ -96,12 +98,16 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
 
     const processOne = async (track: Track) => {
       try {
-        const blob = await (await fetch(track.localUrl as string)).blob();
+        const native = isNativeTrack(track);
+        // Native tracks: first 256 KB (+ tail on demand) via Range instead of the whole file.
+        const blob = native
+          ? await openRemoteBlob(track.localUrl as string)
+          : await (await fetch(track.localUrl as string)).blob();
         const tags = await readAudioTags(blob, track.relativePath ?? track.name);
         const probed = track.durationMs > 0 ? 0 : await probeDurationMs(track.localUrl as string);
         pending.set(track.id, {
           src: track,
-          blob,
+          blob: native ? null : blob,
           patch: {
             name: tags.title || track.name,
             artist: tags.artist || track.artist,

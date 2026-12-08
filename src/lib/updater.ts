@@ -61,8 +61,25 @@ export async function checkForUpdate(): Promise<UpdateStatus | null> {
   }
 }
 
+/** UI copy for the update button; the Tauri app downloads, installs and restarts itself. */
+export function updateCopy(shell: string | undefined, version: string) {
+  if (shell === 'tauri') {
+    return {
+      title: `Tono v${version} sürümünü indir ve yeniden başlat`,
+      downloading: `Tono v${version} indiriliyor; kurulumdan sonra yeniden başlayacak...`,
+      installing: 'Güncelleme kuruluyor, Tono birazdan yeniden açılacak...',
+    };
+  }
+  return {
+    title: `Tono v${version} sürümüne güncelle`,
+    downloading: `Tono v${version} indiriliyor...`,
+    installing: 'Güncelleme uygulanıyor, yeni sürüm bekleniyor...',
+  };
+}
+
 /**
- * Triggers Tono.exe self-update download + swap + relaunch.
+ * Triggers the host's self-update (Tauri: download + passive install + restart;
+ * old launcher: Tono.exe swap + relaunch).
  */
 export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
   try {
@@ -71,7 +88,15 @@ export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
     });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      return { ok: false, error: text || `HTTP ${res.status}` };
+      // Tauri answers failures as `{ ok: false, error }`; the old launcher as plain text.
+      let message = text;
+      try {
+        const parsed = JSON.parse(text) as { error?: unknown };
+        if (typeof parsed.error === 'string') message = parsed.error;
+      } catch {
+        /* plain text */
+      }
+      return { ok: false, error: message || `HTTP ${res.status}` };
     }
     return { ok: true };
   } catch (err) {

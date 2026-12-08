@@ -24,11 +24,11 @@ export function LayoutTab({ searchQuery }: { searchQuery: string }) {
       <LayoutPresetsCard searchQuery={searchQuery} />
       <StudioCard title="Yerleşim & Çark Animasyonu" searchQuery={searchQuery} keywords="konum dock kenar çubuğu karusel ilerleme">
         <div className="space-y-2">
-          <div className="text-[11px] text-[var(--color-muted)]">Liste & Oynatıcı Konumu</div>
+          <div className="text-[11px] text-[var(--color-muted)]">Oynatıcı Konumu</div>
           <OptionGrid options={DOCK_POS_OPTIONS} value={theme.layout.listDockPosition} onChange={(listDockPosition) => setLayout({ listDockPosition })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">Kenar Çubuğu</div>
           <OptionGrid cols={3} options={SIDEBAR_OPTIONS} value={theme.layout.sidebarPosition} onChange={(sidebarPosition) => setLayout({ sidebarPosition })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">3D Çark Animasyonu</div>
+          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Sahne Animasyonu (Çalma listesi · Sahne modu)</div>
           <OptionGrid options={CAROUSEL_OPTIONS} value={theme.layout.carouselAnimation} onChange={(carouselAnimation) => setLayout({ carouselAnimation })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">İlerleme Çubuğu</div>
           <OptionGrid options={PROGRESS_OPTIONS} value={theme.layout.progressStyle} onChange={(progressStyle) => setLayout({ progressStyle })} />

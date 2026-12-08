@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { getAutostart, setAutostart, useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { OptionGrid, ToggleRow } from './StudioPrimitives';
@@ -15,6 +17,30 @@ export function DisplayComfortControls() {
 
   const trackNotifications = useUiPreferencesStore((s) => s.trackNotifications);
   const setTrackNotifications = useUiPreferencesStore((s) => s.setTrackNotifications);
+
+  const shellInfo = useShellInfo();
+  const autostartAvailable = shellInfo?.shell === 'tauri' && shellInfo.features.includes('autostart');
+  const [autostart, setAutostartState] = useState(false);
+
+  useEffect(() => {
+    if (!autostartAvailable) return;
+    let alive = true;
+    void getAutostart().then((enabled) => {
+      if (alive && enabled !== null) setAutostartState(enabled);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [autostartAvailable]);
+
+  const onToggleAutostart = async (next: boolean) => {
+    const ok = await setAutostart(next);
+    if (ok) {
+      setAutostartState(next);
+    } else {
+      usePlayerStore.getState().pushToast('Başlangıç ayarı değiştirilemedi.', 'error');
+    }
+  };
 
   const onToggleNotifications = async (next: boolean) => {
     if (!next) {
@@ -53,6 +79,12 @@ export function DisplayComfortControls() {
         <div className="mt-3">
           <ToggleRow label="Şimdi çalıyor bildirimi" checked={trackNotifications} onChange={onToggleNotifications} />
           <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono arka plandayken parça değişince Windows bildirimi gösterir.</p>
+        </div>
+      )}
+      {autostartAvailable && (
+        <div className="mt-3">
+          <ToggleRow label="Windows ile başlat" checked={autostart} onChange={onToggleAutostart} />
+          <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono oturum açınca tepside sessizce başlar.</p>
         </div>
       )}
       {performanceGuardActive && (

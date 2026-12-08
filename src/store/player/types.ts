@@ -97,6 +97,10 @@ export interface PlayerStoreState {
   hydrateLocalCatalog: () => Promise<void>;
   connectLocalDirectory: (dirHandle: FileSystemDirectoryHandle, existingKey?: string) => Promise<void>;
   reconnectLocalFolder: (folderId: string) => Promise<void>;
+  /** Tauri shell: native folder dialog -> scan -> tracks streamed from disk (no permission prompts). */
+  connectNativeFolder: () => Promise<void>;
+  /** Re-scans a registered native folder (`folderId` is the library id, without the `native:` prefix). */
+  syncNativeFolder: (folderId: string, opts?: { announce?: boolean }) => Promise<void>;
   setLocalCatalogFilter: (
     filter: 'all' | 'liked' | 'playlist' | 'folder',
     targetId?: string | null
@@ -191,6 +195,8 @@ export type LocalCatalogSlice = Pick<
   | 'hydrateLocalCatalog'
   | 'connectLocalDirectory'
   | 'reconnectLocalFolder'
+  | 'connectNativeFolder'
+  | 'syncNativeFolder'
   | 'setLocalCatalogFilter'
   | 'createLocalFolder'
   | 'renameLocalFolder'

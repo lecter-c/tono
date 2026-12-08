@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { CarouselAnimation } from '../../types/theme';
 import type { PlaylistBarMode } from '../../store/uiPreferencesStore';
-import { getCircularOffset, getFlowPose, getRingPose, poseStyle } from './carouselGeometry';
+import { getCircularOffset, getStagePose, poseStyle } from './carouselGeometry';
 
 interface MotionOptions {
   key: string; count: number; focus: number; slots: number;
@@ -22,7 +22,7 @@ export function useCarouselMotion(options: MotionOptions) {
     }
     // Yalnızca Sahne (halka) kare başına DOM hareketi kullanır; raf/kenar native scroll'dur.
     if (options.mode !== 'ring') return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = document.documentElement.dataset.reduceMotion === 'true' || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     let raf = 0, lastTime = 0;
     const draw = (now: number) => {
       const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
@@ -32,9 +32,7 @@ export function useCarouselMotion(options: MotionOptions) {
       if (settled) state.position = state.target;
       for (const card of layerRef.current?.querySelectorAll<HTMLElement>('[data-card-index]') ?? []) {
         const offset = getCircularOffset(Number(card.dataset.cardIndex), state.position, options.count);
-        const pose = options.mode === 'ring'
-          ? getRingPose(offset, options.slots, options.width, options.height)
-          : getFlowPose(offset, options.animation, options.width, options.height, options.mode === 'leftFlow' ? 'left' : options.mode === 'rightFlow' ? 'right' : 'horizontal');
+        const pose = getStagePose(offset, options.animation, options.slots, options.width, options.height);
         const style = poseStyle(pose);
         card.style.transform = style.transform;
         card.style.opacity = String(style.opacity);

@@ -57,10 +57,10 @@ export const SHELL_OPTIONS: Array<{ value: ShellDesign; label: string }> = [
 ];
 
 export const DOCK_POS_OPTIONS: Array<{ value: ListDockPosition; label: string }> = [
-  { value: 'top', label: 'Üstte' },
-  { value: 'left', label: 'Solda (Yan)' },
-  { value: 'right', label: 'Sağda (Yan)' },
-  { value: 'bottom', label: 'Altta' },
+  { value: 'top', label: 'Altta' },
+  { value: 'bottom', label: 'Üstte' },
+  { value: 'right', label: 'Solda (yan yana)' },
+  { value: 'left', label: 'Sağda (yan yana)' },
 ];
 
 export const SIDEBAR_OPTIONS: Array<{ value: SidebarPosition; label: string }> = [
