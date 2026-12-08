@@ -4,6 +4,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { Box, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, SwatchBook, Undo2, X } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { SimpleStudioPanel } from './SimpleStudioPanel';
 import { ColorFontTab } from './ColorFontTab';
 import { Deck3DTab } from './Deck3DTab';
 import { LayoutCodeTab } from './LayoutCodeTab';
@@ -31,6 +32,9 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const canRedo = useThemeStore((s) => s.futureThemes.length > 0);
   const workspaceDensity = useUiPreferencesStore((s) => s.workspaceDensity);
   const setWorkspaceDensity = useUiPreferencesStore((s) => s.setWorkspaceDensity);
+  const studioMode = useUiPreferencesStore((s) => s.studioMode);
+  const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
+  const simple = studioMode === 'simple';
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
@@ -80,6 +84,28 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             </div>
 
             <div className="flex items-center justify-between rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 px-2.5 py-1.5 text-[11px]">
+              <span className="text-[var(--color-muted)]">Mod</span>
+              <div className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
+                {(['simple', 'advanced'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setStudioMode(m)}
+                    aria-pressed={studioMode === m}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      studioMode === m
+                        ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
+                        : 'text-[var(--color-muted)]'
+                    }`}
+                  >
+                    {m === 'simple' ? 'Basit' : 'Gelişmiş'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!simple && (
+            <div className="flex items-center justify-between rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 px-2.5 py-1.5 text-[11px]">
               <span className="text-[var(--color-muted)]">Çalışma Alanı</span>
               <div className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
                 <button
@@ -106,7 +132,9 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 </button>
               </div>
             </div>
+            )}
 
+            {!simple && (
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-muted)]" />
               <input
@@ -122,8 +150,12 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 </button>
               )}
             </div>
+            )}
           </div>
 
+          {simple ? (
+          <SimpleStudioPanel onShowAdvanced={() => setStudioMode('advanced')} />
+          ) : (
           <Tabs.Root defaultValue="3d" className="flex min-h-0 flex-1 flex-col">
             <Tabs.List className="grid grid-cols-5 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 p-1.5 text-[10px]">
               {TAB_ITEMS.map(({ value, label, Icon }) => (
@@ -146,6 +178,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
               <Tabs.Content value="layoutCode" className="outline-none"><LayoutCodeTab searchQuery={searchQuery} /></Tabs.Content>
             </div>
           </Tabs.Root>
+          )}
 
           <div className="flex items-center justify-between border-t border-[var(--color-border)] bg-[var(--color-bg)]/80 px-4 py-2.5">
             <span className="text-[11px] text-[var(--color-muted)]">

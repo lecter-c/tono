@@ -192,7 +192,15 @@ function ShaderPlane({ mode }: { mode: ShaderBgMode }) {
   );
 }
 
-export function ShaderBackground({ mode }: { mode: ShaderBgMode }) {
+function InvalidateOnChange({ paused }: { paused: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    invalidate();
+  }, [paused, invalidate]);
+  return null;
+}
+
+export function ShaderBackground({ mode, paused = false }: { mode: ShaderBgMode; paused?: boolean }) {
   const dpr = useRenderDpr('background');
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -205,9 +213,11 @@ export function ShaderBackground({ mode }: { mode: ShaderBgMode }) {
 
   return (
     <Canvas
+      frameloop={paused ? 'demand' : 'always'}
       dpr={dpr}
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false }}
     >
+      <InvalidateOnChange paused={paused} />
       <ShaderPlane mode={mode} />
     </Canvas>
   );

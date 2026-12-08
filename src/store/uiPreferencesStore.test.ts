@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { UI_PREFS_STORAGE_KEY, useUiPreferencesStore } from './uiPreferencesStore';
 
 describe('uiPreferencesStore', () => {
@@ -32,5 +32,74 @@ describe('uiPreferencesStore', () => {
     useUiPreferencesStore.getState().toggleShowRemainingTime();
     expect(useUiPreferencesStore.getState().showRemainingTime).toBe(true);
     expect(localStorage.getItem(UI_PREFS_STORAGE_KEY)).toContain('"workspaceDensity":"wide"');
+  });
+
+  it('persists motion preference and guard toggle', () => {
+    useUiPreferencesStore.getState().setMotionPreference('reduced');
+    useUiPreferencesStore.getState().setPerformanceGuardEnabled(false);
+    const saved = JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!);
+    expect(saved.motionPreference).toBe('reduced');
+    expect(saved.performanceGuardEnabled).toBe(false);
+  });
+
+  it('falls back to defaults for invalid persisted motion values', async () => {
+    localStorage.setItem(
+      UI_PREFS_STORAGE_KEY,
+      JSON.stringify({ motionPreference: 'bogus', performanceGuardEnabled: 'yes' })
+    );
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().motionPreference).toBe('system');
+    expect(mod.useUiPreferencesStore.getState().performanceGuardEnabled).toBe(true);
+  });
+
+  it('keeps performance guard session state out of localStorage', () => {
+    const st = useUiPreferencesStore.getState();
+    expect(st.performanceGuardActive).toBe(false);
+    st.activatePerformanceGuard('fps');
+    expect(useUiPreferencesStore.getState().performanceGuardActive).toBe(true);
+    expect(useUiPreferencesStore.getState().performanceGuardReason).toBe('fps');
+    useUiPreferencesStore.getState().setMotionPreference('full');
+    useUiPreferencesStore.getState().clearPerformanceGuard();
+    expect(useUiPreferencesStore.getState().performanceGuardActive).toBe(false);
+    expect(useUiPreferencesStore.getState().performanceGuardDismissed).toBe(true);
+    const raw = localStorage.getItem(UI_PREFS_STORAGE_KEY)!;
+    expect(raw).not.toContain('performanceGuardActive');
+    expect(raw).not.toContain('performanceGuardDismissed');
+    expect(raw).not.toContain('performanceGuardReason');
+  });
+
+  it('defaults new users to simple studio with onboarding pending', async () => {
+    localStorage.clear();
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().studioMode).toBe('simple');
+    expect(mod.useUiPreferencesStore.getState().onboardingDismissed).toBe(false);
+  });
+
+  it('migrates existing users to advanced studio with onboarding dismissed', async () => {
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify({ workspaceDensity: 'wide' }));
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().studioMode).toBe('advanced');
+    expect(mod.useUiPreferencesStore.getState().onboardingDismissed).toBe(true);
+  });
+
+  it('treats a first run with prior Tono data as an existing user', async () => {
+    localStorage.clear();
+    localStorage.setItem('deck.theme.v2', '{}');
+    vi.resetModules();
+    const mod = await import('./uiPreferencesStore');
+    expect(mod.useUiPreferencesStore.getState().studioMode).toBe('advanced');
+    expect(mod.useUiPreferencesStore.getState().onboardingDismissed).toBe(true);
+    localStorage.clear();
+  });
+
+  it('persists studio mode and onboarding dismissal', () => {
+    useUiPreferencesStore.getState().setStudioMode('advanced');
+    useUiPreferencesStore.getState().dismissOnboarding();
+    const saved = JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!);
+    expect(saved.studioMode).toBe('advanced');
+    expect(saved.onboardingDismissed).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { PLAYLIST_LAYOUT_OPTIONS, useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import { DisplayComfortControls } from './DisplayComfortControls';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import { CAROUSEL_OPTIONS, DOCK_POS_OPTIONS, PROGRESS_OPTIONS, SIDEBAR_OPTIONS, VU_METER_OPTIONS, ZEN_SCALE_OPTIONS } from './studioOptionsLayout';
 
@@ -14,17 +15,14 @@ export function LayoutCodeTab({ searchQuery }: { searchQuery: string }) {
 
   const playlistBarMode = useUiPreferencesStore((s) => s.playlistBarMode);
   const setPlaylistBarMode = useUiPreferencesStore((s) => s.setPlaylistBarMode);
-  const renderQuality = useUiPreferencesStore((s) => s.renderQuality);
-  const setRenderQuality = useUiPreferencesStore((s) => s.setRenderQuality);
   const [jsonBuffer, setJsonBuffer] = useState('');
   const [jsonFeedback, setJsonFeedback] = useState<string | null>(null);
 
   return (
     <div className="space-y-3">
-      <StudioCard title="Liste Sahnesi & Ekran Netliği" searchQuery={searchQuery} keywords="yerel spotify halka sol sağ akış dpi çözünürlük kalite performans">
+      <StudioCard title="Liste Sahnesi & Ekran Netliği" searchQuery={searchQuery} keywords="yerel spotify halka sol sağ akış dpi çözünürlük kalite performans hareket animasyon azalt koruma pil">
         <OptionGrid options={PLAYLIST_LAYOUT_OPTIONS} value={playlistBarMode} onChange={setPlaylistBarMode} />
-        <div className="mt-3 mb-2 text-[11px] text-[var(--color-muted)]">Çizim Kalitesi</div>
-        <OptionGrid cols={3} options={[{ value: 'auto' as const, label: 'Otomatik' }, { value: 'sharp' as const, label: 'Net' }, { value: 'performance' as const, label: 'Performans' }]} value={renderQuality} onChange={setRenderQuality} />
+        <DisplayComfortControls />
         <p className="mt-2 text-[11px] text-[var(--color-muted)]">DPI ve monitör değişimleri otomatik izlenir. Dar alanlarda liste kompakt rafa dönüşür; seçimin korunur.</p>
       </StudioCard>
       <StudioCard title="Yerleşim & Çark Animasyonu" searchQuery={searchQuery} keywords="konum dock kenar çubuğu karusel ilerleme">

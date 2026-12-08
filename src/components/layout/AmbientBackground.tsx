@@ -1,6 +1,7 @@
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
+import { useStaticBackground } from '../../hooks/useMotion';
 import { SHOWCASE_3D_MODES } from '../zen/Showcase3DCanvas';
 import { Ambient3DCanvas } from './Ambient3DCanvas';
 import { ShaderBackground, type ShaderBgMode } from './ShaderBackground';
@@ -37,6 +38,7 @@ export function AmbientBackground({ zenMode = false }: { zenMode?: boolean }) {
   const visualizerStyle = useThemeStore((s) => s.theme.layout.visualizerStyle);
   const balanceBackground = useZenPreferencesStore((s) => s.balanceBackground);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
+  const staticBg = useStaticBackground();
 
   const is3DViz =
     visualizerStyle === 'sculpture3d' ||
@@ -59,9 +61,9 @@ export function AmbientBackground({ zenMode = false }: { zenMode?: boolean }) {
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-300"
           style={{ opacity: effectiveIntensity }}
         >
-          {isShader && <ShaderBackground mode={mode as ShaderBgMode} />}
-          {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} />}
-          {is3D && <Ambient3DCanvas mode={mode} />}
+          {isShader && <ShaderBackground mode={mode as ShaderBgMode} paused={staticBg} />}
+          {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} paused={staticBg} />}
+          {is3D && <Ambient3DCanvas mode={mode} paused={staticBg} />}
       {mode === 'aurora' && (
         <>
           <div

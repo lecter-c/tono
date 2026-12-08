@@ -6,7 +6,10 @@ import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 
 describe('CustomizationStudio', () => {
-  beforeEach(() => useThemeStore.getState().resetTheme());
+  beforeEach(() => {
+    useThemeStore.getState().resetTheme();
+    useUiPreferencesStore.getState().setStudioMode('advanced');
+  });
 
   it('switches between customization tabs and updates 3D button shape', async () => {
     const user = userEvent.setup();
@@ -51,5 +54,15 @@ describe('CustomizationStudio', () => {
     await user.click(screen.getByRole('tab', { name: /Temalar/i }));
     expect(screen.getAllByTestId('theme-deck-preview').length).toBeGreaterThanOrEqual(18);
     expect(container.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('hides the tabs in simple mode until all settings are requested', async () => {
+    const user = userEvent.setup();
+    useUiPreferencesStore.getState().setStudioMode('simple');
+    render(<CustomizationStudio open onOpenChange={() => {}} />);
+    expect(screen.queryByRole('tab')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Tüm ayarlar' }));
+    expect(screen.getByRole('tab', { name: /Düzen/i })).toBeInTheDocument();
+    expect(useUiPreferencesStore.getState().studioMode).toBe('advanced');
   });
 });

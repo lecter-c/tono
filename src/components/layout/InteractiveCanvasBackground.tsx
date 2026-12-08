@@ -26,7 +26,7 @@ function hexToRgb(hex: string): [number, number, number] {
   return [56, 189, 248];
 }
 
-export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode }) {
+export function InteractiveCanvasBackground({ mode, paused = false }: { mode: InteractiveBgMode; paused?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dpr = useRenderDpr('background');
 
@@ -64,7 +64,7 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
       pointer.tx = e.clientX;
       pointer.ty = e.clientY;
       pointer.active = true;
-      if (mode === 'fluidTrail') {
+      if (mode === 'fluidTrail' && !paused) {
         for (let i = 0; i < 2; i++) {
           trail.push({
             x: e.clientX + (Math.random() - 0.5) * 10,
@@ -277,7 +277,7 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
         }
       }
 
-      rafId = requestAnimationFrame(render);
+      if (!paused) rafId = requestAnimationFrame(render);
     };
 
     rafId = requestAnimationFrame(render);
@@ -288,7 +288,7 @@ export function InteractiveCanvasBackground({ mode }: { mode: InteractiveBgMode 
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
     };
-  }, [mode, dpr]);
+  }, [mode, dpr, paused]);
 
   return <canvas ref={canvasRef} className="h-full w-full" />;
 }

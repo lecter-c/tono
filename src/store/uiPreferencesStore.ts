@@ -12,6 +12,9 @@ export const PLAYLIST_LAYOUT_OPTIONS: Array<{ value: PlaylistBarMode; label: str
   { value: 'rightFlow', label: 'Sağ Akış' },
   { value: 'ring', label: 'Halka Sahne' },
 ];
+export type MotionPreference = 'system' | 'reduced' | 'full';
+export type StudioMode = 'simple' | 'advanced';
+export type PerformanceGuardReason = 'fps' | 'battery';
 export type PlaylistGlyphId = 'none' | 'disc' | 'wave' | 'diamond' | 'spark';
 
 export interface PlaylistBadge {
@@ -29,6 +32,10 @@ export interface UiPreferencesData {
   pinnedQueuePanel: boolean;
   showRemainingTime: boolean;
   showLocalWaveform: boolean;
+  motionPreference: MotionPreference;
+  performanceGuardEnabled: boolean;
+  studioMode: StudioMode;
+  onboardingDismissed: boolean;
 }
 
 function defaultData(): UiPreferencesData {
@@ -42,6 +49,10 @@ function defaultData(): UiPreferencesData {
     pinnedQueuePanel: false,
     showRemainingTime: false,
     showLocalWaveform: true,
+    motionPreference: 'system',
+    performanceGuardEnabled: true,
+    studioMode: 'simple',
+    onboardingDismissed: false,
   };
 }
 
@@ -50,11 +61,33 @@ function clampSplit(v: number): number {
   return Math.min(0.74, Math.max(0.46, Math.round(v * 100) / 100));
 }
 
+// Keys other Tono stores write only after real use; any of them means this is not a first run.
+const PRIOR_USE_STORAGE_KEYS = [
+  'deck.theme.v2',
+  'deck.theme.v1',
+  'deck.spotify.tokens.v1',
+  'deck.spotify.client_id',
+  'tono.history.v1',
+];
+
+function hasPriorUse(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return PRIOR_USE_STORAGE_KEYS.some((key) => localStorage.getItem(key) !== null);
+  } catch {
+    return false;
+  }
+}
+
 function loadPersisted(): UiPreferencesData {
   try {
     const raw =
       typeof localStorage !== 'undefined' ? localStorage.getItem(UI_PREFS_STORAGE_KEY) : null;
-    if (!raw) return defaultData();
+    if (!raw) {
+      return hasPriorUse()
+        ? { ...defaultData(), studioMode: 'advanced', onboardingDismissed: true }
+        : defaultData();
+    }
     const parsed = JSON.parse(raw) as Partial<UiPreferencesData> | null;
     if (!parsed || typeof parsed !== 'object') return defaultData();
     return {
@@ -74,6 +107,19 @@ function loadPersisted(): UiPreferencesData {
       showRemainingTime: Boolean(parsed.showRemainingTime),
       showLocalWaveform:
         typeof parsed.showLocalWaveform === 'boolean' ? parsed.showLocalWaveform : true,
+      motionPreference:
+        parsed.motionPreference === 'reduced' || parsed.motionPreference === 'full'
+          ? parsed.motionPreference
+          : 'system',
+      performanceGuardEnabled:
+        typeof parsed.performanceGuardEnabled === 'boolean' ? parsed.performanceGuardEnabled : true,
+      // Existing users (saved record without these fields) keep the full studio and skip onboarding.
+      studioMode:
+        parsed.studioMode === 'simple' || parsed.studioMode === 'advanced'
+          ? parsed.studioMode
+          : 'advanced',
+      onboardingDismissed:
+        typeof parsed.onboardingDismissed === 'boolean' ? parsed.onboardingDismissed : true,
     };
   } catch {
     return defaultData();
@@ -100,12 +146,27 @@ export interface UiPreferencesStore extends UiPreferencesData {
   setPinnedQueuePanel: (pinned: boolean) => void;
   toggleShowRemainingTime: () => void;
   setShowLocalWaveform: (show: boolean) => void;
+  setStudioMode: (mode: StudioMode) => void;
+  dismissOnboarding: () => void;
+  setMotionPreference: (pref: MotionPreference) => void;
+  setPerformanceGuardEnabled: (enabled: boolean) => void;
+  activatePerformanceGuard: (reason: PerformanceGuardReason) => void;
+  clearPerformanceGuard: () => void;
   resetUiPreferences: () => void;
 }
 
+/** Session-only state; never written to localStorage. */
+export interface PerformanceGuardSession {
+  performanceGuardActive: boolean;
+  performanceGuardReason: PerformanceGuardReason | null;
+  performanceGuardDismissed: boolean;
+}
+
+export type UiPreferencesState = UiPreferencesStore & PerformanceGuardSession;
+
 const initial = loadPersisted();
 
-export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
+export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
   const commit = (patch: Partial<UiPreferencesData>, save = true) => {
     const cur = get();
     const next: UiPreferencesData = {
@@ -121,6 +182,14 @@ export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
         patch.showRemainingTime !== undefined ? patch.showRemainingTime : cur.showRemainingTime,
       showLocalWaveform:
         patch.showLocalWaveform !== undefined ? patch.showLocalWaveform : cur.showLocalWaveform,
+      motionPreference: patch.motionPreference ?? cur.motionPreference,
+      performanceGuardEnabled:
+        patch.performanceGuardEnabled !== undefined
+          ? patch.performanceGuardEnabled
+          : cur.performanceGuardEnabled,
+      studioMode: patch.studioMode ?? cur.studioMode,
+      onboardingDismissed:
+        patch.onboardingDismissed !== undefined ? patch.onboardingDismissed : cur.onboardingDismissed,
     };
     set(next);
     if (save) persist(next);
@@ -128,6 +197,9 @@ export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
 
   return {
     ...initial,
+    performanceGuardActive: false,
+    performanceGuardReason: null,
+    performanceGuardDismissed: false,
     setRenderQuality: (renderQuality) => commit({ renderQuality }),
     setWorkspaceDensity: (workspaceDensity) => commit({ workspaceDensity }),
     setSideSplitRatio: (ratio, save = true) => commit({ sideSplitRatio: clampSplit(ratio) }, save),
@@ -150,6 +222,18 @@ export const useUiPreferencesStore = create<UiPreferencesStore>((set, get) => {
     setPinnedQueuePanel: (pinnedQueuePanel) => commit({ pinnedQueuePanel }),
     toggleShowRemainingTime: () => commit({ showRemainingTime: !get().showRemainingTime }),
     setShowLocalWaveform: (showLocalWaveform) => commit({ showLocalWaveform }),
+    setStudioMode: (studioMode) => commit({ studioMode }),
+    dismissOnboarding: () => commit({ onboardingDismissed: true }),
+    setMotionPreference: (motionPreference) => commit({ motionPreference }),
+    setPerformanceGuardEnabled: (performanceGuardEnabled) => commit({ performanceGuardEnabled }),
+    activatePerformanceGuard: (reason) =>
+      set({ performanceGuardActive: true, performanceGuardReason: reason }),
+    clearPerformanceGuard: () =>
+      set({
+        performanceGuardActive: false,
+        performanceGuardReason: null,
+        performanceGuardDismissed: true,
+      }),
     resetUiPreferences: () => {
       const fresh = defaultData();
       set(fresh);

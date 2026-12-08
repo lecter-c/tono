@@ -9,6 +9,12 @@ interface SpotifyConnectModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const CLIENT_ID_PATTERN = /^[0-9a-f]{32}$/i;
+
+export function isValidClientId(value: string): boolean {
+  return CLIENT_ID_PATTERN.test(value.trim());
+}
+
 export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalProps) {
   const mode = usePlayerStore((s) => s.mode);
   const sessionMode = usePlayerStore((s) => s.sessionMode);
@@ -20,6 +26,8 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
   const [connecting, setConnecting] = useState(false);
 
   const redirectUri = typeof window !== 'undefined' ? getRedirectUri() : 'http://127.0.0.1:5173/callback';
+  const trimmedId = clientId.trim();
+  const clientIdInvalid = trimmedId.length > 0 && !isValidClientId(trimmedId);
 
   const handleCopy = async () => {
     try {
@@ -34,6 +42,10 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
   const handleConnect = async () => {
     if (!clientId.trim()) {
       pushToast('Lütfen Spotify Client ID girin.', 'error');
+      return;
+    }
+    if (!isValidClientId(clientId)) {
+      pushToast('Client ID 32 karakterlik bir kod olmalı (0-9, a-f).', 'error');
       return;
     }
     setConnecting(true);
@@ -108,8 +120,15 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
             placeholder="Örn: 4c9a8b7d..."
-            className="mb-4 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+            aria-invalid={clientIdInvalid}
+            aria-describedby="spotify-client-id-hint"
+            className={`w-full rounded-md border bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] ${clientIdInvalid ? 'border-rose-500/70' : 'border-[var(--color-border)]'}`}
           />
+          <p id="spotify-client-id-hint" className={`mt-1 mb-4 text-[11px] ${clientIdInvalid ? 'text-rose-400' : 'text-[var(--color-muted)]'}`}>
+            {clientIdInvalid
+              ? "Client ID 32 karakterlik bir kod olmalı (0-9, a-f). Dashboard'daki 'Client ID' alanını kopyala."
+              : 'Dashboard → uygulaman → Settings → Client ID.'}
+          </p>
 
           <div className="flex items-center justify-between gap-2">
             {sessionMode === 'spotify' || mode === 'spotify' ? (
@@ -132,7 +151,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
 
             <button
               type="button"
-              disabled={connecting}
+              disabled={connecting || !isValidClientId(clientId)}
               onClick={() => void handleConnect()}
               className="deck-glow-box rounded-md bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-black transition-transform active:scale-95 disabled:opacity-60"
             >

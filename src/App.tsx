@@ -28,6 +28,9 @@ import { usePlayerStore } from './store/playerStore';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import { startHistoryRecording } from './store/historyStore';
 import type { ListDockPosition } from './types/theme';
+import { useReducedMotion } from './hooks/useMotion';
+import { usePerformanceGuard } from './hooks/usePerformanceGuard';
+import { GettingStartedCard } from './components/onboarding/GettingStartedCard';
 import { useElementSize } from './hooks/useElementSize';
 import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
 
@@ -72,6 +75,12 @@ export default function App() {
   const sideSplitRatio = useUiPreferencesStore((s) => s.sideSplitRatio);
   const setSideSplitRatio = useUiPreferencesStore((s) => s.setSideSplitRatio);
   const pinnedQueuePanel = useUiPreferencesStore((s) => s.pinnedQueuePanel);
+
+  const reducedMotion = useReducedMotion();
+  usePerformanceGuard();
+  useEffect(() => {
+    document.documentElement.dataset.reduceMotion = reducedMotion ? 'true' : 'false';
+  }, [reducedMotion]);
 
   const toggleStudio = useCallback(() => setStudioOpen((v) => !v), []);
   const toggleZen = useCallback(() => setZenMode((v) => !v), []);
@@ -329,6 +338,7 @@ export default function App() {
             maxWidthClass={maxWidthClass}
           />
         )}
+        <GettingStartedCard onOpenConnect={() => setConnectOpen(true)} />
 
         {/* Stable grid slots preserve navigator focus and the WebGL player while layouts change. */}
         <div

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useRenderDpr } from '../../hooks/useRenderDpr';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
@@ -195,7 +195,15 @@ function ParticlesScene() {
   );
 }
 
-export function Ambient3DCanvas({ mode }: { mode: Scene3DMode }) {
+function InvalidateOnChange({ paused }: { paused: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    invalidate();
+  }, [paused, invalidate]);
+  return null;
+}
+
+export function Ambient3DCanvas({ mode, paused = false }: { mode: Scene3DMode; paused?: boolean }) {
   const dpr = useRenderDpr('background');
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -208,10 +216,12 @@ export function Ambient3DCanvas({ mode }: { mode: Scene3DMode }) {
 
   return (
     <Canvas
+      frameloop={paused ? 'demand' : 'always'}
       dpr={dpr}
       camera={{ position: [0, 0, 7.5], fov: 48, near: 0.1, far: 40 }}
       gl={{ antialias: true, powerPreference: 'high-performance', alpha: true }}
     >
+      <InvalidateOnChange paused={paused} />
       <ambientLight intensity={0.45} />
       <directionalLight position={[4, 6, 5]} intensity={1.2} />
       {mode === 'orbs3d' && <OrbsScene />}

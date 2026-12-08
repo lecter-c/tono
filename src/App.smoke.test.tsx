@@ -35,7 +35,7 @@ describe('App smoke test', () => {
 
   it('renders the Tono shell without images', () => {
     const { container } = render(<App />);
-    expect(screen.getByText(/Tono/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Tono/i).length).toBeGreaterThan(0);
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 });
