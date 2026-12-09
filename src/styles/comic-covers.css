@@ -164,3 +164,10 @@
 }
 @container (max-width: 1099px) { :root .tono-shelf-showcase .tono-shelf-hint { display: none; } }
 @container (max-width: 899px) { :root .tono-shelf-showcase .tono-shelf-hint { display: none; } }
+
+/* Raf boş durumu: liste boş durumuyla aynı dil (Bangers başlık, kesik çizgili çerçeve, eylem). */
+:root .tono-shelf-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto; padding: 16px 28px; text-align: center; border: var(--ink-w, 3px) dashed var(--line, var(--ink)); color: var(--color-text); }
+:root .tono-shelf-empty__title { margin: 0; font-family: var(--font-comic, 'Bangers', sans-serif); font-weight: 400; font-size: 1.5rem; letter-spacing: .03em; text-transform: uppercase; }
+:root .tono-shelf-empty__btn { padding: 4px 14px; font-family: var(--font-comic, 'Bangers', sans-serif); font-size: 1rem; letter-spacing: .05em; color: var(--ink); background: var(--c-yellow); border: var(--ink-w, 3px) solid var(--line, var(--ink)); border-radius: 0; box-shadow: var(--sh-2); cursor: pointer; }
+:root .tono-shelf-empty__btn:hover { background: var(--paper-white); }
+:root .tono-shelf-empty__btn:active { box-shadow: none; transform: translate(2px, 2px); }

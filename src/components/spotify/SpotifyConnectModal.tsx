@@ -182,14 +182,22 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
               </span>
             )}
 
-            <button
-              type="button"
-              disabled={connecting || !isValidClientId(clientId)}
-              onClick={() => void handleConnect()}
-              className="tm-btn tm-btn--primary"
-            >
-              {connecting ? 'Yönlendiriliyor...' : 'Spotify ile Bağlan'}
-            </button>
+            <div className="tm-connect">
+              <button
+                type="button"
+                disabled={connecting || !isValidClientId(clientId)}
+                aria-describedby={!trimmedId ? 'spotify-connect-reason' : undefined}
+                onClick={() => void handleConnect()}
+                className="tm-btn tm-btn--primary"
+              >
+                {connecting ? 'Yönlendiriliyor...' : 'Spotify ile Bağlan'}
+              </button>
+              {!trimmedId && (
+                <span id="spotify-connect-reason" className="tm-connect__reason">
+                  Önce Client ID gir.
+                </span>
+              )}
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

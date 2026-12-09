@@ -69,7 +69,7 @@ export function FocusTimerWidget() {
         )}
 
         <span className="tm-focus__stat">
-          {sessionTracksPlayed} parça · {sessionMinutes} dk
+          {sessionTracksPlayed === 0 ? 'HENÜZ PARÇA YOK' : `${sessionTracksPlayed} parça · ${sessionMinutes} dk`}
         </span>
       </div>
       <div className="tm-focus__bar" aria-hidden="true">

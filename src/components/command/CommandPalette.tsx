@@ -3,14 +3,18 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   Command,
   Disc3,
+  Eye,
   LayoutGrid,
   ListMusic,
-  Maximize2,
   Moon,
+  Palette,
   Play,
   SlidersHorizontal,
   Sparkles,
   Volume2,
+  VolumeX,
+  Waves,
+  Workflow,
   X,
 } from 'lucide-react';
 import { BUILT_IN_PRESETS } from '../../data/presets';
@@ -38,7 +42,20 @@ interface PaletteItem {
   group: string;
   label: string;
   sub?: string;
-  icon: 'track' | 'playlist' | 'theme' | 'action' | 'timer' | 'layout';
+  icon:
+    | 'track'
+    | 'playlist'
+    | 'theme'
+    | 'action'
+    | 'timer'
+    | 'layout'
+    | 'zen'
+    | 'studio'
+    | 'sound-on'
+    | 'sound-off'
+    | 'visualizer'
+    | 'workflow'
+    | 'background';
   run: () => void | Promise<void>;
   alt?: () => void | Promise<void>;
 }
@@ -123,7 +140,7 @@ export function CommandPalette({
         group: 'Hızlı Eylemler',
         label: 'Zen Sahne Modunu Aç / Kapat',
         sub: 'Z',
-        icon: 'action',
+        icon: 'zen',
         run: () => onToggleZen(),
       },
       {
@@ -131,14 +148,14 @@ export function CommandPalette({
         group: 'Hızlı Eylemler',
         label: 'Özelleştirme Stüdyosunu Aç / Kapat',
         sub: 'C',
-        icon: 'action',
+        icon: 'studio',
         run: () => onToggleStudio(),
       },
       {
         id: 'act-tactile',
         group: 'Hızlı Eylemler',
         label: tactileSound ? 'Mekanik 3D Tuş Seslerini Kapat' : 'Mekanik 3D Tuş Seslerini Aç',
-        icon: 'action',
+        icon: tactileSound ? 'sound-off' : 'sound-on',
         run: () => setControls3D({ tactileSound: !tactileSound }),
       },
       {
@@ -166,21 +183,21 @@ export function CommandPalette({
         id: 'act-viz-sculpture',
         group: 'Zen Modu',
         label: 'Zen Görselleştirici: 3D Ses Heykeli',
-        icon: 'action',
+        icon: 'visualizer',
         run: () => setLayout({ visualizerStyle: 'sculpture3d' }),
       },
       {
         id: 'act-bg-threads',
         group: 'Arka Plan',
         label: 'Arka Plan: İplik Dalgaları (Mouse Etkileşimli)',
-        icon: 'theme',
+        icon: 'background',
         run: () => setSurface({ backgroundMode: 'threads' }),
       },
       {
         id: 'act-bg-magnet',
         group: 'Arka Plan',
         label: 'Arka Plan: Manyetik Alan (Mouse Etkileşimli)',
-        icon: 'theme',
+        icon: 'background',
         run: () => setSurface({ backgroundMode: 'magnetGrid' }),
       },
       {
@@ -218,7 +235,7 @@ export function CommandPalette({
         id: macro.id,
         group: 'Kişisel İş Akışları',
         label: `İş Akışı: ${macro.name}`,
-        icon: 'action',
+        icon: 'workflow',
         run: async () => {
           let failed = false;
           const step = async (fn: () => unknown) => {
@@ -412,19 +429,33 @@ export function CommandPalette({
   };
 
   const renderIcon = (icon: PaletteItem['icon']) => {
+    const p = { className: 'tm-pal__icon', strokeWidth: 2.5, size: 16 } as const;
     switch (icon) {
       case 'playlist':
-        return <ListMusic className="tm-pal__icon" />;
+        return <ListMusic {...p} />;
       case 'track':
-        return <Play className="tm-pal__icon" />;
+        return <Play {...p} />;
       case 'theme':
-        return <Sparkles className="tm-pal__icon" />;
+        return <Palette {...p} />;
       case 'timer':
-        return <Moon className="tm-pal__icon" />;
+        return <Moon {...p} />;
       case 'layout':
-        return <LayoutGrid className="tm-pal__icon" />;
+        return <LayoutGrid {...p} />;
+      case 'zen':
+        return <Eye {...p} />;
+      case 'studio':
+        return <SlidersHorizontal {...p} />;
+      case 'sound-on':
+        return <Volume2 {...p} />;
+      case 'sound-off':
+        return <VolumeX {...p} />;
+      case 'visualizer':
+        return <Waves {...p} />;
+      case 'workflow':
+        return <Workflow {...p} />;
+      case 'background':
       default:
-        return <Maximize2 className="tm-pal__icon" />;
+        return <Sparkles {...p} />;
     }
   };
 

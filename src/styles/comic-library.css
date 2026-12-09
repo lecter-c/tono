@@ -11,7 +11,13 @@
   --cl-edge: var(--line, var(--ink));
   /* İkincil metin: düz karışım (saydamlık değil), tema metin rengine yakın -> >= 4.5:1 */
   --cl-sub: color-mix(in srgb, var(--color-text) 80%, var(--color-surface));
-  --cl-dots: color-mix(in srgb, var(--cl-edge) 26%, transparent);
+  /* Tram: en çok %12; Gece'de kâğıt rengi ~%8 (metin kontrastı >= 4.5:1) */
+  --cl-dots: color-mix(in srgb, var(--cl-edge) 10%, transparent);
+}
+
+:root[data-tone='dark'],
+:root[data-tone='oled'] {
+  --cl-dots: color-mix(in srgb, var(--paper, var(--paper-white)) 8%, transparent);
 }
 
 .cl-sub {
@@ -378,6 +384,28 @@
   padding: 0 4px 4px 0;
 }
 
+/* Yerel araç çubuğu: iki sabit grup (arama solda, eylemler sağda) */
+.cl-tgroup {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cl-tgroup--search {
+  flex: 1 1 340px;
+}
+
+.cl-tgroup--actions {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.cl-tgroup .cl-tool--filter {
+  min-width: 160px;
+}
+
 .cl-toolbar--wrap .cl-tool,
 :root:root .cl-toolbar--wrap .cl-tool:first-child {
   background-color: var(--field-bg);
@@ -443,6 +471,12 @@
   bottom: 0;
   width: 0;
   background: var(--ink);
+}
+
+/* Tram içeriğin altında: hücreler ::before'un (z-index -1) üstünde */
+.cl-row > * {
+  position: relative;
+  z-index: 1;
 }
 
 .cl-row:hover:not(.cl-row--active)::before {
@@ -1187,12 +1221,44 @@
   }
 
   .cl-toolbar--wrap {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 
-  .cl-toolbar--wrap .cl-tool--filter {
-    flex: 0 0 200px;
+  .cl-tgroup {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    padding: 0 4px 4px 0;
+    scrollbar-width: none;
+  }
+
+  .cl-tgroup::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cl-tgroup .cl-tool--filter {
+    flex: 1 0 160px;
+  }
+}
+
+/* Dar panel (375px): araç çubuğu iki satır; süzgeç tam genişlik, hiçbir şey kırpılmaz */
+@container libpanel (max-width: 480px) {
+  .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  :root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool {
+    flex: 1 1 auto;
+    border-bottom: var(--ink-w) solid var(--cl-edge);
+  }
+
+  :root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool--filter {
+    order: 99;
+    flex: 1 1 100%;
+    min-width: 160px;
+    border-bottom: 0;
+    border-left: 0;
   }
 }
 

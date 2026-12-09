@@ -68,7 +68,7 @@ describe('SpatialPlaylistBar', () => {
     expect(container.querySelectorAll('.tono-playlist-card').length).toBeGreaterThan(8);
     expect(container.querySelectorAll('.tono-playlist-card').length).toBeLessThanOrEqual(16);
     act(() => usePlayerStore.setState({ playlists: [] }));
-    expect(screen.getByText('Henüz çalma listesi yok.')).toBeInTheDocument();
+    expect(screen.getByText('HENÜZ LİSTE YOK')).toBeInTheDocument();
   });
 
   it('moves focus with arrows in the shelf and scrolls the card into view without smooth motion when reduced', () => {
@@ -124,8 +124,11 @@ describe('SpatialPlaylistBar', () => {
     expect(bar).toHaveAttribute('data-focused-id', DEMO_PLAYLISTS[1].id);
     fireEvent.click(screen.getByRole('button', { name: 'Çalma listesi bul' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Çalma listesi ara' }), { target: { value: 'zzzz-no-match' } });
-    expect(screen.getByText('Eşleşen liste bulunamadı.')).toBeInTheDocument();
+    expect(screen.getByText('EŞLEŞEN LİSTE YOK')).toBeInTheDocument();
     expect(screen.queryByTestId('carousel-card-center')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'TEMİZLE' }));
+    expect(screen.getByRole('textbox', { name: 'Çalma listesi ara' })).toHaveValue('');
+    expect(screen.queryByText('EŞLEŞEN LİSTE YOK')).not.toBeInTheDocument();
   });
 
   it('marks the playing playlist with the equalizer and a spoken label', () => {

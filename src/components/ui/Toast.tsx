@@ -9,6 +9,10 @@ const TILTS = [-0.7, 0.5, -0.4];
 /** Kalıcı / durum bildirimi: toast API'sinde süre bilgisi yok; bu mesajlar manşet bandında gösterilir. */
 const HEADLINE_PATTERNS = ['başka bir pencerede aktif'];
 
+function isElsewhereToast(t: Pick<ToastItem, 'message'>): boolean {
+  return t.message.toLowerCase().includes('başka bir pencerede aktif');
+}
+
 export function isHeadlineToast(t: Pick<ToastItem, 'message'>): boolean {
   const m = t.message.toLowerCase();
   return HEADLINE_PATTERNS.some((p) => m.includes(p));
@@ -26,7 +30,10 @@ export function ToastBanner() {
         NOT
       </span>
       <span className="comic-headline__msg" title={banner.message}>
-        {banner.message}
+        <span className="comic-headline__msg-full">{banner.message}</span>
+        <span className="comic-headline__msg-short">
+          {isElsewhereToast(banner) ? 'Başka pencerede aktif' : banner.message}
+        </span>
       </span>
       <button
         type="button"

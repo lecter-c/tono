@@ -194,7 +194,11 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
         <button type="button" aria-label="Liste aramasını kapat" className="tono-stage-tool" onClick={() => { setQueries((old) => ({ ...old, [source]: '' })); setFilterOpen(false); }}><X className="h-3.5 w-3.5" /></button>
       </div>}
       <div ref={isRing ? stage.ref : undefined} className={`tono-playlist-cards ${isRing ? 'tono-playlist-ring-stage' : 'tono-playlist-scroll'}`}>
-        {count === 0 ? <p className="m-auto px-4 text-center text-xs text-[var(--color-muted)]">{query ? 'Eşleşen liste bulunamadı.' : 'Henüz çalma listesi yok.'}</p> :
+        {count === 0 ? <div className="tono-shelf-empty" data-testid="shelf-empty">
+            <p className="tono-shelf-empty__title">{query ? 'EŞLEŞEN LİSTE YOK' : 'HENÜZ LİSTE YOK'}</p>
+            {query && <button type="button" className="tono-shelf-empty__btn"
+              onClick={() => setQueries((old) => ({ ...old, [source]: '' }))}>TEMİZLE</button>}
+          </div> :
           isRing ? <div ref={motionLayer} className="tono-playlist-card-layer">
             {ordered.map((item, index) => {
               const offset = getCircularOffset(index, focusedIndex, count);

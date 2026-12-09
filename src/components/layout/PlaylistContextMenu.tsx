@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { ArrowDownToLine, ArrowUpToLine, ImagePlus, Pin, PinOff } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, Check, ImagePlus, Pin, PinOff } from 'lucide-react';
 
 export const COVER_COLORS = ['#E2402C', '#FFCC1A', '#2E9E5B', '#1B98D5', '#DE4479', '#15120F'] as const;
 const COLOR_NAMES = ['Kırmızı', 'Sarı', 'Yeşil', 'Camgöbeği', 'Macenta', 'Mürekkep'];
@@ -48,10 +48,22 @@ export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStar
           <div className="tono-context-swatches" role="group" aria-labelledby="tono-cover-color-label">
             {COVER_COLORS.map((color, i) => (
               <button key={color} type="button" role="menuitemradio" aria-checked={target.accent === color} aria-label={COLOR_NAMES[i]}
-                className="tono-context-swatch" style={{ background: color }} onClick={run(() => onAccent(target.id, color))} />
+                className="tono-context-swatch" style={{ background: color }} onClick={run(() => onAccent(target.id, color))}>
+                {target.accent === color && (
+                  <Check aria-hidden="true" strokeWidth={4} style={{ color: color === '#15120F' ? '#FFFBF0' : '#15120F' }} />
+                )}
+              </button>
             ))}
           </div>
-          <button type="button" role="menuitem" onClick={run(() => onAccent(target.id, undefined))}>Otomatik</button>
+          <button type="button" role="menuitem" data-checked={!target.accent || undefined} onClick={run(() => onAccent(target.id, undefined))}>
+            Otomatik
+            {!target.accent && (
+              <>
+                <Check aria-hidden="true" className="tono-context-check h-4 w-4" strokeWidth={3} />
+                <span className="sr-only">(seçili)</span>
+              </>
+            )}
+          </button>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

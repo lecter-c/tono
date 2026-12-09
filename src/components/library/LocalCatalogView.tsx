@@ -142,6 +142,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
         </div>
         <InkRule seed="yerel" height={10} className="cl-head__rule" />
         <div className="cl-toolbar cl-toolbar--wrap" role="group" aria-label="Yerel liste araçları">
+          <div className="cl-tgroup cl-tgroup--search">
           <div className="cl-tool cl-tool--filter">
             <input type="text" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Yerelde filtrele..." aria-label="Yerel listede filtrele" className="cl-filter-input" />
           </div>
@@ -150,6 +151,8 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             <option value="name">Parça Adı</option>
             <option value="duration">Süre</option>
           </select>
+          </div>
+          <div className="cl-tgroup cl-tgroup--actions">
           <button type="button" onClick={() => setNewItemMode(newItemMode === 'folder' ? null : 'folder')} className="cl-tool">
             <FolderPlus className="h-4 w-4" strokeWidth={3} /><span>Yeni Klasör</span>
           </button>
@@ -177,6 +180,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
               <button type="button" onClick={() => { clearLocalTracks(); setConfirmingClear(false); setSelectedIds(new Set()); }} className="cl-btn cl-btn--danger">Sil</button>
             </div>
           )}
+          </div>
         </div>
       </div>
       {scanning && (

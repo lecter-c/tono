@@ -580,7 +580,9 @@
     height: clamp(96px, 30cqw, 130px);
   }
   .zs-burst .comic-burst__label {
-    font-size: 0.8rem;
+    font-size: 0.68rem;
+    padding: 4%;
+    letter-spacing: 0;
   }
   .zs-col > .zs-viz,
   .zs-page--focus > .zs-viz,
@@ -637,4 +639,36 @@
   .zs-dock {
     transition: none;
   }
+}
+
+/* Duraklatıldı balonu: boş spektrum panelinde */
+.zs-viz__paused {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.zs-viz__paused .comic-bubble {
+  transform: rotate(-3deg);
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-size: 1.6rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.zs-viz__paused .comic-bubble__content {
+  padding: 16px 28px;
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-weight: 400;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Odak sayacı istatistiği */
+:root .tm-focus .tm-focus__stat {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
 }

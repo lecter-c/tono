@@ -10,6 +10,7 @@ import {
   Maximize2,
   MoreHorizontal,
   PictureInPicture2,
+  PlugZap,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -169,7 +170,7 @@ export function TopBar({
           className="comic-status"
         >
           <span className="comic-status__dot" style={{ backgroundColor: dotColor }} />
-          <span className="comic-status__label comic-hide-sm" data-state={needsReconnect ? 'off' : isLive ? 'on' : 'demo'}>{statusLabel}</span>
+          <span className="comic-status__label" data-state={needsReconnect ? 'off' : isLive ? 'on' : 'demo'}>{statusLabel}</span>
         </button>
 
         {updateInfo?.updateAvailable && (
@@ -277,7 +278,7 @@ export function TopBar({
               size="sm"
               style={activeView === 'local' ? ({ '--tk-fg': 'var(--color-accent)' } as CSSProperties) : undefined}
             >
-              <MoreHorizontal className="h-3.5 w-3.5" />
+              <MoreHorizontal className="h-4 w-4" strokeWidth={2.5} />
             </IconButton>
           </Popover.Trigger>
           <Popover.Portal>
@@ -286,6 +287,20 @@ export function TopBar({
               sideOffset={8}
               className="tono-comic-menu z-50 w-56 outline-none"
             >
+              {!isLive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onOpenConnect();
+                  }}
+                  className="tono-comic-menu__item tono-comic-menu__item--connect"
+                >
+                  <PlugZap className="h-4 w-4" strokeWidth={2.5} />
+                  Spotify'a bağlan
+                </button>
+              )}
+
               {onToggleZen && (
                 <button
                   type="button"
@@ -295,7 +310,7 @@ export function TopBar({
                   }}
                   className="tono-comic-menu__item tono-comic-menu__item--zen"
                 >
-                  <Maximize2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  <Maximize2 className="h-4 w-4" strokeWidth={2.5} />
                   Zen Modu
                 </button>
               )}
@@ -309,7 +324,7 @@ export function TopBar({
                 className="tono-comic-menu__item" data-active={activeView === 'local' ? 'true' : undefined}
               >
                 <span className="flex items-center gap-2">
-                  <FileAudio className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  <FileAudio className="h-4 w-4" strokeWidth={2.5} />
                   Yerel Ses (FFT)
                 </span>
               </button>
@@ -323,7 +338,7 @@ export function TopBar({
                   }}
                   className="tono-comic-menu__item"
                 >
-                  <PictureInPicture2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  <PictureInPicture2 className="h-4 w-4" strokeWidth={2.5} />
                   Mini Deck (PiP)
                 </button>
               )}
@@ -338,7 +353,7 @@ export function TopBar({
                   className="tono-comic-menu__item"
                 >
                   <span className="flex items-center gap-2">
-                    <Command className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    <Command className="h-4 w-4" strokeWidth={2.5} />
                     Komut Paleti
                   </span>
                   <kbd className="tono-comic-menu__kbd">Ctrl+K</kbd>
@@ -354,7 +369,7 @@ export function TopBar({
                   }}
                   className="tono-comic-menu__item"
                 >
-                  <Activity className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  <Activity className="h-4 w-4" strokeWidth={2.5} />
                   Tanılama & MIDI
                 </button>
               )}
@@ -363,7 +378,7 @@ export function TopBar({
         </Popover.Root>
 
         <IconButton label="Özelleştir" title="Özelleştir (C)" size="sm" variant="secondary" onClick={onOpenStudio}>
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={2.5} />
         </IconButton>
       </div>
     </header>

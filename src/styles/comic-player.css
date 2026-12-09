@@ -974,13 +974,19 @@
   max-width: 220px;
   height: 32px;
   padding: 0 8px;
-  background: var(--field-bg, var(--paper-white));
-  color: var(--ink);
-  border: var(--ink-w) solid var(--line, var(--ink));
+  background: var(--paper-white, #fffbf0);
+  color: var(--ink, #15120f);
+  border: 2px solid var(--line, var(--ink));
   border-radius: 0;
+  box-shadow: var(--sh-2);
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 12px;
+}
+
+:root .cp-select option {
+  background: var(--paper-white, #fffbf0);
+  color: var(--ink, #15120f);
 }
 
 /* ---------- Cihaz seçici ---------- */

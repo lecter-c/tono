@@ -9,7 +9,7 @@ import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import { LyricsPanel } from './LyricsPanel';
 import { DitherOledCanvas } from './DitherOledCanvas';
 import { ZenVisualizerViewport } from './ZenVisualizerViewport';
-import { CoverImage, InkBurst, Sticker } from '../comic';
+import { CoverImage, InkBurst, SpeechBubble, Sticker } from '../comic';
 import '../../styles/comic-zen.css';
 import { ProgressBar } from '../player/ProgressBar';
 import { PlayerEngineHost } from '../player/PlayerEngineHost';
@@ -151,6 +151,11 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
       {withTimer && (
         <div className="zs-viz__timer">
           <FocusTimerWidget />
+        </div>
+      )}
+      {!isPlaying && (
+        <div className="zs-viz__paused" data-testid="zen-paused-bubble">
+          <SpeechBubble seed="zen-paused" tail="bottom">DURAKLATILDI</SpeechBubble>
         </div>
       )}
       <ZenVisualizerViewport

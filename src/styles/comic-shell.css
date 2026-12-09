@@ -965,7 +965,8 @@
 }
 
 @media (min-width: 640px) {
-  :root .tono-comic-menu__item--zen { display: none; }
+  :root .tono-comic-menu__item--zen,
+  :root .tono-comic-menu__item--connect { display: none; }
 }
 
 :root .tono-context-label {
@@ -1024,3 +1025,23 @@
 
 .comic-status__label[data-state='on'] { background: var(--c-green); color: var(--paper-white, #fffbf0); }
 .comic-status__label[data-state='off'] { background: var(--c-red); color: var(--paper-white, #fffbf0); }
+
+/* Mobil: durum etiketi mini boy (DEMO / BAĞLI ...) */
+@media (max-width: 639px) {
+  .comic-status { gap: 4px; padding: 0 3px; min-width: 0; }
+  .comic-status__label { padding: 0 3px 1px; font-size: 8px; letter-spacing: 0.04em; }
+}
+
+/* Başlık bandı: dar ekranda kısa metin */
+.comic-headline__msg-short { display: none; }
+@media (max-width: 599px) {
+  .comic-headline__msg-full { display: none; }
+  .comic-headline__msg-short { display: inline; }
+}
+
+/* Bağlam menüsü: seçili kapak rengi / Otomatik işareti */
+:root .tono-context-swatch { position: relative; display: inline-grid; place-items: center; padding: 0; }
+:root .tono-context-swatch svg { width: 14px; height: 14px; }
+:root .tono-context-swatch[aria-checked='true'] { border-width: 3px; }
+:root .tono-context-menu button[role='menuitem'][data-checked='true'] { background: var(--paper-2, #f1e9d6); }
+:root .tono-context-check { margin-left: auto; }
