@@ -46,6 +46,7 @@ export const BG_CLASSIC_OPTIONS: Array<{ value: BackgroundMode; label: string }>
   { value: 'dots', label: 'Nokta Matris' },
   { value: 'grid', label: 'Teknik Izgara' },
   { value: 'scanlines', label: 'CRT Tarama' },
+  { value: 'paper', label: 'Kâğıt (Zine)' },
   { value: 'solid', label: 'Düz Renk' },
 ];
 

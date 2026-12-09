@@ -63,6 +63,7 @@ export type BackgroundMode =
   | 'dots'
   | 'grid'
   | 'scanlines'
+  | 'paper'
   | 'solid';
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
@@ -210,7 +211,7 @@ export type DesignMaterial = 'flat' | 'glass' | 'physical';
 export type DesignCorners = 'sharp' | 'soft' | 'round';
 export type DesignDensity = 'compact' | 'normal' | 'comfortable';
 export type DesignGlow = 'none' | 'subtle' | 'neon';
-export type FontPairId = 'grotesk' | 'humanist' | 'editorial' | 'terminal';
+export type FontPairId = 'grotesk' | 'humanist' | 'editorial' | 'terminal' | 'comic';
 
 export interface DesignConfig {
   tone: DesignTone;

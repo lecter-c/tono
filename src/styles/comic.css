@@ -1,0 +1,482 @@
+/* ============================================================================
+   TONO — Çizgi roman / basılı zine tasarım dili
+   Kural: glow, blur, cam, mor-mavi gradyan yok. Kalın mürekkep kontur, sert gölge,
+   düz renk, kâğıt dokusu, tram. Kontur/gölge rengi var(--line, var(--ink)):
+   --line tema border rengidir (theme-css), böylece "Gece Baskısı"nda kontur krem olur.
+   Bu dosya index.css'te EN SONA import edilir; seçiciler :root ön ekiyle eski
+   kit/uiverse/shell kurallarının üstüne çıkar.
+   ============================================================================ */
+
+/* ---------- a) Token'lar ---------- */
+:root {
+  --paper: #f3e9d2;
+  --paper-2: #e8dbbe;
+  --paper-white: #fffbf0;
+  --ink: #15120f;
+  --ink-soft: #4a4238;
+  --c-red: #e2402c;
+  --c-yellow: #ffcc1a;
+  --c-cyan: #1b98d5;
+  --c-magenta: #de4479;
+  --c-green: #2e9e5b;
+
+  --ink-w-thin: 2px;
+  --ink-w: 3px;
+  --ink-w-bold: 4px;
+
+  /* Kontur rengi: tema border'ı (--line) varsa o, yoksa mürekkep */
+  --edge: var(--line, var(--ink));
+  --shadow-hard-sm: 3px 3px 0 var(--line, var(--ink));
+  --shadow-hard: 5px 5px 0 var(--line, var(--ink));
+  --shadow-hard-lg: 8px 8px 0 var(--line, var(--ink));
+
+  --font-comic: "Bangers", "Impact", "Arial Narrow Bold", system-ui, sans-serif;
+  --font-ui: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --field-bg: var(--paper-white);
+
+  /* Işıma tamamen kapalı (tüm temalar) */
+  --glow-enabled: 0 !important;
+}
+
+:root[data-tone='dark'],
+:root[data-tone='oled'] {
+  --field-bg: var(--color-surface-elevated);
+}
+
+/* ---------- b) Kâğıt dokusu + tram ---------- */
+html,
+body {
+  background-color: var(--color-bg);
+}
+
+body {
+  /* Lif (uzun, ince) + gren (ince nokta); alfa çok düşük, doku altta kalır */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.55' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.28 0 0 0 0 0.18 0 0 0 0.9 -0.52'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 0 0.06 0 0 0 0.6 -0.27'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 360px 360px, 220px 220px;
+}
+
+/* Doku body'de görünsün diye #root saydam */
+#root {
+  background-color: transparent;
+}
+
+/* Nokta tramı: boyut --ht-size, renk --ht-color */
+.ht-dots {
+  --ht-size: 8px;
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    var(--ht-color, var(--line, var(--ink))) calc(var(--ht-size) * 0.17),
+    transparent calc(var(--ht-size) * 0.21)
+  );
+  background-size: var(--ht-size) var(--ht-size);
+}
+
+/* Köşeden azalan tram: --ht-x / --ht-y başlangıç köşesi, --ht-reach erişim */
+.ht-fade {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--ht-x, 100%) var(--ht-y, 100%),
+    #000 0%,
+    transparent var(--ht-reach, 60%)
+  );
+  mask-image: radial-gradient(
+    circle at var(--ht-x, 100%) var(--ht-y, 100%),
+    #000 0%,
+    transparent var(--ht-reach, 60%)
+  );
+}
+
+/* ---------- c) Paneller ---------- */
+:root .deck-panel,
+:root .deck-library-panel,
+:root .deck-transport-panel,
+:root .tk-panel {
+  background-color: var(--color-surface);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-style: solid;
+  border-width: var(--ink-w);
+  border-color: var(--line, var(--ink));
+  border-radius: min(var(--deck-radius, 4px), 4px);
+  box-shadow: var(--shadow-hard);
+}
+
+:root .deck-panel-animated {
+  animation: none;
+  border-color: var(--line, var(--ink));
+}
+
+[data-glint='on'] .deck-panel::after {
+  display: none;
+}
+
+/* Kabuk dilleri: yumuşak gölge ve gradyanları düz hale getir */
+:root[data-shell='hardware'] .deck-topbar {
+  border-radius: min(var(--deck-radius, 4px), 4px);
+  background-image: none;
+  box-shadow: var(--shadow-hard);
+}
+
+:root[data-shell='hardware'] .deck-oled-readout {
+  background: var(--color-surface-elevated);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  box-shadow: none;
+  border-radius: 2px;
+}
+
+:root[data-shell='hardware'] .deck-track-row-active {
+  border-left: var(--ink-w) solid var(--line, var(--ink)) !important;
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+:root[data-shell='tactical'] .deck-track-row-active {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+:root[data-shell='editorial'] .deck-library-panel {
+  box-shadow: none;
+}
+
+/* ---------- g) Glow / gradyan nötrleme ---------- */
+:root .deck-glow-text {
+  text-shadow: none;
+}
+
+:root .deck-glow-box,
+:root .deck-glow-border {
+  box-shadow: none;
+}
+
+:root .deck-dual-gradient {
+  background-image: none;
+  background-color: var(--color-accent);
+  animation: none;
+}
+
+:root .deck-dual-text {
+  background-image: none;
+  background-clip: border-box;
+  -webkit-background-clip: border-box;
+  color: var(--color-text);
+}
+
+:root .deck-eq-bar {
+  background: var(--color-accent);
+  border-radius: 0;
+}
+
+:root .deck-row-shimmer::before {
+  display: none;
+}
+
+:root .carousel-beam-card {
+  background-image: none;
+  background-color: var(--color-surface-elevated);
+  border: var(--ink-w) solid var(--line, var(--ink)) !important;
+  animation: none;
+}
+
+:root .carousel-floor-reflection {
+  background: none;
+  filter: none;
+  opacity: 0;
+}
+
+:root .deck-aurora-orb-1,
+:root .deck-aurora-orb-2 {
+  filter: none;
+}
+
+/* ---------- d) Butonlar (kit + uiverse) ---------- */
+:root:root:root .tk-btn,
+:root:root:root .tk-icon,
+:root:root:root .tk-seg-item,
+:root:root:root .uiverse-btn {
+  border-style: solid;
+  border-width: var(--ink-w-thin);
+  border-color: var(--line, var(--ink));
+  box-shadow: var(--shadow-hard-sm);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+/* Kit: renkler değişken üzerinden */
+:root:root .tk-btn,
+:root:root .tk-icon,
+:root:root .tk-seg-item {
+  --tk-border: var(--line, var(--ink));
+  --tk-bg: var(--color-surface);
+  --tk-fg: var(--color-text);
+  --tk-glow: none;
+}
+
+:root:root .tk-seg-item {
+  --tk-bg: var(--color-surface);
+}
+
+/* Birincil: accent zemin, mürekkep metin */
+:root:root .tk-btn[data-variant='primary'],
+:root:root .tk-icon[data-variant='primary'],
+:root:root .tk-btn[data-variant='accent'],
+:root:root .tk-icon[data-variant='accent'] {
+  --tk-bg: var(--color-accent);
+  --tk-fg: var(--ink);
+  --tk-border: var(--line, var(--ink));
+}
+
+/* Basılı / seçili: ikincil vurgu (sarı vb.) zemin */
+:root:root .tk-btn[aria-pressed='true'],
+:root:root .tk-icon[aria-pressed='true'],
+:root:root .tk-seg-item[aria-checked='true'] {
+  --tk-bg: var(--color-accent-2);
+  --tk-fg: var(--ink);
+  --tk-border: var(--line, var(--ink));
+}
+
+:root:root .tk-btn[data-variant='primary'][aria-pressed='true'],
+:root:root .tk-icon[data-variant='primary'][aria-pressed='true'],
+:root:root .tk-btn[data-variant='accent'][aria-pressed='true'],
+:root:root .tk-icon[data-variant='accent'][aria-pressed='true'] {
+  --tk-bg: var(--color-accent);
+}
+
+/* Hayalet: dinlenirken çerçevesiz, üzerine gelince tam çizgi roman düğmesi */
+:root:root:root .tk-btn[data-variant='ghost'],
+:root:root:root .tk-icon[data-variant='ghost'] {
+  --tk-bg: transparent;
+  --tk-border: transparent;
+  --tk-fg: var(--color-text);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root:root:root .tk-btn[data-variant='ghost']:hover:not(:disabled),
+:root:root:root .tk-icon[data-variant='ghost']:hover:not(:disabled) {
+  --tk-bg: var(--color-surface-elevated);
+  --tk-border: var(--line, var(--ink));
+  border-color: var(--line, var(--ink));
+}
+
+/* Uiverse: işlevsel (minimal hariç) zemin düz renk */
+:root[data-ui-btn]:not([data-ui-btn='minimal']) .uiverse-btn {
+  background: var(--color-surface-elevated);
+}
+
+:root[data-ui-btn='cyberClip'] .uiverse-btn {
+  border-radius: var(--radius-sm, 2px) !important;
+  clip-path: none;
+}
+
+:root:root:root .uiverse-btn::before {
+  display: none;
+}
+
+:root[data-ui-btn='neumorph'] .uiverse-btn:hover,
+:root[data-ui-btn='cyberClip'] .uiverse-btn:hover {
+  color: var(--color-text);
+}
+
+/* Hover: yukarı-sola kayar, gölge büyür */
+:root:root:root .tk-btn:hover:not(:disabled),
+:root:root:root .tk-icon:hover:not(:disabled),
+:root:root:root .tk-seg-item:hover:not(:disabled),
+:root:root:root .uiverse-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  border-color: var(--line, var(--ink));
+  box-shadow: 4px 4px 0 var(--line, var(--ink));
+}
+
+/* Active: gölgenin içine gömül */
+:root:root:root .tk-btn:active:not(:disabled),
+:root:root:root .tk-icon:active:not(:disabled),
+:root:root:root .tk-seg-item:active:not(:disabled),
+:root:root:root .uiverse-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--line, var(--ink));
+}
+
+:root:root:root .tk-btn[data-variant='ghost']:active:not(:disabled),
+:root:root:root .tk-icon[data-variant='ghost']:active:not(:disabled) {
+  box-shadow: none;
+}
+
+:root:root:root .tk-btn:disabled,
+:root:root:root .tk-icon:disabled,
+:root:root:root .tk-seg-item:disabled,
+:root:root:root .uiverse-btn:disabled {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Odak: net, kalın mürekkep halka (sarı halo değil) */
+:root:root .tk-btn:focus-visible,
+:root:root .tk-icon:focus-visible,
+:root:root .tk-seg-item:focus-visible,
+:root:root .uiverse-btn:focus-visible,
+:root:root .uiverse-toggle:focus-visible,
+:root:root button:focus-visible,
+:root:root [role='button']:focus-visible,
+:root:root a:focus-visible {
+  outline: 3px solid var(--line, var(--ink));
+  outline-offset: 2px;
+}
+
+/* Hareketi azalt: kayma yok, geri bildirim gölgeden gelir */
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root .tk-btn,
+  :root:root:root .tk-icon,
+  :root:root:root .tk-seg-item,
+  :root:root:root .uiverse-btn {
+    transition: none;
+  }
+  :root:root:root .tk-btn:hover:not(:disabled),
+  :root:root:root .tk-icon:hover:not(:disabled),
+  :root:root:root .tk-seg-item:hover:not(:disabled),
+  :root:root:root .uiverse-btn:hover:not(:disabled),
+  :root:root:root .tk-btn:active:not(:disabled),
+  :root:root:root .tk-icon:active:not(:disabled),
+  :root:root:root .tk-seg-item:active:not(:disabled),
+  :root:root:root .uiverse-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .tk-btn:hover:not(:disabled),
+:root[data-reduce-motion='true'] .tk-icon:hover:not(:disabled),
+:root[data-reduce-motion='true'] .tk-seg-item:hover:not(:disabled),
+:root[data-reduce-motion='true'] .uiverse-btn:hover:not(:disabled),
+:root[data-reduce-motion='true'] .tk-btn:active:not(:disabled),
+:root[data-reduce-motion='true'] .tk-icon:active:not(:disabled),
+:root[data-reduce-motion='true'] .tk-seg-item:active:not(:disabled),
+:root[data-reduce-motion='true'] .uiverse-btn:active:not(:disabled) {
+  transform: none !important;
+}
+
+/* ---------- e) Girdiler ---------- */
+:root:root :is(.uiverse-input, input[type='text'], input[type='search'], input:not([type])) {
+  background-color: var(--field-bg);
+  background-image: none;
+  color: var(--color-text);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  border-radius: min(var(--radius-sm, 2px), 4px);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root:root :is(.uiverse-input, input[type='text'], input[type='search'], input:not([type])):focus,
+:root:root :is(.uiverse-input, input[type='text'], input[type='search'], input:not([type])):focus-visible {
+  border-color: var(--line, var(--ink));
+  /* Kalın mürekkep çizgi + alta sarı arka plan şeridi */
+  box-shadow: 0 0 0 1px var(--line, var(--ink));
+  background-image: linear-gradient(to top, var(--c-yellow) 0 6px, transparent 6px);
+  outline: none;
+}
+
+:root:root :is(input[type='text'], input[type='search'], input:not([type]))::placeholder,
+:root:root .uiverse-input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+/* ---------- f) Anahtarlar ---------- */
+:root:root .uiverse-toggle {
+  background-color: var(--color-surface-elevated);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  border-radius: 3px !important;
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+}
+
+:root:root .uiverse-toggle[data-state='checked'] {
+  background-color: var(--color-accent);
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+}
+
+:root:root .uiverse-toggle > span {
+  background: var(--color-text);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  border-radius: 2px !important;
+  box-shadow: none;
+}
+
+/* ---------- h) İkonlar ---------- */
+svg.lucide {
+  stroke-width: 2.5;
+}
+
+svg.lucide[class*='h-3'],
+svg.lucide[class*='size-3'] {
+  stroke-width: 2.25;
+}
+
+/* ---------- i) Başlık tipografisi ---------- */
+.comic-title {
+  font-family: var(--font-comic);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  -webkit-text-stroke: 0;
+  text-shadow: 2px 2px 0 var(--comic-shadow, var(--color-accent-2, var(--c-yellow)));
+}
+
+.comic-kicker {
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ink);
+  padding-bottom: 2px;
+  border-bottom: var(--ink-w) solid var(--line, var(--ink));
+}
+
+:root[data-tone='dark'] .comic-kicker,
+:root[data-tone='oled'] .comic-kicker {
+  color: var(--color-text);
+}
+
+/* Bangers tek ağırlıkta: sahte kalın (faux bold) bozuk görünür */
+:root[data-font-pair='comic'] :is(h1, h2, h3, .tono-heading, .tono-playlist-name, .comic-title) {
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- j) Kaydırma çubuğu ---------- */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: var(--line, var(--ink)) var(--color-surface-elevated);
+}
+
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface-elevated);
+  border-left: var(--ink-w-thin) solid var(--line, var(--ink));
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line, var(--ink));
+  border: 3px solid var(--color-surface-elevated);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+  border-color: var(--line, var(--ink));
+}

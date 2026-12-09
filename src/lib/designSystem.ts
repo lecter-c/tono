@@ -26,6 +26,7 @@ export const FONT_PAIRS: Record<FontPairId, { label: string; display: string; bo
   humanist: { label: 'Yumuşak', display: 'Outfit', body: 'Outfit', mono: 'IBM Plex Mono' },
   editorial: { label: 'Editoryal', display: 'Syne', body: 'Inter', mono: 'IBM Plex Mono' },
   terminal: { label: 'Terminal', display: 'JetBrains Mono', body: 'JetBrains Mono', mono: 'JetBrains Mono' },
+  comic: { label: 'Çizgi Roman', display: 'Bangers', body: 'Archivo Variable', mono: 'Archivo Variable' },
 };
 
 export const DESIGN_TONES: readonly DesignTone[] = ['dark', 'oled', 'light'];
@@ -337,6 +338,8 @@ export function inferDesign(theme: Omit<ThemeConfig, 'design'>): DesignConfig {
     'jetbrains mono': 'terminal',
     inter: 'editorial',
     'ibm plex mono': 'terminal',
+    'archivo variable': 'comic',
+    archivo: 'comic',
   };
   const fontPair: FontPairId = FAMILY_TO_PAIR[family] ?? 'grotesk';
 

@@ -28,7 +28,7 @@ function getBackdropStyle(theme: ThemeConfig): string {
   if (m === 'grid' || m === 'dots' || m === 'scanlines') {
     return `radial-gradient(circle at 80% 25%, color-mix(in srgb, ${accent} 22%, transparent), transparent 60%), ${bg}`;
   }
-  if (m === 'solid') {
+  if (m === 'solid' || m === 'paper') {
     return bg;
   }
   return `radial-gradient(circle at 22% 25%, color-mix(in srgb, ${accent} 28%, transparent), transparent 62%), radial-gradient(circle at 82% 78%, color-mix(in srgb, ${accentSecondary} 24%, transparent), transparent 60%), ${bg}`;

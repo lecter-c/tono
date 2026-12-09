@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import { Search, X } from 'lucide-react';
-import { BUILT_IN_PRESETS } from '../../data/presets';
+import { BUILT_IN_PRESETS, ZINE_PRESET_IDS } from '../../data/presets';
 import { isLightTheme, matchesThemeQuery } from '../../data/themeCatalogMeta';
 import { useThemeStore } from '../../store/themeStore';
 import type { ThemePreset } from '../../types/theme';
@@ -71,6 +71,37 @@ export function ThemeGallery({
     applyPreset(id);
     onSelect?.(id);
   };
+
+  // Gruplama: Çizgi Roman (en üstte), Özel, Arşiv (eski; katlanmış).
+  const comicList = useMemo(() => filtered.filter((p) => ZINE_PRESET_IDS.includes(p.id)), [filtered]);
+  const customList = useMemo(() => filtered.filter((p) => !p.builtIn), [filtered]);
+  const archiveList = useMemo(
+    () => filtered.filter((p) => p.builtIn && !ZINE_PRESET_IDS.includes(p.id)),
+    [filtered]
+  );
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const archiveForcedOpen =
+    filter !== 'all' || Boolean(effectiveQuery) || archiveList.some((p) => p.id === activePresetId);
+
+  const renderCards = (list: ThemePreset[]) => (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {list.map((p) => (
+        <ThemeGalleryCard
+          key={p.id}
+          preset={p}
+          active={activePresetId === p.id}
+          isFav={favSet.has(p.id)}
+          allowDeleteCustom={allowDeleteCustom}
+          onPick={handlePick}
+          onToggleFavorite={toggleFavoritePreset}
+          onDeleteCustom={deleteCustomPreset}
+        />
+      ))}
+    </div>
+  );
+
+  const groupLabelClass =
+    'px-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]';
 
 
   return (
@@ -152,19 +183,31 @@ export function ThemeGallery({
           Eşleşen tema bulunamadı.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {filtered.map((p) => (
-            <ThemeGalleryCard
-              key={p.id}
-              preset={p}
-              active={activePresetId === p.id}
-              isFav={favSet.has(p.id)}
-              allowDeleteCustom={allowDeleteCustom}
-              onPick={handlePick}
-              onToggleFavorite={toggleFavoritePreset}
-              onDeleteCustom={deleteCustomPreset}
-            />
-          ))}
+        <div className="space-y-3">
+          {comicList.length > 0 && (
+            <section className="space-y-1" aria-label="Çizgi Roman temaları">
+              <div className={groupLabelClass}>Çizgi Roman</div>
+              {renderCards(comicList)}
+            </section>
+          )}
+          {customList.length > 0 && (
+            <section className="space-y-1" aria-label="Özel temalar">
+              <div className={groupLabelClass}>Özel</div>
+              {renderCards(customList)}
+            </section>
+          )}
+          {archiveList.length > 0 && (
+            <details
+              className="space-y-1"
+              open={archiveOpen || archiveForcedOpen}
+              onToggle={(e) => setArchiveOpen(e.currentTarget.open)}
+            >
+              <summary className={`${groupLabelClass} cursor-pointer`}>
+                Arşiv (eski) · {archiveList.length}
+              </summary>
+              <div className="pt-1">{renderCards(archiveList)}</div>
+            </details>
+          )}
         </div>
       )}
 

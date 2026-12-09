@@ -166,11 +166,19 @@ describe('inferDesign', () => {
 
   it('Tono hazır temaları tasarım ayarlarını taşır', () => {
     const ids = ['tono-graphite', 'tono-oled', 'tono-paper', 'tono-contrast', 'tono-amber'];
-    expect(BUILT_IN_PRESETS.slice(0, 5).map((p) => p.id)).toEqual(ids);
+    // Çizgi roman (zine) temaları listenin başındadır; Tono temaları hemen ardından gelir.
+    expect(BUILT_IN_PRESETS.slice(0, 5).map((p) => p.id)).toEqual([
+      'zine-gazete',
+      'zine-sari',
+      'zine-mavi',
+      'zine-pembe',
+      'zine-gece',
+    ]);
+    expect(BUILT_IN_PRESETS.slice(5, 10).map((p) => p.id)).toEqual(ids);
     const paper = BUILT_IN_PRESETS.find((p) => p.id === 'tono-paper')!;
     expect(paper.theme.design).toMatchObject({ tone: 'light', fontPair: 'editorial', density: 'comfortable' });
     expect(paper.theme.layout.rowHeight).toBe(52);
-    for (const p of BUILT_IN_PRESETS.slice(0, 5)) {
+    for (const p of BUILT_IN_PRESETS.slice(5, 10)) {
       expect(contrastRatio(p.theme.colors.text, p.theme.colors.bg)).toBeGreaterThanOrEqual(7);
       expect(['solid', 'grainGradient']).toContain(p.theme.surface.backgroundMode);
     }
@@ -187,7 +195,8 @@ describe('inferDesign', () => {
     expect(withFont('Inter')).toBe('editorial');
     expect(withFont('IBM Plex Mono')).toBe('terminal');
     expect(withFont('Comic Sans')).toBe('grotesk');
-    expect(DEFAULT_THEME.typography.fontFamily).toBe('Space Grotesk');
+    expect(withFont('Archivo Variable')).toBe('comic');
+    expect(DEFAULT_THEME.typography.fontFamily).toBe('Archivo Variable');
     const font = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!.theme.typography.fontFamily;
     expect(font('tono-graphite')).toBe('Outfit');
     expect(font('tono-oled')).toBe('Space Grotesk');

@@ -2,7 +2,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import { useStaticBackground } from '../../hooks/useMotion';
-import { Component, createElement, lazy, Suspense, type ComponentProps, type ComponentType, type ErrorInfo, type LazyExoticComponent, type ReactNode } from 'react';
+import { Component, createElement, type CSSProperties, lazy, Suspense, type ComponentProps, type ComponentType, type ErrorInfo, type LazyExoticComponent, type ReactNode } from 'react';
 import { SHOWCASE_3D_MODES } from '../zen/showcase3DModes';
 import type { ShaderBgMode } from './ShaderBackground';
 import type { InteractiveBgMode } from './InteractiveCanvasBackground';
@@ -179,6 +179,38 @@ export function AmbientBackground({ zenMode = false }: { zenMode?: boolean }) {
               'repeating-linear-gradient(0deg, transparent 0px, transparent 2px, color-mix(in srgb, var(--color-accent) 14%, #000) 3px, transparent 4px)',
           }}
         />
+      )}
+
+      {mode === 'paper' && (
+        <div aria-hidden="true" data-testid="paper-bg" className="h-full w-full">
+          {/* Kâğıt dokusu body'dedir; burada yalnızca çok hafif köşe tramı */}
+          <div
+            className="ht-dots ht-fade absolute inset-0"
+            style={
+              {
+                '--ht-size': '9px',
+                '--ht-x': '100%',
+                '--ht-y': '100%',
+                '--ht-reach': '42%',
+                '--ht-color': 'color-mix(in srgb, var(--color-accent-2) 55%, transparent)',
+                opacity: 0.35,
+              } as CSSProperties
+            }
+          />
+          <div
+            className="ht-dots ht-fade absolute inset-0"
+            style={
+              {
+                '--ht-size': '11px',
+                '--ht-x': '0%',
+                '--ht-y': '0%',
+                '--ht-reach': '30%',
+                '--ht-color': 'color-mix(in srgb, var(--line, var(--ink)) 30%, transparent)',
+                opacity: 0.25,
+              } as CSSProperties
+            }
+          />
+        </div>
       )}
         </div>
       )}

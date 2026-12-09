@@ -1684,9 +1684,130 @@ function withDesign(theme: LegacyTheme): ThemeConfig {
   return { ...theme, design: inferDesign(theme) };
 }
 
-export const DEFAULT_PRESET_ID = CLASSIC_PRESETS[0].id;
+/** Eski (neon/cam) varsayılan; Tono hazır temaları bunun üzerine türetilir. */
+const LEGACY_BASE_THEME: ThemeConfig = withDesign(structuredClone(CLASSIC_PRESETS[0].theme));
 
-export const DEFAULT_THEME: ThemeConfig = withDesign(structuredClone(CLASSIC_PRESETS[0].theme));
+/* =========================================================================
+   ÇİZGİ ROMAN / ZİNE TEMALARI (varsayılan tasarım dili)
+   ========================================================================= */
+
+interface ZineColors {
+  bg: string;
+  surface?: string;
+  surfaceElevated?: string;
+  border?: string;
+  text?: string;
+  muted?: string;
+  accent: string;
+  accentSecondary: string;
+  buttonBase?: string;
+  buttonHousing?: string;
+  buttonGlyph?: string;
+}
+
+function makeZinePreset(id: string, name: string, c: ZineColors): ThemePreset {
+  const colors = {
+    bg: c.bg,
+    surface: c.surface ?? '#FFFBF0',
+    surfaceElevated: c.surfaceElevated ?? '#FFF4DA',
+    border: c.border ?? '#15120F',
+    text: c.text ?? '#15120F',
+    muted: c.muted ?? '#5E5548',
+    accent: c.accent,
+    accentSecondary: c.accentSecondary,
+    buttonBase: c.buttonBase ?? '#FFCC1A',
+    buttonHousing: c.buttonHousing ?? '#15120F',
+    buttonGlyph: c.buttonGlyph ?? '#15120F',
+  };
+  const theme: LegacyTheme = {
+    colors,
+    glow: { enabled: false, color: c.accent, intensity: 0.3, spread: 12, emissive3D: 0 },
+    typography: {
+      fontFamily: 'Archivo Variable',
+      fontScale: 1,
+      headingWeight: 700,
+      letterSpacing: 0,
+      tabularNumbers: true,
+    },
+    controls3D: makeControls3D({
+      playerStyle: 'mechanical',
+      shape: 'block',
+      material: 'matte',
+      chassisStyle: 'minimal',
+      glyphStyle: 'crisp',
+      rimStyle: 'none',
+      showLedStrip: false,
+      idlePulse: false,
+    }),
+    layout: {
+      ...DEFAULT_LAYOUT,
+      gap: 12,
+      radius: 4,
+      borderWidth: 3,
+      progressStyle: 'block',
+      shellDesign: DEFAULT_LAYOUT.shellDesign,
+    },
+    surface: {
+      ...DEFAULT_SURFACE,
+      backgroundMode: 'paper',
+      backgroundIntensity: 1,
+      panelOpacity: 1,
+      panelBlur: 0,
+      animatedBorder: false,
+      uiButtonStyle: 'pushable3d',
+      uiToggleStyle: 'tactile3d',
+      uiInputStyle: 'recessed',
+      cursorGlint: false,
+      filmGrain: 0,
+      vignette: 0,
+    },
+    customCss: '',
+  };
+  return { id, name, builtIn: true, theme: withDesign(theme) };
+}
+
+export const ZINE_PRESETS: ThemePreset[] = [
+  makeZinePreset('zine-gazete', 'Gazete Kâğıdı', {
+    bg: '#F3E9D2',
+    accent: '#E2402C',
+    accentSecondary: '#FFCC1A',
+  }),
+  makeZinePreset('zine-sari', 'Süper Sarı', {
+    bg: '#FFCC1A',
+    accent: '#1B98D5',
+    accentSecondary: '#E2402C',
+  }),
+  makeZinePreset('zine-mavi', 'Mavi Baskı', {
+    bg: '#CFE6F2',
+    accent: '#1B98D5',
+    accentSecondary: '#FFCC1A',
+  }),
+  makeZinePreset('zine-pembe', 'Pembe Fanzin', {
+    bg: '#F7D6DF',
+    accent: '#DE4479',
+    accentSecondary: '#1B98D5',
+  }),
+  makeZinePreset('zine-gece', 'Gece Baskısı', {
+    bg: '#1E1B18',
+    surface: '#2A2621',
+    surfaceElevated: '#34302A',
+    border: '#F3E9D2',
+    text: '#F3E9D2',
+    muted: '#B5AA97',
+    accent: '#FFCC1A',
+    accentSecondary: '#E2402C',
+    buttonBase: '#FFCC1A',
+    buttonHousing: '#F3E9D2',
+    buttonGlyph: '#15120F',
+  }),
+];
+
+/** Stüdyo kataloğunda "Çizgi Roman" grubunda gösterilen hazır tema kimlikleri. */
+export const ZINE_PRESET_IDS: readonly string[] = ZINE_PRESETS.map((p) => p.id);
+
+export const DEFAULT_PRESET_ID = ZINE_PRESETS[0].id;
+
+export const DEFAULT_THEME: ThemeConfig = structuredClone(ZINE_PRESETS[0].theme);
 
 function makeTonoPreset(
   id: string,
@@ -1695,7 +1816,7 @@ function makeTonoPreset(
   backgroundMode: 'solid' | 'grainGradient',
   backgroundIntensity: number
 ): ThemePreset {
-  const base = applyDesign(structuredClone(DEFAULT_THEME), design);
+  const base = applyDesign(structuredClone(LEGACY_BASE_THEME), design);
   return {
     id,
     name,
@@ -1746,6 +1867,7 @@ const TONO_PRESETS: ThemePreset[] = [
 ];
 
 export const BUILT_IN_PRESETS: ThemePreset[] = [
+  ...ZINE_PRESETS,
   ...TONO_PRESETS,
   ...CLASSIC_PRESETS.map((p) => ({ ...p, theme: withDesign(p.theme) })),
 ];

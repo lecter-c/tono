@@ -93,6 +93,8 @@ describe('CustomizationStudio', () => {
 
   it('dims player cards and offers a switch while the material is not physical', async () => {
     const user = userEvent.setup();
+    // Varsayılan tema (zine) fiziksel malzemedir; düz malzemeye alınca kartlar sönükleşir.
+    act(() => useThemeStore.getState().setDesign({ material: 'flat' }));
     render(<CustomizationStudio open onOpenChange={() => {}} />);
     await user.click(screen.getByRole('tab', { name: 'Oynatıcı' }));
     expect(screen.getByTestId('player-cards')).toHaveClass('opacity-60');

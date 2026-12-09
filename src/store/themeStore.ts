@@ -18,6 +18,9 @@ import type {
 const STORAGE_KEY = 'deck.theme.v2';
 const LEGACY_STORAGE_KEY = 'deck.theme.v1';
 
+/** Tasarım çağı: bu değer kayıtlı durumda yoksa aktif tema bir kez 'zine-gazete' hazır temasına geçirilir. */
+export const CURRENT_DESIGN_ERA = 'comic-1';
+
 export type AutoThemeSlot = 'day' | 'night';
 
 /** Saat gündüz diliminde mi? Gece yarısını saran aralıkları destekler. */
@@ -51,8 +54,8 @@ function sanitizeAutoTheme(raw: Partial<AutoThemeConfig> | null | undefined): Au
 
 const DEFAULT_AUTO_THEME: AutoThemeConfig = {
   enabled: false,
-  dayPresetId: 'alabaster-clean',
-  nightPresetId: 'hyprland-void',
+  dayPresetId: 'zine-gazete',
+  nightPresetId: 'zine-gece',
   dayStartHour: 7,
   nightStartHour: 19,
 };
@@ -67,9 +70,55 @@ interface PersistedThemeState {
   preserveLayoutOnPreset: boolean;
   /** Otomatik temanın en son uygulandığı dilim; null = bir sonraki tikte uygula. */
   lastAutoSlot: AutoThemeSlot | null;
+  /** Tek seferlik tasarım geçişi işareti (bkz. CURRENT_DESIGN_ERA). */
+  designEra: string;
 }
 
-function loadPersisted(rawOverride?: string): PersistedThemeState {
+/** Eski tasarım çağından gelen kullanıcıyı varsayılan zine temasına geçirir; özel temalar korunur. */
+function migrateToComicEra(state: PersistedThemeState): { state: PersistedThemeState; previousTheme: ThemeConfig | null } {
+  if (state.designEra === CURRENT_DESIGN_ERA) return { state, previousTheme: null };
+  const preset = BUILT_IN_PRESETS.find((p) => p.id === DEFAULT_PRESET_ID);
+  const next = structuredClone(preset?.theme ?? DEFAULT_THEME);
+  if (state.preserveLayoutOnPreset) {
+    next.layout = { ...next.layout, ...pickPreservedLayout(state.theme.layout) };
+  }
+  return {
+    state: { ...state, theme: next, activePresetId: DEFAULT_PRESET_ID, designEra: CURRENT_DESIGN_ERA },
+    previousTheme: state.theme,
+  };
+}
+
+function pickPreservedLayout(l: LayoutConfig): Partial<LayoutConfig> {
+  return {
+    listDockPosition: l.listDockPosition,
+    sidebarPosition: l.sidebarPosition,
+    sidebarWidth: l.sidebarWidth,
+    floatingDock: l.floatingDock,
+    showTopBar: l.showTopBar,
+    showRowIndex: l.showRowIndex,
+    showArtist: l.showArtist,
+    showDuration: l.showDuration,
+    showFilterBar: l.showFilterBar,
+    showShortcutGuide: l.showShortcutGuide,
+    zenScale: l.zenScale,
+  };
+}
+
+function freshState(): PersistedThemeState {
+  return {
+    theme: structuredClone(DEFAULT_THEME),
+    activePresetId: DEFAULT_PRESET_ID,
+    customPresets: [],
+    autoTheme: { ...DEFAULT_AUTO_THEME },
+    favoritePresetIds: [],
+    recentPresetIds: [],
+    preserveLayoutOnPreset: true,
+    lastAutoSlot: null,
+    designEra: CURRENT_DESIGN_ERA,
+  };
+}
+
+function readPersisted(rawOverride?: string): PersistedThemeState {
   try {
     const raw =
       rawOverride ??
@@ -115,22 +164,12 @@ function loadPersisted(rawOverride?: string): PersistedThemeState {
             recentPresetIds: [],
             preserveLayoutOnPreset: true,
             lastAutoSlot: null,
+            designEra: '',
           };
         }
       }
     }
-    if (!raw) {
-      return {
-        theme: structuredClone(DEFAULT_THEME),
-        activePresetId: DEFAULT_PRESET_ID,
-        customPresets: [],
-        autoTheme: { ...DEFAULT_AUTO_THEME },
-        favoritePresetIds: [],
-        recentPresetIds: [],
-        preserveLayoutOnPreset: true,
-        lastAutoSlot: null,
-      };
-    }
+    if (!raw) return freshState();
     const parsed = JSON.parse(raw) as Partial<PersistedThemeState>;
     const normalized = normalizeThemeConfig(parsed.theme);
     const theme = normalized ?? structuredClone(DEFAULT_THEME);
@@ -165,19 +204,22 @@ function loadPersisted(rawOverride?: string): PersistedThemeState {
       recentPresetIds,
       preserveLayoutOnPreset,
       lastAutoSlot,
+      designEra: typeof parsed.designEra === 'string' ? parsed.designEra : '',
     };
   } catch {
-    return {
-      theme: structuredClone(DEFAULT_THEME),
-      activePresetId: DEFAULT_PRESET_ID,
-      customPresets: [],
-      autoTheme: { ...DEFAULT_AUTO_THEME },
-      favoritePresetIds: [],
-      recentPresetIds: [],
-      preserveLayoutOnPreset: true,
-      lastAutoSlot: null,
-    };
+    return freshState();
   }
+}
+
+function loadPersistedWithMigration(rawOverride?: string): {
+  state: PersistedThemeState;
+  previousTheme: ThemeConfig | null;
+} {
+  return migrateToComicEra(readPersisted(rawOverride));
+}
+
+function loadPersisted(rawOverride?: string): PersistedThemeState {
+  return loadPersistedWithMigration(rawOverride).state;
 }
 
 function persistState(state: PersistedThemeState): void {
@@ -199,6 +241,7 @@ export interface ThemeStoreState {
   recentPresetIds: string[];
   preserveLayoutOnPreset: boolean;
   lastAutoSlot: AutoThemeSlot | null;
+  designEra: string;
   pastThemes: ThemeConfig[];
   futureThemes: ThemeConfig[];
   setDesign: (patch: Partial<DesignConfig>) => void;
@@ -224,8 +267,10 @@ export interface ThemeStoreState {
   resetTheme: () => void;
 }
 
-const initial = loadPersisted();
+const { state: initial, previousTheme: migratedFromTheme } = loadPersistedWithMigration();
 applyThemeToDocument(initial.theme);
+// Geçiş yapıldıysa yeni durumu kalıcılaştır ve eski temayı geri alma geçmişine koy.
+if (migratedFromTheme) persistState(initial);
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => {
   let lastHistoryPushAt = 0;
@@ -273,6 +318,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
           ? partial.preserveLayoutOnPreset
           : cur.preserveLayoutOnPreset,
       lastAutoSlot: partial.lastAutoSlot !== undefined ? partial.lastAutoSlot : cur.lastAutoSlot,
+      designEra: partial.designEra ?? cur.designEra,
     };
     applyThemeToDocument(nextPersisted.theme);
     persistState(nextPersisted);
@@ -289,20 +335,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
     if (!preset) return;
     const nextTheme = structuredClone(preset.theme);
     if (preserveLayoutOnPreset) {
-      nextTheme.layout = {
-        ...nextTheme.layout,
-        listDockPosition: curTheme.layout.listDockPosition,
-        sidebarPosition: curTheme.layout.sidebarPosition,
-        sidebarWidth: curTheme.layout.sidebarWidth,
-        floatingDock: curTheme.layout.floatingDock,
-        showTopBar: curTheme.layout.showTopBar,
-        showRowIndex: curTheme.layout.showRowIndex,
-        showArtist: curTheme.layout.showArtist,
-        showDuration: curTheme.layout.showDuration,
-        showFilterBar: curTheme.layout.showFilterBar,
-        showShortcutGuide: curTheme.layout.showShortcutGuide,
-        zenScale: curTheme.layout.zenScale,
-      };
+      nextTheme.layout = { ...nextTheme.layout, ...pickPreservedLayout(curTheme.layout) };
     }
     const nextRecents = [preset.id, ...recentPresetIds.filter((id) => id !== preset.id)].slice(0, 6);
     commit(
@@ -318,7 +351,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
 
   return {
     ...initial,
-    pastThemes: [],
+    pastThemes: migratedFromTheme ? [migratedFromTheme] : [],
     futureThemes: [],
 
     setDesign: (patch) => {

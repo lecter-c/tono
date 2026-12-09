@@ -107,6 +107,7 @@ const VALID_BG = new Set<BackgroundMode>([
   'dots',
   'grid',
   'scanlines',
+  'paper',
   'orbs3d',
   'wave3d',
   'particles3d',
@@ -152,6 +153,7 @@ export function applyThemeToDocument(
   s.setProperty('--color-surface', theme.colors.surface);
   s.setProperty('--color-surface-elevated', theme.colors.surfaceElevated);
   s.setProperty('--color-border', theme.colors.border);
+  s.setProperty('--line', theme.colors.border);
   s.setProperty('--color-text', theme.colors.text);
   s.setProperty('--color-muted', theme.colors.muted);
   s.setProperty('--color-accent', theme.colors.accent);
@@ -177,6 +179,7 @@ export function applyThemeToDocument(
   root.dataset.density = design.density;
   root.dataset.corners = design.corners;
   root.dataset.tone = design.tone;
+  root.dataset.fontPair = design.fontPair;
   s.setProperty('--font-scale', String(theme.typography.fontScale));
   s.setProperty('--font-weight-heading', String(theme.typography.headingWeight));
   s.setProperty('--letter-spacing', `${theme.typography.letterSpacing}em`);

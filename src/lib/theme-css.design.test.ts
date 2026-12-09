@@ -17,7 +17,7 @@ describe('theme-css design alanı', () => {
 
   it('geçersiz design alanları düzeltilir', () => {
     const raw = legacyJson();
-    raw.design = { tone: 'pembe', accent: 'kırmızı', material: 5, corners: 'round', density: null, glow: 'neon', fontPair: 'comic' };
+    raw.design = { tone: 'pembe', accent: 'kırmızı', material: 5, corners: 'round', density: null, glow: 'neon', fontPair: 'bogus' };
     const t = normalizeThemeConfig(raw)!;
     expect(t.design.tone).toBe(DEFAULT_THEME.design.tone);
     expect(t.design.accent).toBe(DEFAULT_THEME.design.accent);
