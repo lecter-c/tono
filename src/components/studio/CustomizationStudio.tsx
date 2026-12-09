@@ -1,14 +1,13 @@
 import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
-import { Disc3, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, Undo2, Wrench, X } from 'lucide-react';
+import { LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, Undo2, Wrench, X } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type StudioMode } from '../../store/uiPreferencesStore';
 import { Button, IconButton, Segmented } from '../ui/kit';
 import { AdvancedTab } from './AdvancedTab';
 import { DesignTab } from './DesignTab';
 import { LayoutTab } from './LayoutTab';
-import { PlayerTab } from './PlayerTab';
 import { SimpleStudioPanel } from './SimpleStudioPanel';
 import { VisualTab } from './VisualTab';
 import '../../styles/comic-modals.css';
@@ -22,7 +21,6 @@ const TAB_ITEMS = [
   { value: 'design', label: 'Tasarım', Icon: Palette },
   { value: 'layout', label: 'Düzen', Icon: LayoutGrid },
   { value: 'visual', label: 'Görsel', Icon: Sparkles },
-  { value: 'player', label: 'Oynatıcı', Icon: Disc3 },
   { value: 'advanced', label: 'Gelişmiş', Icon: Wrench },
 ] as const;
 
@@ -124,7 +122,6 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
               <Tabs.Content value="design" className="outline-none"><DesignTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="layout" className="outline-none"><LayoutTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="visual" className="outline-none"><VisualTab searchQuery={searchQuery} /></Tabs.Content>
-              <Tabs.Content value="player" className="outline-none"><PlayerTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="advanced" className="outline-none"><AdvancedTab searchQuery={searchQuery} /></Tabs.Content>
             </div>
           </Tabs.Root>

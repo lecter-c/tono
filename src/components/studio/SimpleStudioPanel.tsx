@@ -1,5 +1,5 @@
 import { ThemeGallery } from '../ui/ThemeGallery';
-import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { DesignControls } from './DesignControls';
 import { Button } from '../ui/kit';
 import { DisplayComfortControls } from './DisplayComfortControls';
@@ -7,8 +7,8 @@ import { LayoutPresetsCard } from './LayoutPresetsCard';
 import { StudioCard, ToggleRow } from './StudioPrimitives';
 
 export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => void }) {
-  const tactileSound = useThemeStore((s) => s.theme.controls3D.tactileSound);
-  const setControls3D = useThemeStore((s) => s.setControls3D);
+  const tactileSound = useUiPreferencesStore((s) => s.tactileSound);
+  const setTactileSound = useUiPreferencesStore((s) => s.setTactileSound);
 
   return (
     <div className="tm-body flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -24,7 +24,7 @@ export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => vo
           <DisplayComfortControls />
         </StudioCard>
         <StudioCard title="Ses">
-          <ToggleRow label="Mekanik tuş sesleri" checked={tactileSound} onChange={(v) => setControls3D({ tactileSound: v })} />
+          <ToggleRow label="Tuş sesi" checked={tactileSound} onChange={(v) => setTactileSound(v)} />
         </StudioCard>
         <Button className="w-full" onClick={onShowAdvanced}>
           Tüm ayarlar

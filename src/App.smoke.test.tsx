@@ -3,10 +3,6 @@ import { useUiPreferencesStore } from './store/uiPreferencesStore';
 import { describe, it, expect, vi } from 'vitest';
 import App from './App';
 
-vi.mock('./components/deck3d/Transport3DCanvas', () => ({
-  Transport3DCanvas: () => <div data-testid="transport-3d-canvas" />,
-}));
-
 vi.mock('./components/layout/Ambient3DCanvas', () => ({
   Ambient3DCanvas: () => <div data-testid="ambient-3d-canvas" />,
 }));

@@ -91,6 +91,9 @@ export interface UiPreferencesData {
   localSortBy: LocalSortBy;
   librarySortBy: LibrarySortBy;
   librarySortDir: SortDir;
+  /** Tuş sesi (eskiden tema `controls3D` içindeydi). */
+  tactileSound: boolean;
+  tactileVolume: number; // 0.05 .. 1
 }
 
 function defaultData(): UiPreferencesData {
@@ -114,7 +117,41 @@ function defaultData(): UiPreferencesData {
     localSortBy: 'default',
     librarySortBy: 'default',
     librarySortDir: 'asc',
+    tactileSound: true,
+    tactileVolume: 0.35,
   };
+}
+
+function clampTactileVolume(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0.05, v)) : 0.35;
+}
+
+/**
+ * Tek seferlik geçiş: 3B tuşlar kaldırılmadan önce `tactileSound`/`tactileVolume` tema içindeki
+ * `controls3D` bölümünde saklanıyordu. Tercih kaydında bu alanlar yoksa eski tema kaydından kopyalanır.
+ */
+export function readLegacyTactile(rawTheme: string | null): { tactileSound?: boolean; tactileVolume?: number } {
+  if (!rawTheme) return {};
+  try {
+    const parsed = JSON.parse(rawTheme) as { theme?: { controls3D?: Record<string, unknown> } } | null;
+    const c = parsed?.theme?.controls3D;
+    if (!c || typeof c !== 'object') return {};
+    const out: { tactileSound?: boolean; tactileVolume?: number } = {};
+    if (typeof c.tactileSound === 'boolean') out.tactileSound = c.tactileSound;
+    if (typeof c.tactileVolume === 'number') out.tactileVolume = clampTactileVolume(c.tactileVolume);
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function legacyTactileFromStorage(): { tactileSound?: boolean; tactileVolume?: number } {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    return readLegacyTactile(localStorage.getItem('deck.theme.v2'));
+  } catch {
+    return {};
+  }
 }
 
 function clampSplit(v: number): number {
@@ -146,11 +183,15 @@ function loadPersisted(): UiPreferencesData {
       typeof localStorage !== 'undefined' ? localStorage.getItem(UI_PREFS_STORAGE_KEY) : null;
     if (!raw) {
       return hasPriorUse()
-        ? { ...defaultData(), studioMode: 'advanced', onboardingDismissed: true }
+        ? { ...defaultData(), ...legacyTactileFromStorage(), studioMode: 'advanced', onboardingDismissed: true }
         : defaultData();
     }
     const parsed = JSON.parse(raw) as Partial<UiPreferencesData> | null;
     if (!parsed || typeof parsed !== 'object') return defaultData();
+    const legacy =
+      typeof parsed.tactileSound === 'boolean' && typeof parsed.tactileVolume === 'number'
+        ? {}
+        : legacyTactileFromStorage();
     return {
       workspaceDensity: parsed.workspaceDensity === 'wide' ? 'wide' : 'balanced',
       sideSplitRatio:
@@ -190,6 +231,14 @@ function loadPersisted(): UiPreferencesData {
           ? parsed.librarySortBy
           : 'default',
       librarySortDir: parsed.librarySortDir === 'desc' ? 'desc' : 'asc',
+      tactileSound:
+        typeof parsed.tactileSound === 'boolean'
+          ? parsed.tactileSound
+          : (legacy.tactileSound ?? true),
+      tactileVolume:
+        typeof parsed.tactileVolume === 'number'
+          ? clampTactileVolume(parsed.tactileVolume)
+          : clampTactileVolume(legacy.tactileVolume),
     };
   } catch {
     return defaultData();
@@ -225,6 +274,8 @@ export interface UiPreferencesStore extends UiPreferencesData {
   setPerformanceGuardEnabled: (enabled: boolean) => void;
   setTrackNotifications: (enabled: boolean) => void;
   setLocalRadio: (enabled: boolean) => void;
+  setTactileSound: (enabled: boolean) => void;
+  setTactileVolume: (volume: number) => void;
   setLocalSortBy: (sortBy: LocalSortBy) => void;
   setLibrarySort: (sortBy: LibrarySortBy, dir?: SortDir) => void;
   activatePerformanceGuard: (reason: PerformanceGuardReason) => void;
@@ -274,6 +325,8 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       localSortBy: patch.localSortBy ?? cur.localSortBy,
       librarySortBy: patch.librarySortBy ?? cur.librarySortBy,
       librarySortDir: patch.librarySortDir ?? cur.librarySortDir,
+      tactileSound: patch.tactileSound !== undefined ? patch.tactileSound : cur.tactileSound,
+      tactileVolume: patch.tactileVolume !== undefined ? clampTactileVolume(patch.tactileVolume) : cur.tactileVolume,
     };
     set(next);
     if (save) persist(next);
@@ -325,6 +378,8 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
     setPerformanceGuardEnabled: (performanceGuardEnabled) => commit({ performanceGuardEnabled }),
     setTrackNotifications: (trackNotifications) => commit({ trackNotifications }),
     setLocalRadio: (localRadio) => commit({ localRadio }),
+    setTactileSound: (tactileSound) => commit({ tactileSound }),
+    setTactileVolume: (tactileVolume) => commit({ tactileVolume }),
     setLocalSortBy: (localSortBy) => commit({ localSortBy }),
     setLibrarySort: (librarySortBy, librarySortDir) =>
       commit(librarySortDir ? { librarySortBy, librarySortDir } : { librarySortBy }),

@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SpotifyApiClient } from '../lib/spotify-api';
 import { usePlayerStore } from './playerStore';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
-import { createSocketGeometry } from '../components/deck3d/buttonGeometries';
 import { DEMO_LIKED_TRACKS } from '../data/demoData';
 import { localAudioEngine } from '../lib/localAudioEngine';
 
@@ -318,16 +317,5 @@ describe('Final review TDD fixes', () => {
     expect(pauseSpy).not.toHaveBeenCalled();
     expect(usePlayerStore.getState().mode).toBe('local');
     expect(usePlayerStore.getState().playbackSource).toBe('local');
-  });
-
-  it('creates a hollow recessed socket cavity with open center', () => {
-    const geo = createSocketGeometry('keycap', false);
-    const pos = geo.attributes.position;
-    let centerVertexCount = 0;
-    for (let i = 0; i < pos.count; i++) {
-      if (Math.hypot(pos.getX(i), pos.getY(i)) < 0.25) centerVertexCount++;
-    }
-    expect(centerVertexCount).toBe(0);
-    geo.dispose();
   });
 });

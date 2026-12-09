@@ -23,7 +23,7 @@ describe('TopBar visual theme gallery popover', () => {
     await user.click(trigger);
     expect(screen.getByTestId('topbar-theme-popover')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Matcha Mist.*Bulut/i }));
+    await user.click(screen.getByRole('button', { name: /Matcha Mist.*(Kağıt|Gece) ·/i }));
     expect(useThemeStore.getState().activePresetId).toBe('matcha-mist');
     expect(screen.queryByTestId('topbar-theme-popover')).not.toBeInTheDocument();
 

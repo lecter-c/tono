@@ -6,7 +6,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { Button } from '../ui/kit';
 import { BackupCard } from './BackupCard';
-import { StudioCard } from './StudioPrimitives';
+import { SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
 import { WindowModeCard } from './WindowModeCard';
 
 export function AdvancedTab({ searchQuery }: { searchQuery: string }) {
@@ -15,6 +15,10 @@ export function AdvancedTab({ searchQuery }: { searchQuery: string }) {
   const exportThemeJson = useThemeStore((s) => s.exportThemeJson);
   const importThemeJson = useThemeStore((s) => s.importThemeJson);
   const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
+  const tactileSound = useUiPreferencesStore((s) => s.tactileSound);
+  const tactileVolume = useUiPreferencesStore((s) => s.tactileVolume);
+  const setTactileSound = useUiPreferencesStore((s) => s.setTactileSound);
+  const setTactileVolume = useUiPreferencesStore((s) => s.setTactileVolume);
   const shellInfo = useShellInfo();
   const [jsonBuffer, setJsonBuffer] = useState('');
   const [jsonFeedback, setJsonFeedback] = useState<string | null>(null);
@@ -38,6 +42,10 @@ export function AdvancedTab({ searchQuery }: { searchQuery: string }) {
         </div>
         <textarea rows={3} value={jsonBuffer} onChange={(e) => setJsonBuffer(e.target.value)} placeholder="Tema JSON verisini buraya yapıştır..." className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-2 font-mono text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]" />
         {jsonFeedback && <p className="text-[11px] text-[var(--color-muted)]">{jsonFeedback}</p>}
+      </StudioCard>
+      <StudioCard title="Tuş sesi" searchQuery={searchQuery} keywords="ses tuş klik tık mekanik ses seviyesi">
+        <ToggleRow label="Tuş sesi" checked={tactileSound} onChange={setTactileSound} />
+        <SliderRow label="Tuş sesi seviyesi" valueText={`${Math.round(tactileVolume * 100)}%`} value={tactileVolume} min={0.05} max={1} step={0.05} onChange={setTactileVolume} />
       </StudioCard>
       {shellInfo?.shell !== 'tauri' && <WindowModeCard searchQuery={searchQuery} />}
       <BackupCard searchQuery={searchQuery} />

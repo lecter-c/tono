@@ -26,6 +26,7 @@ import {
 } from '../../store/historyStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import type { Track } from '../../types/spotify';
 import { SpeechBubble } from '../comic';
 import '../../styles/comic-modals.css';
@@ -90,11 +91,11 @@ export function CommandPalette({
 
   const customPresets = useThemeStore((s) => s.customPresets);
   const macros = useEqAndMacroStore((s) => s.macros);
-  const tactileSound = useThemeStore((s) => s.theme.controls3D.tactileSound);
+  const tactileSound = useUiPreferencesStore((s) => s.tactileSound);
   const applyPreset = useThemeStore((s) => s.applyPreset);
   const setLayout = useThemeStore((s) => s.setLayout);
   const setSurface = useThemeStore((s) => s.setSurface);
-  const setControls3D = useThemeStore((s) => s.setControls3D);
+  const setTactileSound = useUiPreferencesStore((s) => s.setTactileSound);
 
   useEffect(() => {
     if (open) {
@@ -154,9 +155,9 @@ export function CommandPalette({
       {
         id: 'act-tactile',
         group: 'Hızlı Eylemler',
-        label: tactileSound ? 'Mekanik 3D Tuş Seslerini Kapat' : 'Mekanik 3D Tuş Seslerini Aç',
+        label: tactileSound ? 'Tuş Seslerini Kapat' : 'Tuş Seslerini Aç',
         icon: tactileSound ? 'sound-off' : 'sound-on',
-        run: () => setControls3D({ tactileSound: !tactileSound }),
+        run: () => setTactileSound(!tactileSound),
       },
       {
         id: 'act-dock-left',
@@ -301,7 +302,7 @@ export function CommandPalette({
     onToggleStudio,
     setLayout,
     setSurface,
-    setControls3D,
+    setTactileSound,
     setSleepTimer,
     selectPlaylist,
     applyPreset,

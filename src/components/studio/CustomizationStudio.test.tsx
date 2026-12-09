@@ -11,29 +11,24 @@ describe('CustomizationStudio', () => {
     useUiPreferencesStore.getState().setStudioMode('advanced');
   });
 
-  it('switches between customization tabs and updates 3D button shape', async () => {
+  it('switches between customization tabs', async () => {
     const user = userEvent.setup();
     render(<CustomizationStudio open onOpenChange={() => {}} />);
-    for (const name of ['Tasarım', 'Düzen', 'Görsel', 'Oynatıcı', 'Gelişmiş']) {
+    for (const name of ['Tasarım', 'Düzen', 'Görsel', 'Gelişmiş']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
-    const tab3d = screen.getByRole('tab', { name: 'Oynatıcı' });
-    await user.click(tab3d);
-    const rockerBtn = screen.getByRole('button', { name: /Stüdyo Rocker/i });
-    await user.click(rockerBtn);
-    expect(useThemeStore.getState().theme.controls3D.shape).toBe('rocker');
+    expect(screen.queryByRole('tab', { name: 'Oynatıcı' })).toBeNull();
+  });
 
-    await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
-    expect(useThemeStore.getState().theme.controls3D.playerStyle).toBe('water');
-    await user.click(screen.getByRole('button', { name: /Derin Damla/i }));
-    await user.click(screen.getByRole('button', { name: /Renkli Sıvı/i }));
-    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
-    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.surfaceVariant).toBe('tinted');
-
-    // Switch to Liquid Glass and back to Water — Water's custom profile must be preserved
-    await user.click(screen.getByRole('button', { name: /Sıvı Cam/i }));
-    await user.click(screen.getByRole('button', { name: /Su Yüzeyi/i }));
-    expect(useThemeStore.getState().theme.controls3D.organicProfiles.water.shapeVariant).toBe('alt1');
+  it('writes the tactile sound preference from the Gelişmiş tab', async () => {
+    const user = userEvent.setup();
+    render(<CustomizationStudio open onOpenChange={() => {}} />);
+    await user.click(screen.getByRole('tab', { name: 'Gelişmiş' }));
+    const sw = screen.getByRole('switch', { name: 'Tuş sesi' });
+    const before = useUiPreferencesStore.getState().tactileSound;
+    await user.click(sw);
+    expect(useUiPreferencesStore.getState().tactileSound).toBe(!before);
+    act(() => useUiPreferencesStore.getState().resetUiPreferences());
   });
 
   it('offers playlist stages and render quality in the layout tab', async () => {
@@ -82,30 +77,6 @@ describe('CustomizationStudio', () => {
         expect(screen.getAllByText(title).length, `${tab} / ${title}`).toBeGreaterThan(0);
       }
     }
-    // Organik oynatıcı ailesi kartları yalnızca mekanik dışı ailelerde görünür.
-    act(() => useThemeStore.getState().setControls3D({ playerStyle: 'water' }));
-    await user.click(screen.getByRole('tab', { name: 'Oynatıcı' }));
-    for (const title of ['Aile Şekli & Yüzeyi', 'Sembol & Kenar Işığı', 'Fizik & Aile Sesi']) {
-      fireEvent.change(search, { target: { value: title } });
-      expect(screen.getAllByText(title).length, title).toBeGreaterThan(0);
-    }
-  });
-
-  it('dims player cards and offers a switch while the material is not physical', async () => {
-    const user = userEvent.setup();
-    // Varsayılan tema (zine) fiziksel malzemedir; düz malzemeye alınca kartlar sönükleşir.
-    act(() => useThemeStore.getState().setDesign({ material: 'flat' }));
-    render(<CustomizationStudio open onOpenChange={() => {}} />);
-    await user.click(screen.getByRole('tab', { name: 'Oynatıcı' }));
-    expect(screen.getByTestId('player-cards')).toHaveAttribute('data-dimmed', 'true');
-    expect(screen.getByTestId('player-cards')).not.toHaveClass('opacity-60');
-    expect(screen.getByText('FİZİKSEL GEREKİR')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: "Fiziksel'e geç" }));
-    expect(useThemeStore.getState().theme.design.material).toBe('physical');
-    expect(screen.getByTestId('player-cards')).not.toHaveAttribute('data-dimmed');
-    expect(screen.queryByText('FİZİKSEL GEREKİR')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Düz tuşlara dön' }));
-    expect(useThemeStore.getState().theme.design.material).toBe('flat');
   });
 
   it('resets the scroll container to the top on every tab change', async () => {
@@ -138,6 +109,5 @@ const CARD_TITLES_BY_TAB: Record<string, string[]> = {
   Tasarım: ['Tasarım dili', 'Tema Galerisi', 'Kendi Temanı Kaydet & Otomasyon', 'Arayüz & 3D Renk Paleti', 'Yazı Tipi & Tipografi'],
   Düzen: ['Düzen şablonları', 'Yerleşim & Çark Animasyonu', 'Liste Sahnesi & Ekran Netliği', 'Pencere Geometrisi (Hyprland)', 'Görünürlük Anahtarları'],
   Görsel: ['Özgün Arayüz Tasarımı', 'Arka Plan Efektleri', 'Vitrin 3D Objeleri & Görselleştirici', 'Opaklık & Film Dokusu', 'Uiverse Arayüz Stilleri'],
-  Oynatıcı: ['Hızlı 3D Donanım Kitleri', '3D Tuş Ailesi Galerisi', '3D Tuş Şekli', '3D Yüzey Materyali', 'Sembol, Kenar Işığı & Alt Tabla', 'Fizik, Ses & Sahne Işığı'],
   Gelişmiş: ['Canlı Özel CSS & JSON', 'Yedekle & Geri Yükle'],
 };

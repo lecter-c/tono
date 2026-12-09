@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUT, DEFAULT_ORGANIC_PROFILES, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
+import { DEFAULT_LAYOUT, DEFAULT_SURFACE, DEFAULT_THEME } from '../data/presets';
 import {
   DESIGN_CORNERS,
   DESIGN_DENSITIES,
@@ -13,23 +13,9 @@ import {
 import type {
   DesignConfig,
   BackgroundMode,
-  ButtonMaterial,
-  ButtonShape,
   CarouselAnimation,
-  ChassisStyle,
-  GlyphStyle,
-  Light3DMode,
   ListDockPosition,
-  OrganicFamilyKey,
-  OrganicFamilyProfile,
-  OrganicGlyphMode,
-  OrganicProfilesMap,
-  OrganicShapeVariant,
-  OrganicSurfaceVariant,
-  PlayerEngineStyle,
   ProgressBarStyle,
-  RimStyle,
-  SecondaryControlMode,
   ShellDesign,
   SidebarPosition,
   ThemeConfig,
@@ -37,53 +23,10 @@ import type {
   UiInputStyle,
   UiToggleStyle,
   VisualizerStyle,
-  VolumeControlMode,
   VuMeterStyle,
   ZenScale,
 } from '../types/theme';
 
-const VALID_PLAYER_STYLES = new Set<PlayerEngineStyle>([
-  'mechanical',
-  'water',
-  'smoke',
-  'cloud',
-  'ink',
-  'jelly',
-  'liquidGlass',
-]);
-const VALID_SHAPES = new Set<ButtonShape>([
-  'keycap',
-  'disc',
-  'capsule',
-  'block',
-  'octagon',
-  'diamond',
-  'arcade',
-  'minimalTile',
-  'rocker',
-  'synthPad',
-  'op1Dot',
-  'toggleMetal',
-  'crystalPill',
-  'hexTile',
-]);
-const VALID_MATERIALS = new Set<ButtonMaterial>([
-  'matte',
-  'ceramic',
-  'brushed',
-  'gold',
-  'metal',
-  'glass',
-  'neon',
-  'chrome',
-  'carbon',
-  'holographic',
-]);
-const VALID_CHASSIS = new Set<ChassisStyle>(['matte', 'carbon', 'minimal', 'glass', 'floating']);
-const VALID_GLYPH_STYLE = new Set<GlyphStyle>(['crisp', 'neon', 'etched', 'dualTone']);
-const VALID_RIM_STYLE = new Set<RimStyle>(['none', 'thin', 'underlight', 'dualGlow']);
-const VALID_SECONDARY = new Set<SecondaryControlMode>(['3d', '2d']);
-const VALID_VOLUME = new Set<VolumeControlMode>(['3d', '2d', 'both']);
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
 const VALID_BG = new Set<BackgroundMode>([
   'silkShader',
@@ -138,7 +81,6 @@ const VALID_VIZ = new Set<VisualizerStyle>([
 ]);
 const VALID_ZEN_SCALE = new Set<ZenScale>(['compact', 'stage', 'panoramic']);
 const VALID_VU_STYLE = new Set<VuMeterStyle>(['analog', 'led', 'off']);
-const VALID_LIGHT = new Set<Light3DMode>(['mouse', 'orbit', 'manual']);
 const VALID_UI_BTN = new Set<UiButtonStyle>(['pushable3d', 'neonBeam', 'cyberClip', 'liquidGlass', 'neumorph', 'minimal']);
 const VALID_UI_TOGGLE = new Set<UiToggleStyle>(['neonPill', 'tactile3d', 'cyber', 'minimal']);
 const VALID_UI_INPUT = new Set<UiInputStyle>(['glowFocus', 'recessed', 'cyber']);
@@ -362,41 +304,6 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
-const VALID_ORGANIC_SHAPE = new Set<OrganicShapeVariant>(['primary', 'alt1', 'alt2']);
-const VALID_ORGANIC_SURFACE = new Set<OrganicSurfaceVariant>(['pure', 'tinted', 'frosted']);
-const VALID_ORGANIC_GLYPH = new Set<OrganicGlyphMode>(['crisp', 'core', 'glow', 'etched']);
-const ORGANIC_FAMILIES: OrganicFamilyKey[] = ['water', 'smoke', 'cloud', 'ink', 'jelly', 'liquidGlass'];
-
-function normalizeOrganicProfiles(raw: unknown): OrganicProfilesMap {
-  const src = isObject(raw) ? raw : {};
-  const out = structuredClone(DEFAULT_ORGANIC_PROFILES);
-  for (const key of ORGANIC_FAMILIES) {
-    const entry = isObject(src[key]) ? src[key] : {};
-    const def = DEFAULT_ORGANIC_PROFILES[key];
-    out[key] = {
-      shapeVariant: VALID_ORGANIC_SHAPE.has(entry.shapeVariant as OrganicShapeVariant)
-        ? (entry.shapeVariant as OrganicShapeVariant)
-        : def.shapeVariant,
-      surfaceVariant: VALID_ORGANIC_SURFACE.has(entry.surfaceVariant as OrganicSurfaceVariant)
-        ? (entry.surfaceVariant as OrganicSurfaceVariant)
-        : def.surfaceVariant,
-      glyphMode: VALID_ORGANIC_GLYPH.has(entry.glyphMode as OrganicGlyphMode)
-        ? (entry.glyphMode as OrganicGlyphMode)
-        : def.glyphMode,
-      rimStyle: VALID_RIM_STYLE.has(entry.rimStyle as RimStyle)
-        ? (entry.rimStyle as RimStyle)
-        : def.rimStyle,
-      stiffness: isFiniteNumber(entry.stiffness) ? Math.max(0.5, Math.min(1.5, entry.stiffness)) : def.stiffness,
-      damping: isFiniteNumber(entry.damping) ? Math.max(0.5, Math.min(1.5, entry.damping)) : def.damping,
-      soundAuto: typeof entry.soundAuto === 'boolean' ? entry.soundAuto : def.soundAuto,
-      soundProfile: VALID_PLAYER_STYLES.has(entry.soundProfile as PlayerEngineStyle)
-        ? (entry.soundProfile as PlayerEngineStyle)
-        : def.soundProfile,
-    } satisfies OrganicFamilyProfile;
-  }
-  return out;
-}
-
 const NAMED_COLORS = new Set(
   (
     'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood ' +
@@ -447,8 +354,9 @@ function clampOr(v: unknown, min: number, max: number, fallback: number): number
 
 export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
   if (!isObject(candidate)) return null;
-  const { colors, glow, typography, controls3D } = candidate;
-  if (!isObject(colors) || !isObject(glow) || !isObject(typography) || !isObject(controls3D)) {
+  // Eski kayıtlardaki `controls3D` bölümü (3B tuşlar kaldırıldı) sessizce yok sayılır.
+  const { colors, glow, typography } = candidate;
+  if (!isObject(colors) || !isObject(glow) || !isObject(typography)) {
     return null;
   }
 
@@ -490,17 +398,6 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
     return null;
   }
 
-  if (
-    !VALID_SHAPES.has(controls3D.shape as ButtonShape) ||
-    !VALID_MATERIALS.has(controls3D.material as ButtonMaterial) ||
-    !isFiniteNumber(controls3D.pressDepth) ||
-    !isFiniteNumber(controls3D.cameraAngle) ||
-    !isFiniteNumber(controls3D.lightIntensity) ||
-    !VALID_SECONDARY.has(controls3D.secondaryControlMode as SecondaryControlMode)
-  ) {
-    return null;
-  }
-
   const rawLayout = isObject(candidate.layout) ? candidate.layout : {};
   const rawSurface = isObject(candidate.surface) ? candidate.surface : {};
 
@@ -533,61 +430,6 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
       headingWeight: clampNum(typography.headingWeight as number, 400, 700),
       letterSpacing: clampNum(typography.letterSpacing as number, -0.1, 0.5),
       tabularNumbers: typography.tabularNumbers,
-    },
-    controls3D: {
-      playerStyle: VALID_PLAYER_STYLES.has(controls3D.playerStyle as PlayerEngineStyle)
-        ? (controls3D.playerStyle as PlayerEngineStyle)
-        : 'mechanical',
-      organicIntensity: isFiniteNumber(controls3D.organicIntensity)
-        ? Math.max(0.2, Math.min(1.5, controls3D.organicIntensity))
-        : 0.85,
-      organicProfiles: normalizeOrganicProfiles(controls3D.organicProfiles),
-      shape: controls3D.shape as ButtonShape,
-      material: controls3D.material as ButtonMaterial,
-      pressDepth: clampNum(controls3D.pressDepth as number, 0.08, 0.35),
-      cameraAngle: clampNum(controls3D.cameraAngle as number, 0, 42),
-      lightIntensity: clampNum(controls3D.lightIntensity as number, 0.4, 2.2),
-      secondaryControlMode: controls3D.secondaryControlMode as SecondaryControlMode,
-      volumeControlMode: VALID_VOLUME.has(controls3D.volumeControlMode as VolumeControlMode)
-        ? (controls3D.volumeControlMode as VolumeControlMode)
-        : DEFAULT_THEME.controls3D.volumeControlMode,
-      buttonScale: clampOr(controls3D.buttonScale, 0.75, 1.25, DEFAULT_THEME.controls3D.buttonScale),
-      buttonSpacing: clampOr(controls3D.buttonSpacing, 0.85, 1.25, DEFAULT_THEME.controls3D.buttonSpacing),
-      showChassis:
-        typeof controls3D.showChassis === 'boolean'
-          ? controls3D.showChassis
-          : DEFAULT_THEME.controls3D.showChassis,
-      idlePulse:
-        typeof controls3D.idlePulse === 'boolean'
-          ? controls3D.idlePulse
-          : DEFAULT_THEME.controls3D.idlePulse,
-      tactileSound:
-        typeof controls3D.tactileSound === 'boolean'
-          ? controls3D.tactileSound
-          : DEFAULT_THEME.controls3D.tactileSound,
-      tactileVolume: clampOr(controls3D.tactileVolume, 0.05, 1, DEFAULT_THEME.controls3D.tactileVolume),
-      lightMode: VALID_LIGHT.has(controls3D.lightMode as Light3DMode)
-        ? (controls3D.lightMode as Light3DMode)
-        : DEFAULT_THEME.controls3D.lightMode,
-      lightX: clampOr(controls3D.lightX, -8, 8, DEFAULT_THEME.controls3D.lightX),
-      lightY: clampOr(controls3D.lightY, 1, 9, DEFAULT_THEME.controls3D.lightY),
-      chassisStyle: VALID_CHASSIS.has(controls3D.chassisStyle as ChassisStyle)
-        ? (controls3D.chassisStyle as ChassisStyle)
-        : DEFAULT_THEME.controls3D.chassisStyle,
-      glyphStyle: VALID_GLYPH_STYLE.has(controls3D.glyphStyle as GlyphStyle)
-        ? (controls3D.glyphStyle as GlyphStyle)
-        : DEFAULT_THEME.controls3D.glyphStyle,
-      rimStyle: VALID_RIM_STYLE.has(controls3D.rimStyle as RimStyle)
-        ? (controls3D.rimStyle as RimStyle)
-        : DEFAULT_THEME.controls3D.rimStyle,
-      showLedStrip:
-        typeof controls3D.showLedStrip === 'boolean'
-          ? controls3D.showLedStrip
-          : DEFAULT_THEME.controls3D.showLedStrip,
-      showJogWheel:
-        typeof controls3D.showJogWheel === 'boolean'
-          ? controls3D.showJogWheel
-          : true,
     },
     layout: {
       gap: clampOr(rawLayout.gap, 0, 20, DEFAULT_LAYOUT.gap),
@@ -686,7 +528,8 @@ function normalizeDesign(raw: unknown, theme: Omit<ThemeConfig, 'design'>): Desi
   return {
     tone: pick(src.tone, DESIGN_TONES, inferred.tone),
     accent: isHexColor(src.accent) ? src.accent.trim().toLowerCase() : inferred.accent,
-    material: pick(src.material, DESIGN_MATERIALS, inferred.material),
+    // Eski 'physical' (3B tuş) malzemesi artık yok; en yakın geçerli değer 'flat'.
+    material: src.material === 'physical' ? 'flat' : pick(src.material, DESIGN_MATERIALS, inferred.material),
     corners: pick(src.corners, DESIGN_CORNERS, inferred.corners),
     density: pick(src.density, DESIGN_DENSITIES, inferred.density),
     glow: pick(src.glow, DESIGN_GLOWS, inferred.glow),

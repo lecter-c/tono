@@ -9,7 +9,7 @@ describe('themeStore & theme-css', () => {
     useThemeStore.getState().resetTheme();
   });
 
-  it('provides 30 valid built-in presets with unique IDs and diverse 3D deck & organic variations', () => {
+  it('provides 30 valid built-in presets with unique IDs and ', () => {
     expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(30);
     expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Hyprland Void');
     expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Petrol Copper');
@@ -19,10 +19,6 @@ describe('themeStore & theme-css', () => {
     for (const preset of BUILT_IN_PRESETS) {
       expect(isValidThemeConfig(preset.theme)).toBe(true);
     }
-    const shapes = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.shape));
-    const engines = new Set(BUILT_IN_PRESETS.map((p) => p.theme.controls3D.playerStyle));
-    expect(shapes.size).toBeGreaterThanOrEqual(10);
-    expect(engines.size).toBeGreaterThanOrEqual(7);
   });
 
   it('tracks favorites, recent presets, and preserves user layout when preserveLayoutOnPreset is enabled', () => {
@@ -57,9 +53,9 @@ describe('themeStore & theme-css', () => {
     expect(useThemeStore.getState().theme.colors.bg).toBe(DEFAULT_THEME.colors.bg);
   });
 
-  it('saves, applies, and deletes custom presets and switches secondaryControlMode', () => {
-    useThemeStore.getState().setControls3D({ secondaryControlMode: '2d', shape: 'disc' });
-    expect(useThemeStore.getState().theme.controls3D.secondaryControlMode).toBe('2d');
+  it('saves, applies, and deletes custom presets ', () => {
+    useThemeStore.getState().setLayout({ radius: 6 });
+    expect(useThemeStore.getState().theme.layout.radius).toBe(6);
     const saved = useThemeStore.getState().saveCustomPreset('Gece');
     expect(useThemeStore.getState().customPresets.some((p) => p.id === saved.id)).toBe(true);
     useThemeStore.getState().deleteCustomPreset(saved.id);
@@ -137,5 +133,16 @@ describe('themeStore & theme-css', () => {
 
     useThemeStore.getState().resetThemeSection('colors');
     expect(useThemeStore.getState().theme.colors.bg).toBe(DEFAULT_THEME.colors.bg);
+  });
+
+  it('eski bir tema JSON ı (controls3D + physical malzeme) hatasız içe aktarılır', () => {
+    const old = structuredClone(DEFAULT_THEME) as unknown as Record<string, any>;
+    old.controls3D = { playerStyle: 'water', shape: 'rocker', material: 'chrome', tactileSound: false, tactileVolume: 0.6, bogus: 1 };
+    old.design = { ...old.design, material: 'physical' };
+    const res = useThemeStore.getState().importThemeJson(JSON.stringify(old));
+    expect(res.ok).toBe(true);
+    const t = useThemeStore.getState().theme as unknown as Record<string, any>;
+    expect(t.design.material).toBe('flat');
+    expect('controls3D' in t).toBe(false);
   });
 });

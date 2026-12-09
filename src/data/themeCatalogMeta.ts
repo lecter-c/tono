@@ -1,31 +1,10 @@
-import type {
-  ButtonMaterial,
-  PlayerEngineStyle,
-  ThemeConfig,
-  ThemePreset,
-} from '../types/theme';
+import type { ShellDesign, ThemeConfig, ThemePreset } from '../types/theme';
 
-const ENGINE_LABELS: Record<PlayerEngineStyle, string> = {
-  mechanical: 'Mekanik',
-  water: 'Su',
-  smoke: 'Duman',
-  cloud: 'Bulut',
-  ink: 'Mürekkep',
-  jelly: 'Jel',
-  liquidGlass: 'Sıvı Cam',
-};
-
-const MATERIAL_LABELS: Record<ButtonMaterial, string> = {
-  matte: 'Mat',
-  ceramic: 'Seramik',
-  brushed: 'Fırçalı',
-  gold: 'Altın',
-  metal: 'Metal',
-  glass: 'Cam',
-  neon: 'Neon',
-  chrome: 'Krom',
-  carbon: 'Karbon',
-  holographic: 'Holo',
+const SHELL_LABELS: Record<ShellDesign, string> = {
+  hardware: 'Klasik Panel',
+  editorial: 'Gazete Sayfası',
+  tactical: 'Manga',
+  spatial: 'Kolaj',
 };
 
 export function isLightTheme(theme: ThemeConfig): boolean {
@@ -39,19 +18,8 @@ export function isLightTheme(theme: ThemeConfig): boolean {
 }
 
 export function getThemeSubtitle(theme: ThemeConfig): string {
-  const eng = ENGINE_LABELS[theme.controls3D.playerStyle] ?? 'Mekanik';
-  if (theme.controls3D.playerStyle !== 'mechanical') {
-    const profile = theme.controls3D.organicProfiles[theme.controls3D.playerStyle];
-    const variant =
-      profile?.surfaceVariant === 'frosted'
-        ? 'Buzlu'
-        : profile?.surfaceVariant === 'tinted'
-          ? 'Renkli'
-          : 'Saf';
-    return `${eng} · ${variant}`;
-  }
-  const mat = MATERIAL_LABELS[theme.controls3D.material] ?? 'Mat';
-  return `${eng} · ${mat}`;
+  const tone = isLightTheme(theme) ? 'Kağıt' : 'Gece';
+  return `${tone} · ${SHELL_LABELS[theme.layout.shellDesign] ?? SHELL_LABELS.hardware}`;
 }
 
 export function matchesThemeQuery(preset: ThemePreset, rawQuery: string): boolean {
@@ -61,9 +29,7 @@ export function matchesThemeQuery(preset: ThemePreset, rawQuery: string): boolea
   const haystack = [
     preset.name,
     preset.id,
-    ENGINE_LABELS[t.controls3D.playerStyle],
-    MATERIAL_LABELS[t.controls3D.material],
-    t.controls3D.shape,
+    SHELL_LABELS[t.layout.shellDesign],
     t.layout.shellDesign,
     t.surface.backgroundMode,
     t.typography.fontFamily,

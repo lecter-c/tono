@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useThemeStore } from '../../store/themeStore';
 import { Segmented } from '../ui/kit';
-import { FONT_PAIRS, FONT_PAIR_IDS, displayMaterial, displayTone, type UiMaterial, type UiTone } from '../../lib/designSystem';
+import { FONT_PAIRS, FONT_PAIR_IDS, displayTone, type UiTone } from '../../lib/designSystem';
 import { COMIC_SHADOW_OPTIONS, useComicShadowStore } from '../../lib/comicShadow';
 import type {
   DesignCorners,
@@ -12,10 +12,6 @@ import type {
 const TONES: Array<{ value: UiTone; label: string }> = [
   { value: 'light', label: 'Kağıt (açık)' },
   { value: 'dark', label: 'Gece (koyu)' },
-];
-const MATERIALS: Array<{ value: UiMaterial; label: string }> = [
-  { value: 'flat', label: 'Baskı' },
-  { value: 'physical', label: '3D Tuş' },
 ];
 const CORNERS: Array<{ value: DesignCorners; label: string }> = [
   { value: 'sharp', label: 'Keskin' },
@@ -121,7 +117,6 @@ export function DesignControls() {
         </div>
       </Row>
 
-      <SegmentedRadio<UiMaterial> label="Malzeme" options={MATERIALS} value={displayMaterial(design.material)} onChange={(material) => setDesign({ material })} />
       <SegmentedRadio label="Köşeler" options={CORNERS} value={design.corners} onChange={(corners) => setDesign({ corners })} />
       <SegmentedRadio label="Yoğunluk" options={DENSITIES} value={design.density} onChange={(density) => setDesign({ density })} />
       <SegmentedRadio label="Gölge" options={COMIC_SHADOW_OPTIONS} value={shadow} onChange={setShadow} />

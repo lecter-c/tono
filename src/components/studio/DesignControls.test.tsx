@@ -40,29 +40,18 @@ describe('DesignControls', () => {
     expect(screen.getByRole('radio', { name: 'Kağıt (açık)' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('neon/cam dilinden kalan seçenekler görünmez; Baskı, 3D Tuş, Gölge ve önerilen Çizgi Roman var', () => {
+  it('neon/cam dilinden kalan seçenekler görünmez; Malzeme (3D Tuş dahil) kaldırıldı; Gölge ve önerilen Çizgi Roman var', () => {
     render(<DesignControls />);
     expect(screen.queryByRole('radiogroup', { name: 'Işıma' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Cam' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Neon' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'OLED' })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Baskı' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '3D Tuş' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Malzeme' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: '3D Tuş' })).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Gölge' })).toBeInTheDocument();
     const fonts = screen.getByRole('radiogroup', { name: 'Yazı' });
     expect(fonts.querySelector('button')?.textContent).toContain('Çizgi Roman');
     expect(fonts.textContent).toContain('Önerilen');
-  });
-
-  it("kayıtlı 'glass' malzeme Baskı görünür; değer ancak kullanıcı değiştirince yazılır", async () => {
-    const user = userEvent.setup();
-    act(() => useThemeStore.getState().setDesign({ material: 'glass' }));
-    render(<DesignControls />);
-    expect(screen.getByRole('radio', { name: 'Baskı' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: '3D Tuş' })).toHaveAttribute('aria-checked', 'false');
-    expect(useThemeStore.getState().theme.design.material).toBe('glass');
-    await user.click(screen.getByRole('radio', { name: 'Baskı' }));
-    expect(useThemeStore.getState().theme.design.material).toBe('flat');
   });
 
   it("kayıtlı 'oled' ton Gece görünür", () => {

@@ -78,7 +78,6 @@ describe('applyDesign', () => {
     expect(t.layout).toEqual(base.layout);
     expect(t.surface).toEqual(base.surface);
     expect(t.typography).toEqual(base.typography);
-    expect(t.controls3D).toEqual(base.controls3D);
     expect(t.design.tone).toBe('light');
     expect(t.design.accent).toBe('#d9480f');
   });
@@ -107,15 +106,12 @@ describe('applyDesign', () => {
     expect(applyDesign(base, { glow: 'neon' }).glow).toEqual({ ...base.glow, enabled: true, intensity: 0.9, spread: 28 });
   });
 
-  it('material yüzey alanlarını yazar, controls3D e dokunmaz', () => {
+  it('material yüzey alanlarını yazar', () => {
     const flat = applyDesign(base, { material: 'flat' });
     expect(flat.surface).toMatchObject({ panelOpacity: 0.96, panelBlur: 0, animatedBorder: false, uiButtonStyle: 'minimal', uiToggleStyle: 'minimal', uiInputStyle: 'recessed' });
     const glass = applyDesign(base, { material: 'glass' });
     expect(glass.surface).toMatchObject({ panelOpacity: 0.72, panelBlur: 16, uiButtonStyle: 'liquidGlass', uiToggleStyle: 'minimal', uiInputStyle: 'glowFocus' });
-    const phys = applyDesign(base, { material: 'physical' });
-    expect(phys.surface).toMatchObject({ panelOpacity: 0.92, panelBlur: 4, uiButtonStyle: 'pushable3d', uiToggleStyle: 'tactile3d', uiInputStyle: 'recessed' });
-    expect(phys.controls3D).toEqual(base.controls3D);
-    expect(phys.surface.backgroundMode).toBe(base.surface.backgroundMode);
+    expect(glass.surface.backgroundMode).toBe(base.surface.backgroundMode);
   });
 
   it('fontPair typography.fontFamily = body yazar', () => {
@@ -150,7 +146,7 @@ describe('inferDesign', () => {
       void _d;
       const d = inferDesign(rest);
       expect(['dark', 'oled', 'light']).toContain(d.tone);
-      expect(['flat', 'glass', 'physical']).toContain(d.material);
+      expect(['flat', 'glass']).toContain(d.material);
       expect(['sharp', 'soft', 'round']).toContain(d.corners);
       expect(['compact', 'normal', 'comfortable']).toContain(d.density);
       expect(['none', 'subtle', 'neon']).toContain(d.glow);

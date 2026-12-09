@@ -8,6 +8,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { VisualizerStyle } from '../../types/theme';
 import { computeSafeCameraDistance } from './cameraFit';
+import { snapToPrintColor } from './printLook';
 import {
   CrystalClusterMesh,
   DoubleHelixMesh,
@@ -31,14 +32,13 @@ function ShowcaseRig({ mode }: { mode: Showcase3DMode }) {
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
   const trackId = usePlayerStore((s) => s.playback.currentTrack?.id ?? null);
   const colors = useThemeStore((s) => s.theme.colors);
-  const glow = useThemeStore((s) => s.theme.glow);
 
   const reduced = useMemo(
     () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
     []
   );
-  const c1 = useMemo(() => new THREE.Color(glow.enabled ? glow.color : colors.accent), [glow.enabled, glow.color, colors.accent]);
-  const c2 = useMemo(() => new THREE.Color(colors.accentSecondary), [colors.accentSecondary]);
+  const c1 = useMemo(() => snapToPrintColor(colors.accent), [colors.accent]);
+  const c2 = useMemo(() => snapToPrintColor(colors.accentSecondary), [colors.accentSecondary]);
   const frameRef = useRef({ bass: 0, mid: 0, energy: 0 });
 
   useEffect(() => {

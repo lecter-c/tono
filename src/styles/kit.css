@@ -233,38 +233,6 @@
   background: color-mix(in oklab, var(--color-accent) 80%, transparent);
 }
 
-/* Malzeme: fiziksel */
-:root[data-material='physical'] .tk-btn,
-:root[data-material='physical'] .tk-icon,
-:root[data-material='physical'] .tk-seg-item {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--color-text) 14%, transparent),
-    transparent 60%
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--color-text) 18%, transparent),
-    0 3px 0 color-mix(in oklab, var(--color-muted) 40%, transparent),
-    0 4px 8px color-mix(in oklab, var(--color-muted) 30%, transparent);
-}
-:root[data-material='physical'] .tk-panel {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--color-text) 8%, transparent),
-    transparent 50%
-  );
-  box-shadow: 0 4px 12px color-mix(in oklab, var(--color-muted) 30%, transparent);
-}
-:root[data-material='physical'] .tk-btn:active:not(:disabled),
-:root[data-material='physical'] .tk-icon:active:not(:disabled),
-:root[data-material='physical'] .tk-seg-item:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--color-text) 12%, transparent),
-    0 2px 0 color-mix(in oklab, var(--color-muted) 40%, transparent),
-    0 2px 4px color-mix(in oklab, var(--color-muted) 25%, transparent);
-}
-
 /* Işıma: --glow-enabled 0 iken yayılım 0 ve renk saydam olur, gölge görünmez */
 .tk-btn[data-variant='primary'],
 .tk-btn[aria-pressed='true'],
@@ -272,16 +240,6 @@
 .tk-icon[aria-pressed='true'],
 .tk-seg-item[aria-checked='true'] {
   box-shadow: var(--tk-glow);
-}
-:root[data-material='physical'] .tk-btn[data-variant='primary'],
-:root[data-material='physical'] .tk-btn[aria-pressed='true'],
-:root[data-material='physical'] .tk-icon[data-variant='primary'],
-:root[data-material='physical'] .tk-icon[aria-pressed='true'],
-:root[data-material='physical'] .tk-seg-item[aria-checked='true'] {
-  box-shadow:
-    var(--tk-glow),
-    inset 0 1px 0 color-mix(in oklab, var(--color-text) 18%, transparent),
-    0 3px 0 color-mix(in oklab, var(--color-muted) 40%, transparent);
 }
 
 /* Odak */

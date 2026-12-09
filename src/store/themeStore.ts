@@ -5,7 +5,6 @@ import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson, sanitizeCus
 import type {
   AutoThemeConfig,
   ColorsConfig,
-  Controls3DConfig,
   DesignConfig,
   GlowConfig,
   LayoutConfig,
@@ -248,7 +247,6 @@ export interface ThemeStoreState {
   setColor: <K extends keyof ColorsConfig>(key: K, value: ColorsConfig[K]) => void;
   setGlow: (patch: Partial<GlowConfig>) => void;
   setTypography: (patch: Partial<TypographyConfig>) => void;
-  setControls3D: (patch: Partial<Controls3DConfig>) => void;
   setLayout: (patch: Partial<LayoutConfig>) => void;
   setSurface: (patch: Partial<SurfaceConfig>) => void;
   setCustomCss: (css: string) => void;
@@ -259,7 +257,7 @@ export interface ThemeStoreState {
   setPreserveLayoutOnPreset: (preserve: boolean) => void;
   undoTheme: () => void;
   redoTheme: () => void;
-  resetThemeSection: (section: 'colors' | 'glow' | 'typography' | 'controls3D' | 'layout' | 'surface') => void;
+  resetThemeSection: (section: 'colors' | 'glow' | 'typography' | 'layout' | 'surface') => void;
   saveCustomPreset: (name: string) => ThemePreset;
   deleteCustomPreset: (presetId: string) => void;
   importThemeJson: (raw: string) => { ok: boolean; error?: string; warning?: string };
@@ -385,15 +383,6 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       const { theme, customPresets } = get();
       commit({
         theme: { ...theme, typography: { ...theme.typography, ...patch } },
-        activePresetId: null,
-        customPresets,
-      }, true);
-    },
-
-    setControls3D: (patch) => {
-      const { theme, customPresets } = get();
-      commit({
-        theme: { ...theme, controls3D: { ...theme.controls3D, ...patch } },
         activePresetId: null,
         customPresets,
       }, true);

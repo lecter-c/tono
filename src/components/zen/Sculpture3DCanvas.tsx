@@ -7,10 +7,11 @@ import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { computeSafeCameraDistance } from './cameraFit';
+import { snapToPrintHex } from './printLook';
 
 function SculptureMesh() {
   const groupRef = useRef<THREE.Group>(null);
-  const coreMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const coreMatRef = useRef<THREE.MeshToonMaterial>(null);
   const wireMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const lightRef = useRef<THREE.PointLight>(null);
 
@@ -38,7 +39,7 @@ function SculptureMesh() {
     const lerp = 1 - Math.exp(-8 * dt);
     const t = state.clock.elapsedTime;
     const pb = usePlayerStore.getState().playback;
-    const { glow, colors } = useThemeStore.getState().theme;
+    const { colors } = useThemeStore.getState().theme;
     const frame = sampleRhythmFrame(t, pb.isPlaying, pb.currentTrack?.id ?? null);
 
     // Organic vertex displacement driven by live rhythm bass & mid energy
@@ -65,15 +66,11 @@ function SculptureMesh() {
       dragRef.current.vy *= 0.92;
     }
 
-    const accentHex = glow.enabled ? glow.color : colors.accent;
+    const accentHex = snapToPrintHex(colors.accent);
     tmpColor.set(accentHex);
 
     if (coreMatRef.current) {
       coreMatRef.current.color.lerp(tmpColor, lerp);
-      coreMatRef.current.emissive.lerp(tmpColor, lerp);
-      coreMatRef.current.emissiveIntensity = glow.enabled
-        ? 0.28 + frame.bass * 0.65 * glow.intensity
-        : 0.12;
     }
 
     if (wireMatRef.current) {
@@ -113,14 +110,7 @@ function SculptureMesh() {
     >
       <pointLight ref={lightRef} position={[2, 2.5, 3]} distance={12} intensity={3} />
       <mesh geometry={geo}>
-        <meshPhysicalMaterial
-          ref={coreMatRef}
-          roughness={0.14}
-          metalness={0.25}
-          clearcoat={1}
-          transparent
-          opacity={0.72}
-        />
+        <meshToonMaterial ref={coreMatRef} />
       </mesh>
       <mesh geometry={geo} scale={1.08}>
         <meshBasicMaterial ref={wireMatRef} wireframe transparent opacity={0.55} />

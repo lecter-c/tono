@@ -30,19 +30,28 @@ describe('theme-css design alanı', () => {
 
   it('geçerli design alanı korunur', () => {
     const raw = legacyJson();
-    raw.design = { tone: 'light', accent: '#D9480F', material: 'physical', corners: 'sharp', density: 'compact', glow: 'none', fontPair: 'terminal' };
+    raw.design = { tone: 'light', accent: '#D9480F', material: 'glass', corners: 'sharp', density: 'compact', glow: 'none', fontPair: 'terminal' };
     expect(normalizeThemeConfig(raw)!.design).toEqual({
-      tone: 'light', accent: '#d9480f', material: 'physical', corners: 'sharp', density: 'compact', glow: 'none', fontPair: 'terminal',
+      tone: 'light', accent: '#d9480f', material: 'glass', corners: 'sharp', density: 'compact', glow: 'none', fontPair: 'terminal',
     });
+  });
+
+  it('eski physical malzemesi ve controls3D bölümü sessizce flat e çevrilir', () => {
+    const raw = legacyJson();
+    raw.controls3D = { playerStyle: 'jelly', shape: 'rocker', material: 'neon' };
+    raw.design = { tone: 'dark', accent: '#d9480f', material: 'physical', corners: 'soft', density: 'normal', glow: 'none', fontPair: 'comic' };
+    const t = normalizeThemeConfig(raw)!;
+    expect(t.design.material).toBe('flat');
+    expect('controls3D' in t).toBe(false);
   });
 
   it('applyThemeToDocument data-* ve --radius-* değerlerini yazar', () => {
     const el = document.createElement('div');
     const theme = structuredClone(DEFAULT_THEME);
-    theme.design = { ...theme.design, material: 'physical', density: 'compact', corners: 'soft', tone: 'oled', fontPair: 'editorial' };
+    theme.design = { ...theme.design, material: 'glass', density: 'compact', corners: 'soft', tone: 'oled', fontPair: 'editorial' };
     theme.layout.radius = 10;
     applyThemeToDocument(theme, el);
-    expect(el.dataset.material).toBe('physical');
+    expect(el.dataset.material).toBe('glass');
     expect(el.dataset.density).toBe('compact');
     expect(el.dataset.corners).toBe('soft');
     expect(el.dataset.tone).toBe('oled');

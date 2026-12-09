@@ -9,10 +9,11 @@ import { sampleRhythmFrame } from '../../lib/rhythmEngine';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { computeSafeCameraDistance } from './cameraFit';
+import { snapToPrintHex } from './printLook';
 
 function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
   const groupRef = useRef<THREE.Group>(null);
-  const ribbonMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const ribbonMatRef = useRef<THREE.MeshToonMaterial>(null);
   const rimMatRef = useRef<THREE.LineBasicMaterial>(null);
   const lightRef = useRef<THREE.PointLight>(null);
 
@@ -64,7 +65,7 @@ function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
     const lerp = 1 - Math.exp(-8 * dt);
     const t = state.clock.elapsedTime;
     const pb = usePlayerStore.getState().playback;
-    const { glow, colors } = useThemeStore.getState().theme;
+    const { colors } = useThemeStore.getState().theme;
     const frame = sampleRhythmFrame(t, pb.isPlaying, pb.currentTrack?.id ?? null);
 
     if (groupRef.current) {
@@ -83,16 +84,12 @@ function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
     }
 
     const wave = 0.5 + 0.5 * Math.sin(t * 0.85);
-    tmpColorA.set(glow.enabled ? glow.color : colors.accent);
-    tmpColorB.set(colors.accentSecondary);
+    tmpColorA.set(snapToPrintHex(colors.accent));
+    tmpColorB.set(snapToPrintHex(colors.accentSecondary));
     tmpColorA.lerp(tmpColorB, wave);
 
     if (ribbonMatRef.current) {
       ribbonMatRef.current.color.lerp(tmpColorA, lerp);
-      ribbonMatRef.current.emissive.lerp(tmpColorA, lerp);
-      ribbonMatRef.current.emissiveIntensity = glow.enabled
-        ? (pb.isPlaying ? 0.28 + frame.bass * 0.42 : 0.12) * Math.min(glow.intensity, 1.1)
-        : 0.1;
     }
 
     if (rimMatRef.current) {
@@ -133,15 +130,7 @@ function RibbonMesh({ resetSignal = 0 }: { resetSignal?: number }) {
     >
       <pointLight ref={lightRef} position={[2.2, 2.4, 3]} distance={12} intensity={2.0} />
       <mesh geometry={geo}>
-        <meshPhysicalMaterial
-          ref={ribbonMatRef}
-          side={THREE.DoubleSide}
-          roughness={0.2}
-          metalness={0.55}
-          clearcoat={0.75}
-          clearcoatRoughness={0.16}
-          iridescence={0.65}
-        />
+        <meshToonMaterial ref={ribbonMatRef} side={THREE.DoubleSide} />
       </mesh>
       <lineSegments geometry={edgesGeo}>
         <lineBasicMaterial ref={rimMatRef} transparent opacity={0.35} />

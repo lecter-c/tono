@@ -35,14 +35,8 @@ export function displayTone(tone: DesignTone): UiTone {
   return tone === 'light' ? 'light' : 'dark';
 }
 
-/** Stüdyo'da gösterilen malzeme: kayıtlı 'glass' değeri "Baskı" (flat) görünür; veri ancak kullanıcı değiştirince yazılır. */
-export type UiMaterial = 'flat' | 'physical';
-export function displayMaterial(material: DesignMaterial): UiMaterial {
-  return material === 'physical' ? 'physical' : 'flat';
-}
-
 export const DESIGN_TONES: readonly DesignTone[] = ['dark', 'oled', 'light'];
-export const DESIGN_MATERIALS: readonly DesignMaterial[] = ['flat', 'glass', 'physical'];
+export const DESIGN_MATERIALS: readonly DesignMaterial[] = ['flat', 'glass'];
 export const DESIGN_CORNERS: readonly DesignCorners[] = ['sharp', 'soft', 'round'];
 export const DESIGN_DENSITIES: readonly DesignDensity[] = ['compact', 'normal', 'comfortable'];
 export const DESIGN_GLOWS: readonly DesignGlow[] = ['none', 'subtle', 'neon'];
@@ -305,6 +299,53 @@ export function applyDesign(theme: ThemeConfig, patch: Partial<DesignConfig>): T
       next.surface.uiButtonStyle = 'liquidGlass';
       next.surface.uiToggleStyle = 'minimal';
       next.surface.uiInputStyle = 'glowFocus';
+    }
+  }
+
+  if (patch.fontPair !== undefined) design.fontPair = patch.fontPair;
+
+  if (patch.tone !== undefined || patch.accent !== undefined) {
+    next.colors = deriveColors(design.accent, design.tone);
+    next.glow.color = design.accent;
+  }
+
+  if (patch.corners !== undefined) {
+    next.layout.radius = CORNER_RADIUS[design.corners];
+  }
+
+  if (patch.density !== undefined) {
+    next.layout.rowHeight = DENSITY_ROW[design.density];
+    next.layout.gap = DENSITY_GAP[design.density];
+  }
+
+  if (patch.glow !== undefined) {
+    if (design.glow === 'none') {
+      next.glow.enabled = false;
+    } else if (design.glow === 'subtle') {
+      next.glow.enabled = true;
+      next.glow.intensity = 0.35;
+      next.glow.spread = 12;
+    } else {
+      next.glow.enabled = true;
+      next.glow.intensity = 0.9;
+      next.glow.spread = 28;
+    }
+  }
+
+  if (patch.material !== undefined) {
+    if (design.material === 'flat') {
+      next.surface.panelOpacity = 0.96;
+      next.surface.panelBlur = 0;
+      next.surface.animatedBorder = false;
+      next.surface.uiButtonStyle = 'minimal';
+      next.surface.uiToggleStyle = 'minimal';
+      next.surface.uiInputStyle = 'recessed';
+    } else if (design.material === 'glass') {
+      next.surface.panelOpacity = 0.72;
+      next.surface.panelBlur = 16;
+      next.surface.uiButtonStyle = 'liquidGlass';
+      next.surface.uiToggleStyle = 'minimal';
+      next.surface.uiInputStyle = 'glowFocus';
     } else {
       next.surface.panelOpacity = 0.92;
       next.surface.panelBlur = 4;
@@ -337,11 +378,7 @@ export function inferDesign(theme: Omit<ThemeConfig, 'design'>): DesignConfig {
 
   // Çizgi roman (kâğıt zemin) dili 2D tuşlarla gelir: pushable3d burada CSS tuş stilidir, 3B oynatıcı değil.
   const material: DesignMaterial =
-    theme.surface.uiButtonStyle === 'pushable3d' && theme.surface.backgroundMode !== 'paper'
-      ? 'physical'
-      : theme.surface.panelBlur >= 10 || theme.surface.uiButtonStyle === 'liquidGlass'
-        ? 'glass'
-        : 'flat';
+    theme.surface.panelBlur >= 10 || theme.surface.uiButtonStyle === 'liquidGlass' ? 'glass' : 'flat';
 
   const family = theme.typography.fontFamily.trim().toLowerCase();
   const FAMILY_TO_PAIR: Record<string, FontPairId> = {

@@ -3,22 +3,12 @@ import { VIZ_CYCLE_LIST } from '../data/visualizerCatalog';
 import { playButtonSound } from '../lib/tactileSound';
 import { usePlayerStore } from '../store/playerStore';
 import { useThemeStore } from '../store/themeStore';
+import { useUiPreferencesStore } from '../store/uiPreferencesStore';
 
 function triggerKeyFeedback(glyph: string) {
   window.dispatchEvent(new CustomEvent('deck:key-press', { detail: { glyph } }));
-  const { playerStyle, tactileSound, tactileVolume, organicProfiles } =
-    useThemeStore.getState().theme.controls3D;
-  if (!tactileSound) return;
-  if (playerStyle === 'mechanical') {
-    playButtonSound('mechanical', tactileVolume);
-  } else {
-    const prof = organicProfiles[playerStyle];
-    const soundProfile = prof.soundAuto ? playerStyle : prof.soundProfile;
-    playButtonSound(soundProfile, tactileVolume, {
-      shapeVariant: prof.shapeVariant,
-      surfaceVariant: prof.surfaceVariant,
-    });
-  }
+  const { tactileSound, tactileVolume } = useUiPreferencesStore.getState();
+  if (tactileSound) playButtonSound(tactileVolume);
 }
 
 interface ShortcutOptions {

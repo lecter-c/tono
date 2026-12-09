@@ -1,43 +1,3 @@
-export type PlayerEngineStyle =
-  | 'mechanical'
-  | 'water'
-  | 'smoke'
-  | 'cloud'
-  | 'ink'
-  | 'jelly'
-  | 'liquidGlass';
-export type ButtonShape =
-  | 'keycap'
-  | 'disc'
-  | 'capsule'
-  | 'block'
-  | 'octagon'
-  | 'diamond'
-  | 'arcade'
-  | 'minimalTile'
-  | 'rocker'
-  | 'synthPad'
-  | 'op1Dot'
-  | 'toggleMetal'
-  | 'crystalPill'
-  | 'hexTile';
-export type ButtonMaterial =
-  | 'matte'
-  | 'ceramic'
-  | 'brushed'
-  | 'gold'
-  | 'metal'
-  | 'glass'
-  | 'neon'
-  | 'chrome'
-  | 'carbon'
-  | 'holographic';
-export type ChassisStyle = 'matte' | 'carbon' | 'minimal' | 'glass' | 'floating';
-export type GlyphStyle = 'crisp' | 'neon' | 'etched' | 'dualTone';
-export type RimStyle = 'none' | 'thin' | 'underlight' | 'dualGlow';
-export type Light3DMode = 'mouse' | 'orbit' | 'manual';
-export type SecondaryControlMode = '3d' | '2d';
-export type VolumeControlMode = '3d' | '2d' | 'both';
 export type SidebarPosition = 'left' | 'right' | 'hidden';
 export type BackgroundMode =
   | 'silkShader'
@@ -124,51 +84,6 @@ export interface TypographyConfig {
   tabularNumbers: boolean;
 }
 
-export type OrganicShapeVariant = 'primary' | 'alt1' | 'alt2';
-export type OrganicSurfaceVariant = 'pure' | 'tinted' | 'frosted';
-export type OrganicGlyphMode = 'crisp' | 'core' | 'glow' | 'etched';
-
-export interface OrganicFamilyProfile {
-  shapeVariant: OrganicShapeVariant;
-  surfaceVariant: OrganicSurfaceVariant;
-  glyphMode: OrganicGlyphMode;
-  rimStyle: RimStyle;
-  stiffness: number; // 0.5 .. 1.5
-  damping: number; // 0.5 .. 1.5
-  soundAuto: boolean;
-  soundProfile: PlayerEngineStyle;
-}
-
-export type OrganicFamilyKey = Exclude<PlayerEngineStyle, 'mechanical'>;
-export type OrganicProfilesMap = Record<OrganicFamilyKey, OrganicFamilyProfile>;
-
-export interface Controls3DConfig {
-  playerStyle: PlayerEngineStyle;
-  organicIntensity: number; // 0.2 .. 1.5
-  organicProfiles: OrganicProfilesMap;
-  shape: ButtonShape;
-  material: ButtonMaterial;
-  pressDepth: number; // 0.08 .. 0.35
-  cameraAngle: number; // 0 .. 45 deg
-  lightIntensity: number; // 0.4 .. 2.2
-  secondaryControlMode: SecondaryControlMode;
-  volumeControlMode: VolumeControlMode;
-  buttonScale: number; // 0.75 .. 1.3
-  buttonSpacing: number; // 0.8 .. 1.3
-  showChassis: boolean;
-  idlePulse: boolean;
-  tactileSound: boolean;
-  tactileVolume: number; // 0 .. 1
-  lightMode: Light3DMode;
-  lightX: number; // -8 .. 8
-  lightY: number; // 1 .. 9
-  chassisStyle: ChassisStyle;
-  glyphStyle: GlyphStyle;
-  rimStyle: RimStyle;
-  showLedStrip: boolean;
-  showJogWheel: boolean;
-}
-
 export interface LayoutConfig {
   gap: number; // 0 .. 20 px (Hyprland window gaps)
   radius: number; // 0 .. 24 px
@@ -207,7 +122,7 @@ export interface SurfaceConfig {
 }
 
 export type DesignTone = 'dark' | 'oled' | 'light';
-export type DesignMaterial = 'flat' | 'glass' | 'physical';
+export type DesignMaterial = 'flat' | 'glass';
 export type DesignCorners = 'sharp' | 'soft' | 'round';
 export type DesignDensity = 'compact' | 'normal' | 'comfortable';
 export type DesignGlow = 'none' | 'subtle' | 'neon';
@@ -228,7 +143,6 @@ export interface ThemeConfig {
   colors: ColorsConfig;
   glow: GlowConfig;
   typography: TypographyConfig;
-  controls3D: Controls3DConfig;
   layout: LayoutConfig;
   surface: SurfaceConfig;
   customCss: string;

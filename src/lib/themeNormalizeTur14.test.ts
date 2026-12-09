@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
-import { HARDWARE_KITS } from '../components/studio/studioOptions';
 import { applyDesign, DESIGN_CORNERS, DESIGN_DENSITIES, DESIGN_GLOWS, DESIGN_MATERIALS, DESIGN_TONES } from './designSystem';
 import { LAYOUT_PRESETS } from './layoutPresets';
 import { isValidColor, normalizeThemeConfig } from './theme-css';
@@ -32,21 +31,11 @@ describe('normalizeThemeConfig doğrulama', () => {
     const raw = clone();
     raw.glow.intensity = 99;
     raw.glow.spread = -5;
-    raw.controls3D.pressDepth = 10;
-    raw.controls3D.cameraAngle = 500;
-    raw.controls3D.lightIntensity = 0;
-    raw.controls3D.buttonScale = 9;
-    raw.controls3D.buttonSpacing = -1;
     raw.layout = { gap: 999, rowHeight: 1 };
     raw.surface = { panelOpacity: 0, vignette: 5 };
     const t = normalizeThemeConfig(raw)!;
     expect(t.glow.intensity).toBe(1.5);
     expect(t.glow.spread).toBe(4);
-    expect(t.controls3D.pressDepth).toBe(0.35);
-    expect(t.controls3D.cameraAngle).toBe(42);
-    expect(t.controls3D.lightIntensity).toBe(0.4);
-    expect(t.controls3D.buttonScale).toBe(1.25);
-    expect(t.controls3D.buttonSpacing).toBe(0.85);
     expect(t.layout.gap).toBe(20);
     expect(t.layout.rowHeight).toBe(34);
     expect(t.surface.panelOpacity).toBe(0.5);
@@ -79,11 +68,6 @@ describe('normalizeThemeConfig doğrulama', () => {
       const t = structuredClone(DEFAULT_THEME);
       t.layout = { ...t.layout, ...lp.layout };
       expect(normalizeThemeConfig(structuredClone(t)), lp.id).toEqual(t);
-    }
-    for (const kit of HARDWARE_KITS) {
-      const t = structuredClone(DEFAULT_THEME);
-      t.controls3D = { ...t.controls3D, ...kit.patch };
-      expect(normalizeThemeConfig(structuredClone(t)), kit.id).toEqual(t);
     }
     for (const tone of DESIGN_TONES) {
       for (const corners of DESIGN_CORNERS) {

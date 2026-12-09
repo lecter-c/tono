@@ -19,7 +19,7 @@ describe('ThemeGallery', () => {
 
     // Search for one of the new signature themes
     await user.type(screen.getByLabelText('Tema ara'), 'Petrol Copper');
-    expect(screen.getByRole('button', { name: /Petrol Copper.*Mekanik/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Petrol Copper.*(Kağıt|Gece) ·/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Porcelain Signal/i })).not.toBeInTheDocument();
 
     // Star favorite and clear search
@@ -28,11 +28,11 @@ describe('ThemeGallery', () => {
 
     // Filter by Favorites
     await user.click(screen.getByRole('button', { name: /^Favoriler/i }));
-    expect(screen.getByRole('button', { name: /Petrol Copper.*Mekanik/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Petrol Copper.*(Kağıt|Gece) ·/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Hyprland Void/i })).not.toBeInTheDocument();
 
     // Pick theme
-    await user.click(screen.getByRole('button', { name: /Petrol Copper.*Mekanik/i }));
+    await user.click(screen.getByRole('button', { name: /Petrol Copper.*(Kağıt|Gece) ·/i }));
     expect(useThemeStore.getState().activePresetId).toBe('petrol-copper');
     expect(onSelect).toHaveBeenCalledWith('petrol-copper');
   });

@@ -13,7 +13,6 @@ vi.mock('./lib/windowMode', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/windowMode')>();
   return { ...actual, consumeMigration: consume, isWebViewHost: () => false };
 });
-vi.mock('./components/deck3d/Transport3DCanvas', () => ({ Transport3DCanvas: () => null }));
 vi.mock('./components/layout/Ambient3DCanvas', () => ({ Ambient3DCanvas: () => null }));
 vi.mock('./components/layout/ShaderBackground', () => ({ ShaderBackground: () => null }));
 

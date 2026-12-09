@@ -118,7 +118,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
     const next = ordered[((focusedIndex + delta) % count + count) % count];
     navIntent.current = how;
     setFocusIds((old) => ({ ...old, [source]: next.id }));
-    const { tactileSound, tactileVolume } = useThemeStore.getState().theme.controls3D;
+    const { tactileSound, tactileVolume } = useUiPreferencesStore.getState();
     if (tactileSound) playWheelTick(tactileVolume);
   };
   const moveTo = (id: string, toIndex: number) => {

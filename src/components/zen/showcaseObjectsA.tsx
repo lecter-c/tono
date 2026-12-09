@@ -1,6 +1,7 @@
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { PrintMesh } from './printLook';
 
 export interface RhythmValues {
   bass: number;
@@ -33,10 +34,10 @@ export function GyroscopeMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Showcas
   });
   return (
     <group>
-      <mesh ref={r1}><torusGeometry args={[1.22, 0.055, 16, 64]} /><meshStandardMaterial color={c1} metalness={0.8} roughness={0.22} /></mesh>
-      <mesh ref={r2}><torusGeometry args={[0.92, 0.05, 16, 56]} /><meshStandardMaterial color={c2} metalness={0.8} roughness={0.22} /></mesh>
-      <mesh ref={r3}><torusGeometry args={[0.62, 0.045, 16, 48]} /><meshStandardMaterial color={c1} metalness={0.85} roughness={0.18} /></mesh>
-      <mesh ref={core}><octahedronGeometry args={[0.28, 0]} /><meshStandardMaterial color={c2} emissive={c2} emissiveIntensity={0.5} metalness={0.6} roughness={0.2} /></mesh>
+      <PrintMesh ref={r1} color={c1} outline={1.05}><torusGeometry args={[1.22, 0.055, 16, 64]} /></PrintMesh>
+      <PrintMesh ref={r2} color={c2} outline={1.05}><torusGeometry args={[0.92, 0.05, 16, 56]} /></PrintMesh>
+      <PrintMesh ref={r3} color={c1} outline={1.06}><torusGeometry args={[0.62, 0.045, 16, 48]} /></PrintMesh>
+      <PrintMesh ref={core} color={c2}><octahedronGeometry args={[0.28, 0]} /></PrintMesh>
     </group>
   );
 }
@@ -58,10 +59,9 @@ export function KineticIrisMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Showc
   return (
     <group ref={grp}>
       {Array.from({ length: 8 }).map((_, i) => (
-        <mesh key={i}>
+        <PrintMesh key={i} color={i % 2 === 0 ? c1 : c2} outline={1.08}>
           <boxGeometry args={[0.72, 0.24, 0.06]} />
-          <meshStandardMaterial color={i % 2 === 0 ? c1 : c2} metalness={0.78} roughness={0.24} />
-        </mesh>
+        </PrintMesh>
       ))}
     </group>
   );
@@ -86,18 +86,15 @@ export function DoubleHelixMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Showc
         const r = 0.52;
         return (
           <group key={i} position={[0, t, 0]}>
-            <mesh position={[Math.cos(a) * r, 0, Math.sin(a) * r]}>
+            <PrintMesh position={[Math.cos(a) * r, 0, Math.sin(a) * r]} color={c1} outline={1.12}>
               <sphereGeometry args={[0.095, 14, 14]} />
-              <meshStandardMaterial color={c1} emissive={c1} emissiveIntensity={0.4} roughness={0.25} />
-            </mesh>
-            <mesh position={[-Math.cos(a) * r, 0, -Math.sin(a) * r]}>
+            </PrintMesh>
+            <PrintMesh position={[-Math.cos(a) * r, 0, -Math.sin(a) * r]} color={c2} outline={1.12}>
               <sphereGeometry args={[0.095, 14, 14]} />
-              <meshStandardMaterial color={c2} emissive={c2} emissiveIntensity={0.4} roughness={0.25} />
-            </mesh>
-            <mesh rotation={[0, -a, Math.PI / 2]}>
+            </PrintMesh>
+            <PrintMesh rotation={[0, -a, Math.PI / 2]} color="#FFFBF0" outline={1.3}>
               <cylinderGeometry args={[0.022, 0.022, r * 2, 8]} />
-              <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} />
-            </mesh>
+            </PrintMesh>
           </group>
         );
       })}
@@ -133,10 +130,9 @@ export function CrystalClusterMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Sh
   return (
     <group ref={grp}>
       {dirs.map((d, i) => (
-        <mesh key={i} rotation={[d[2], d[0], d[1]]}>
+        <PrintMesh key={i} rotation={[d[2], d[0], d[1]]} color={i % 2 === 0 ? c1 : c2}>
           <cylinderGeometry args={[0, 0.24, 0.82, 5]} />
-          <meshPhysicalMaterial color={i % 2 === 0 ? c1 : c2} roughness={0.14} metalness={0.25} clearcoat={0.9} iridescence={0.6} />
-        </mesh>
+        </PrintMesh>
       ))}
     </group>
   );
@@ -159,10 +155,9 @@ export function OrigamiFlowerMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Sho
     <group ref={grp} rotation={[0.45, 0, 0]}>
       {Array.from({ length: 8 }).map((_, i) => (
         <group key={i}>
-          <mesh position={[0, 0.45, 0]}>
+          <PrintMesh position={[0, 0.45, 0]} color={i % 2 === 0 ? c1 : c2}>
             <coneGeometry args={[0.26, 0.9, 3]} />
-            <meshStandardMaterial color={i % 2 === 0 ? c1 : c2} roughness={0.35} metalness={0.2} flatShading />
-          </mesh>
+          </PrintMesh>
         </group>
       ))}
     </group>

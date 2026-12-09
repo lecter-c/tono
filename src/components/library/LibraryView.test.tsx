@@ -7,10 +7,6 @@ import { TransportDock } from '../player/TransportDock';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 
-vi.mock('../deck3d/Transport3DCanvas', () => ({
-  Transport3DCanvas: () => <div data-testid="transport-3d-canvas" />,
-}));
-
 const scrollToIndexSpy = vi.fn();
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -40,14 +36,11 @@ describe('Photo-free LibraryView & TransportDock', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0);
   });
 
-  it('shows 2D shuffle and repeat buttons in TransportDock when secondaryControlMode is 2d', async () => {
-    useThemeStore.getState().setDesign({ material: 'physical' });
-    useThemeStore.getState().setControls3D({ secondaryControlMode: '2d' });
+  it('shows shuffle and repeat buttons in TransportDock', async () => {
     const user = userEvent.setup();
     render(<TransportDock />);
-    await screen.findByTestId('transport-3d-canvas');
     const shuffleBtn = screen.getByRole('button', { name: /Karıştır/i });
-    const repeatBtn = screen.getByRole('button', { name: /Tekrarla/i });
+    const repeatBtn = screen.getByRole('button', { name: /Tekrar/i });
     await user.click(shuffleBtn);
     expect(usePlayerStore.getState().playback.shuffle).toBe(true);
     await user.click(repeatBtn);

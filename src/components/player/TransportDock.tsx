@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import * as Slider from '@radix-ui/react-slider';
-import { Heart, HelpCircle, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
+import { Heart, HelpCircle, ListOrdered, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { IconButton } from '../ui/kit';
 import { CoverImage, HalftonePatch, Sticker } from '../comic';
 import { usePlayerStore } from '../../store/playerStore';
@@ -34,22 +34,15 @@ export function TransportDock({
   const deviceId = usePlayerStore((s) => s.deviceId);
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);
   const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
-  const shuffle = usePlayerStore((s) => s.playback.shuffle);
-  const repeatMode = usePlayerStore((s) => s.playback.repeatMode);
   const volume = usePlayerStore((s) => s.playback.volume);
   const muted = usePlayerStore((s) => s.playback.muted);
   const savedTrackIds = usePlayerStore((s) => s.savedTrackIds);
   const queueTracks = usePlayerStore((s) => s.queueTracks);
   const spotifyQueue = usePlayerStore((s) => s.spotifyQueue);
   const toggleLike = usePlayerStore((s) => s.toggleLike);
-  const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
-  const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
   const toggleMute = usePlayerStore((s) => s.toggleMute);
   const setVolume = usePlayerStore((s) => s.setVolume);
 
-  const physical = useThemeStore((s) => s.theme.design.material) === 'physical';
-  const secondaryMode = useThemeStore((s) => s.theme.controls3D.secondaryControlMode);
-  const volumeMode = useThemeStore((s) => s.theme.controls3D.volumeControlMode);
   const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
@@ -147,8 +140,7 @@ export function TransportDock({
     </button>
   );
 
-  const volumeSlider =
-    !physical || volumeMode === '2d' || volumeMode === 'both' ? (
+  const volumeSlider = (
       <div className="cp-cell cp-cell--vol">
         <Slider.Root
           aria-label="Ses Seviyesi"
@@ -165,7 +157,7 @@ export function TransportDock({
           <Slider.Thumb className="cp-vol__thumb" />
         </Slider.Root>
       </div>
-    ) : null;
+  );
 
   const studioButton =
     !showTopBar && onOpenStudio ? (
@@ -194,8 +186,6 @@ export function TransportDock({
         <span className="cp-lbl">Kısayollar</span>
       </button>
     ) : null;
-
-  const secondaryButtons = physical && secondaryMode === '2d';
 
   if (sideBySide) {
     const upNext = upcoming.slice(0, 3);
@@ -235,17 +225,7 @@ export function TransportDock({
         </div>
 
         <div className="tono-np-transport tono-transport-engine">
-          {secondaryButtons && (
-            <IconButton label="Karıştır" title="Karıştır (S)" variant="secondary" className="cp-key" pressed={shuffle} onClick={() => void toggleShuffle()}>
-              <Shuffle className="h-4 w-4" />
-            </IconButton>
-          )}
           <PlayerEngineHost large />
-          {secondaryButtons && (
-            <IconButton label="Tekrarla" title="Tekrarla (R)" variant="secondary" className="cp-key" pressed={repeatMode !== 'off'} onClick={() => void cycleRepeat()}>
-              {repeatMode === 'track' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
-            </IconButton>
-          )}
         </div>
 
         {upNext.length > 0 && (
@@ -321,36 +301,12 @@ export function TransportDock({
         </div>
       </div>
 
-      {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & Volume */}
+      {/* Bottom strip: Transport keys + tools */}
       <div className="cp-dock__bottom tono-transport-controls flex min-w-0 flex-row items-center justify-center gap-3">
         <div className="tono-transport-engine flex min-w-0 flex-1 items-center justify-center gap-3">
-          {secondaryButtons && (
-            <IconButton
-              label="Karıştır"
-              title="Karıştır (S)"
-              variant="secondary"
-              className="cp-key"
-              pressed={shuffle}
-              onClick={() => void toggleShuffle()}
-            >
-              <Shuffle className="h-4 w-4" />
-            </IconButton>
-          )}
 
           <PlayerEngineHost />
 
-          {secondaryButtons && (
-            <IconButton
-              label="Tekrarla"
-              title="Tekrarla (R)"
-              variant="secondary"
-              className="cp-key"
-              pressed={repeatMode !== 'off'}
-              onClick={() => void cycleRepeat()}
-            >
-              {repeatMode === 'track' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
-            </IconButton>
-          )}
         </div>
 
         <div className="tono-transport-tools cp-tools" role="group" aria-label="Kontrol paneli">

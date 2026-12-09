@@ -14,7 +14,7 @@ beforeEach(() => {
   usePlayerStore.getState().resetToDemo();
   useThemeStore.getState().resetTheme();
   useUiPreferencesStore.getState().resetUiPreferences();
-  useThemeStore.getState().setControls3D({ tactileSound: false });
+  useUiPreferencesStore.getState().setTactileSound(false);
   frames = new Map(); nextFrame = 0;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => { frames.set(++nextFrame, cb); return nextFrame; });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));

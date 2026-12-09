@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ParametricGeometry } from 'three/examples/jsm/geometries/ParametricGeometry.js';
 import type { ShowcaseMeshProps } from './showcaseObjectsA';
+import { PRINT_INK, PrintMesh } from './printLook';
 
 export function TensegrityMesh({ isPlaying, rhythmRef, c1, c2, reduced }: ShowcaseMeshProps) {
   const grp = useRef<THREE.Group>(null);
@@ -22,14 +23,13 @@ export function TensegrityMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Showca
   return (
     <group ref={grp}>
       {struts.map((s, i) => (
-        <mesh key={i} position={s.pos} rotation={s.rot}>
+        <PrintMesh key={i} position={s.pos} rotation={s.rot} color={i % 2 === 0 ? c1 : c2} outline={1.25}>
           <cylinderGeometry args={[0.045, 0.045, 1.55, 12]} />
-          <meshStandardMaterial color={i % 2 === 0 ? c1 : c2} metalness={0.85} roughness={0.22} />
-        </mesh>
+        </PrintMesh>
       ))}
       <mesh>
         <octahedronGeometry args={[0.92, 0]} />
-        <meshBasicMaterial color={c1} wireframe transparent opacity={0.28} />
+        <meshBasicMaterial color={PRINT_INK} wireframe />
       </mesh>
     </group>
   );
@@ -58,9 +58,7 @@ export function LissajousMesh({ isPlaying, rhythmRef, c1, reduced }: ShowcaseMes
     meshRef.current.scale.setScalar(1 + bass * 0.12);
   });
   return (
-    <mesh ref={meshRef} geometry={geo}>
-      <meshPhysicalMaterial color={c1} emissive={c1} emissiveIntensity={0.25} roughness={0.18} metalness={0.5} clearcoat={0.8} iridescence={0.6} />
-    </mesh>
+    <PrintMesh ref={meshRef} geometry={geo} color={c1} outline={1.12} />
   );
 }
 
@@ -88,9 +86,7 @@ export function HelicoidMesh({ isPlaying, rhythmRef, c1, reduced }: ShowcaseMesh
     meshRef.current.scale.setScalar(1 + bass * 0.1);
   });
   return (
-    <mesh ref={meshRef} geometry={geo} rotation={[0.3, 0, 0.15]}>
-      <meshPhysicalMaterial color={c1} side={THREE.DoubleSide} roughness={0.22} metalness={0.55} iridescence={0.65} />
-    </mesh>
+    <PrintMesh ref={meshRef} geometry={geo} rotation={[0.3, 0, 0.15]} color={c1} side={THREE.DoubleSide} outline={1.03} />
   );
 }
 
@@ -110,12 +106,11 @@ export function MetaballOrganismMesh({ isPlaying, rhythmRef, c1, c2, reduced }: 
   });
   return (
     <group ref={grp}>
-      <mesh><sphereGeometry args={[0.48, 28, 28]} /><meshPhysicalMaterial color={c1} roughness={0.1} metalness={0.2} clearcoat={1} /></mesh>
+      <PrintMesh color={c1}><sphereGeometry args={[0.48, 28, 28]} /></PrintMesh>
       {[0, 1, 2, 3].map((i) => (
-        <mesh key={i}>
+        <PrintMesh key={i} color={i % 2 === 0 ? c2 : c1}>
           <sphereGeometry args={[0.28, 24, 24]} />
-          <meshPhysicalMaterial color={i % 2 === 0 ? c2 : c1} roughness={0.12} metalness={0.25} clearcoat={1} />
-        </mesh>
+        </PrintMesh>
       ))}
     </group>
   );
@@ -138,10 +133,9 @@ export function WaveDiscMesh({ isPlaying, rhythmRef, c1, c2, reduced }: Showcase
       {Array.from({ length: 24 }).map((_, i) => {
         const a = (i / 24) * Math.PI * 2;
         return (
-          <mesh key={i} position={[Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0]} rotation={[0, 0, a]}>
+          <PrintMesh key={i} position={[Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0]} rotation={[0, 0, a]} color={i % 2 === 0 ? c1 : c2} outline={1.1}>
             <boxGeometry args={[0.52, 0.11, 0.14]} />
-            <meshStandardMaterial color={i % 2 === 0 ? c1 : c2} metalness={0.65} roughness={0.25} />
-          </mesh>
+          </PrintMesh>
         );
       })}
     </group>
