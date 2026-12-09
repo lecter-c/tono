@@ -1,0 +1,212 @@
+/* ============================================================================
+   Kâğıt arka planları (AmbientBackground > PaperBackground). Yalnız CSS + SVG.
+   Renkler baskı paleti token'larından; gece tonunda koyu kâğıt varyantları.
+   Animasyonlar [data-paused='true'] (azaltılmış hareket, performans koruması,
+   gizli sekme) ve prefers-reduced-motion altında durur.
+   ============================================================================ */
+
+.paper-bg {
+  --pb-kraft: #c59a62;
+  --pb-kraft-fiber: 70, 44, 18;
+  --pb-news: #ece4cd;
+  --pb-news-rule: 21, 18, 15;
+  --pb-sheet-1: #e8dbbe;
+  --pb-sheet-2: #d9b97a;
+  --pb-sheet-3: #fffbf0;
+  --pb-splat: var(--line, var(--ink));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:root[data-tone='dark'] .paper-bg,
+:root[data-tone='oled'] .paper-bg {
+  --pb-kraft: #4a3820;
+  --pb-kraft-fiber: 230, 200, 150;
+  --pb-news: #2b2823;
+  --pb-news-rule: 243, 233, 210;
+  --pb-sheet-1: #3a342b;
+  --pb-sheet-2: #54402a;
+  --pb-sheet-3: #26231f;
+}
+
+/* ---- kraft ---- */
+.pb-kraft {
+  background-color: var(--pb-kraft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.42' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.27 0 0 0 0 0.17 0 0 0 0 0.07 0 0 0 1.5 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.13 0 0 0 0 0.06 0 0 0 0.7 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 420px 420px, 180px 180px;
+}
+
+/* ---- gazete kağıdı: kayık CMYK tram + sütun çizgileri ---- */
+.pb-news {
+  background-color: var(--pb-news);
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(27, 152, 213, 0.34) 1.1px, transparent 1.6px),
+    radial-gradient(circle at 50% 50%, rgba(222, 68, 121, 0.3) 1.1px, transparent 1.6px),
+    repeating-linear-gradient(90deg, transparent 0 239px, rgba(var(--pb-news-rule), 0.22) 239px 241px, transparent 241px 247px, rgba(var(--pb-news-rule), 0.12) 247px 248px),
+    linear-gradient(180deg, transparent 0 calc(100% - 3px), rgba(var(--pb-news-rule), 0.2) 0);
+  background-size: 7px 7px, 7px 7px, 248px 100%, 100% 100%;
+  background-position: 0 0, 3px 2px, 14px 0, 0 0;
+}
+
+/* ---- kayan tram ---- */
+.pb-drift {
+  position: absolute;
+  inset: 0;
+}
+
+.pb-drift__a,
+.pb-drift__b {
+  position: absolute;
+  inset: -40px;
+  animation: pb-drift 90s linear infinite;
+}
+
+.pb-drift__a {
+  --ht-size: 13px;
+  --ht-color: var(--color-accent);
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(115deg, #000 0%, transparent 62%);
+  mask-image: linear-gradient(115deg, #000 0%, transparent 62%);
+}
+
+.pb-drift__b {
+  --ht-size: 21px;
+  --ht-color: var(--color-accent-2);
+  opacity: 0.7;
+  animation-duration: 140s;
+  animation-direction: reverse;
+  -webkit-mask-image: linear-gradient(295deg, #000 0%, transparent 55%);
+  mask-image: linear-gradient(295deg, #000 0%, transparent 55%);
+}
+
+@keyframes pb-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 140px 84px;
+  }
+}
+
+/* ---- yırtık kâğıt ---- */
+.pb-torn {
+  position: absolute;
+  inset: 0;
+}
+
+.pb-sheet {
+  position: absolute;
+  overflow: visible;
+  stroke: var(--line, var(--ink));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  filter: drop-shadow(var(--sh-4) var(--sh-4) 0 var(--line, var(--ink)));
+}
+
+.pb-sheet--a {
+  top: 8%;
+  left: -2%;
+  width: 13%;
+  height: 34%;
+  fill: var(--pb-sheet-1);
+  transform: rotate(-1.1deg);
+}
+
+.pb-sheet--b {
+  top: 21%;
+  left: 46%;
+  width: 40%;
+  height: 12%;
+  fill: var(--pb-sheet-2);
+  transform: rotate(0.7deg);
+}
+
+.pb-sheet--c {
+  top: -2%;
+  right: -2%;
+  width: 22%;
+  height: 30%;
+  fill: var(--pb-sheet-3);
+  transform: rotate(1.4deg);
+}
+
+/* ---- mürekkep lekesi ---- */
+.pb-ink {
+  position: absolute;
+  inset: 0;
+}
+
+.pb-splat {
+  position: absolute;
+  fill: var(--pb-splat);
+  opacity: 0.88;
+}
+
+/* ---- hız çizgileri ---- */
+.pb-speed {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.pb-speed__svg {
+  position: absolute;
+  /* merkez (50%/50%) görünümün 68%/38% noktasına gelir: merkez dışı kaçış noktası */
+  left: -2%;
+  top: -32%;
+  width: 140%;
+  height: 140%;
+  fill: var(--line, var(--ink));
+  opacity: 0.13;
+  animation: pb-spin 220s linear infinite;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 48%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 48%);
+}
+
+@keyframes pb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- kâğıt konfeti ---- */
+.pb-confetti {
+  position: absolute;
+  inset: 0;
+}
+
+.pb-bit {
+  position: absolute;
+  display: block;
+  border: 2px solid var(--line, var(--ink));
+  transform: rotate(var(--r, 0deg));
+  animation: pb-fall linear infinite;
+}
+
+@keyframes pb-fall {
+  from {
+    transform: translateY(-4vh) rotate(var(--r, 0deg));
+  }
+  to {
+    transform: translateY(14vh) rotate(calc(var(--r, 0deg) + 160deg));
+  }
+}
+
+/* ---- durdurma ---- */
+.paper-bg[data-paused='true'] *,
+.paper-bg[data-paused='true'] {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-bg * {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion='true'] .paper-bg * {
+  animation: none !important;
+}

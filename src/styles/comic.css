@@ -46,6 +46,10 @@
 
   --field-bg: var(--paper-white);
 
+  /* Köşeler (Stüdyo > Tasarım dili > Köşeler; html[data-corners]): panel / kontrol yarıçapı */
+  --corner-r: 4px;
+  --corner-r-sm: 2px;
+
   /* Işıma tamamen kapalı (tüm temalar) */
   --glow-enabled: 0 !important;
 }
@@ -54,6 +58,31 @@
 :root[data-tone='oled'] {
   --field-bg: var(--color-surface-elevated);
 }
+
+:root[data-corners='sharp'] {
+  --corner-r: 0px;
+  --corner-r-sm: 0px;
+}
+
+/* Kesik: yarıçap pah (corner-shape: bevel) olarak çizilir; desteklenmezse keskin kalır */
+:root[data-corners='cut'] {
+  --corner-r: 12px;
+  --corner-r-sm: 6px;
+}
+
+:root[data-corners='soft'],
+:root[data-corners='round'] {
+  --corner-r: 10px;
+  --corner-r-sm: 6px;
+}
+
+@supports not (corner-shape: bevel) {
+  :root[data-corners='cut'] {
+    --corner-r: 0px;
+    --corner-r-sm: 0px;
+  }
+}
+
 
 /* ---------- b) Kâğıt dokusu + tram ---------- */
 html,
@@ -111,8 +140,12 @@ body {
   border-style: solid;
   border-width: var(--ink-w);
   border-color: var(--line, var(--ink));
-  border-radius: min(var(--deck-radius, 4px), 4px);
+  border-radius: var(--corner-r);
   box-shadow: var(--shadow-hard);
+}
+
+:root[data-corners='cut'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel, .tk-panel, .tk-btn, .tk-icon, .tk-seg-item, .uiverse-btn, input[type='text'], input[type='search'], input:not([type])) {
+  corner-shape: bevel;
 }
 
 :root .deck-panel-animated {
@@ -126,7 +159,7 @@ body {
 
 /* Kabuk dilleri: yumuşak gölge ve gradyanları düz hale getir */
 :root[data-shell='hardware'] .deck-topbar {
-  border-radius: min(var(--deck-radius, 4px), 4px);
+  border-radius: var(--corner-r);
   background-image: none;
   box-shadow: var(--shadow-hard);
 }
@@ -141,14 +174,6 @@ body {
 :root[data-shell='hardware'] .deck-track-row-active {
   border-left: var(--ink-w) solid var(--line, var(--ink)) !important;
   background: color-mix(in srgb, var(--color-accent) 24%, transparent);
-}
-
-:root[data-shell='tactical'] .deck-track-row-active {
-  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
-}
-
-:root[data-shell='editorial'] .deck-library-panel {
-  box-shadow: none;
 }
 
 /* ---------- g) Glow / gradyan nötrleme ---------- */
@@ -213,6 +238,7 @@ body {
   background-image: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  border-radius: var(--corner-r-sm);
   font-family: var(--font-ui);
   font-weight: 700;
   transition:
@@ -434,7 +460,7 @@ body {
   background-image: none;
   color: var(--color-text);
   border: var(--ink-w-thin) solid var(--line, var(--ink));
-  border-radius: min(var(--radius-sm, 2px), 4px);
+  border-radius: var(--corner-r-sm);
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -510,6 +536,11 @@ svg.lucide[class*='size-3'] {
 :root[data-tone='dark'] .comic-kicker,
 :root[data-tone='oled'] .comic-kicker {
   color: var(--color-text);
+}
+
+/* Çizgi roman dışı bir yazı çifti seçildiyse başlıklar o fontu (--font-comic, theme-css) kalın ağırlıkla izler */
+:root:not([data-font-pair='comic']) :is(h1, h2, h3, .tono-heading, .tono-playlist-name, .comic-title) {
+  font-weight: 800;
 }
 
 /* Bangers tek ağırlıkta: sahte kalın (faux bold) bozuk görünür */

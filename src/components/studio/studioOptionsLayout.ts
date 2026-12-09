@@ -12,49 +12,19 @@ import type {
   VuMeterStyle,
   ZenScale,
 } from '../../types/theme';
+import { PAPER_BG_LABELS, PAPER_BG_MODES } from '../../lib/backgroundModes';
 
-export const BG_SHADER_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'silkShader', label: '✦ Sıvı İpek' },
-  { value: 'plasmaShader', label: '✦ Plazma' },
-  { value: 'iridescentSea', label: '✦ Sedef Denizi' },
-  { value: 'prismaticBurst', label: '✦ Prizmatik Kırılma' },
-  { value: 'voronoiCells', label: '✦ Mineral Hücreler' },
-  { value: 'topoFlow', label: '✦ Topoğrafik Akış' },
-  { value: 'volumetricFog', label: '✦ Hacimsel Sis' },
-  { value: 'moireField', label: '✦ Moiré Alanı' },
-  { value: 'eclipseCorona', label: '✦ Tutulma Koronası' },
-  { value: 'spiralInk', label: '✦ Spiral Mürekkep' },
-  { value: 'sandRipples', label: '✦ Kum Dalgaları' },
-  { value: 'grainGradient', label: '✦ Grenli Alanlar' },
-];
-
-export const BG_INTERACTIVE_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'threads', label: 'İplik Dalgaları' },
-  { value: 'magnetGrid', label: 'Manyetik Alan' },
-  { value: 'constellation', label: 'Etkileşimli Ağ' },
-  { value: 'fluidTrail', label: 'Sıvı Işık İzi' },
-];
-
-export const BG_3D_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'orbs3d', label: '3D Cam Küreler' },
-  { value: 'wave3d', label: '3D Dalga Uzayı' },
-  { value: 'particles3d', label: '3D Parçacık' },
-];
-
-export const BG_CLASSIC_OPTIONS: Array<{ value: BackgroundMode; label: string }> = [
-  { value: 'aurora', label: 'Aurora Işık' },
-  { value: 'dots', label: 'Nokta Matris' },
-  { value: 'grid', label: 'Teknik Izgara' },
-  { value: 'scanlines', label: 'CRT Tarama' },
-  { value: 'paper', label: 'Kâğıt (Zine)' },
-  { value: 'solid', label: 'Düz Renk' },
-];
+/** Çizgi roman dilinin arka planları (yalnız kâğıt/karton; WebGL yok). */
+export const BG_PAPER_OPTIONS: Array<{ value: BackgroundMode; label: string }> = PAPER_BG_MODES.map((value) => ({
+  value,
+  label: PAPER_BG_LABELS[value],
+}));
 
 export const SHELL_OPTIONS: Array<{ value: ShellDesign; label: string }> = [
-  { value: 'hardware', label: 'Analog Deck' },
-  { value: 'editorial', label: 'Editorial' },
-  { value: 'tactical', label: 'Taktik HUD' },
-  { value: 'spatial', label: 'Spatial Cam' },
+  { value: 'hardware', label: 'Klasik Panel' },
+  { value: 'editorial', label: 'Gazete Sayfası' },
+  { value: 'tactical', label: 'Manga' },
+  { value: 'spatial', label: 'Kolaj' },
 ];
 
 export const DOCK_POS_OPTIONS: Array<{ value: ListDockPosition; label: string }> = [
@@ -128,10 +98,4 @@ export const UI_COLORS: Array<{ key: keyof ColorsConfig; label: string }> = [
   { key: 'muted', label: 'İkincil Metin' },
   { key: 'accent', label: 'Vurgu 1' },
   { key: 'accentSecondary', label: 'Vurgu 2' },
-];
-
-export const DECK_COLORS: Array<{ key: keyof ColorsConfig; label: string }> = [
-  { key: 'buttonBase', label: 'Tuş Gövdesi' },
-  { key: 'buttonHousing', label: 'Tuş Yuvası' },
-  { key: 'buttonGlyph', label: 'Sembol Rengi' },
 ];

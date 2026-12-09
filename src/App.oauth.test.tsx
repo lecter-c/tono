@@ -22,8 +22,6 @@ vi.mock('./lib/tabCoordinator', () => ({
   },
 }));
 
-vi.mock('./components/layout/Ambient3DCanvas', () => ({ Ambient3DCanvas: () => null }));
-vi.mock('./components/layout/ShaderBackground', () => ({ ShaderBackground: () => null }));
 
 import App from './App';
 

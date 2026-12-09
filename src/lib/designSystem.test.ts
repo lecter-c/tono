@@ -83,7 +83,7 @@ describe('applyDesign', () => {
   });
 
   it('corners yalnızca layout.radius yazar', () => {
-    for (const [corners, radius] of [['sharp', 2], ['soft', 10], ['round', 18]] as const) {
+    for (const [corners, radius] of [['sharp', 2], ['cut', 10], ['soft', 10], ['round', 18]] as const) {
       const t = applyDesign(base, { corners });
       expect(t.layout.radius).toBe(radius);
       expect(t.layout).toEqual({ ...base.layout, radius });
@@ -155,7 +155,7 @@ describe('inferDesign', () => {
 
       const t: ThemeConfig = applyDesign({ ...rest, design: d }, d);
       expect(t.typography.fontFamily).toBe(FONT_PAIRS[d.fontPair].body);
-      expect(t.layout.radius).toBe({ sharp: 2, soft: 10, round: 18 }[d.corners]);
+      expect(t.layout.radius).toBe({ sharp: 2, cut: 10, soft: 10, round: 18 }[d.corners]);
       expect(t.layout.rowHeight).toBe({ compact: 34, normal: 42, comfortable: 52 }[d.density]);
     }
   });

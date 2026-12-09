@@ -37,12 +37,12 @@ export function displayTone(tone: DesignTone): UiTone {
 
 export const DESIGN_TONES: readonly DesignTone[] = ['dark', 'oled', 'light'];
 export const DESIGN_MATERIALS: readonly DesignMaterial[] = ['flat', 'glass'];
-export const DESIGN_CORNERS: readonly DesignCorners[] = ['sharp', 'soft', 'round'];
+export const DESIGN_CORNERS: readonly DesignCorners[] = ['sharp', 'cut', 'soft', 'round'];
 export const DESIGN_DENSITIES: readonly DesignDensity[] = ['compact', 'normal', 'comfortable'];
 export const DESIGN_GLOWS: readonly DesignGlow[] = ['none', 'subtle', 'neon'];
 export const FONT_PAIR_IDS = Object.keys(FONT_PAIRS) as FontPairId[];
 
-const CORNER_RADIUS: Record<DesignCorners, number> = { sharp: 2, soft: 10, round: 18 };
+const CORNER_RADIUS: Record<DesignCorners, number> = { sharp: 2, cut: 10, soft: 10, round: 18 };
 const DENSITY_ROW: Record<DesignDensity, number> = { compact: 34, normal: 42, comfortable: 52 };
 const DENSITY_GAP: Record<DesignDensity, number> = { compact: 4, normal: 8, comfortable: 14 };
 

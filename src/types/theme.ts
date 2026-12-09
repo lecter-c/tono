@@ -1,5 +1,20 @@
 export type SidebarPosition = 'left' | 'right' | 'hidden';
-export type BackgroundMode =
+/** Çizgi roman dilinde geçerli arka planlar (CSS/SVG/Canvas2D, WebGL yok). */
+export type PaperBackgroundMode =
+  | 'paper'
+  | 'kraft'
+  | 'newsprint'
+  | 'halftoneDrift'
+  | 'tornLayers'
+  | 'inkSplatter'
+  | 'speedLines'
+  | 'confetti'
+  | 'solid';
+/**
+ * Eski değerler (shader/etkileşimli/3B/klasik) yalnız eski kayıtlar ve preset verisi için tipte kalır;
+ * normalizeThemeConfig ve AmbientBackground bunları en yakın kâğıt moduna çevirir (lib/backgroundModes.ts).
+ */
+export type LegacyBackgroundMode =
   | 'silkShader'
   | 'plasmaShader'
   | 'iridescentSea'
@@ -22,9 +37,8 @@ export type BackgroundMode =
   | 'aurora'
   | 'dots'
   | 'grid'
-  | 'scanlines'
-  | 'paper'
-  | 'solid';
+  | 'scanlines';
+export type BackgroundMode = PaperBackgroundMode | LegacyBackgroundMode;
 export type ProgressBarStyle = 'line' | 'neon' | 'segmented' | 'block';
 export type CarouselAnimation = 'cascade' | 'coverflow' | 'orbit' | 'flip' | 'fan';
 export type ShellDesign = 'hardware' | 'editorial' | 'tactical' | 'spatial';
@@ -123,7 +137,8 @@ export interface SurfaceConfig {
 
 export type DesignTone = 'dark' | 'oled' | 'light';
 export type DesignMaterial = 'flat' | 'glass';
-export type DesignCorners = 'sharp' | 'soft' | 'round';
+/** 'round' eski kayıtlarda kalır; normalize 'soft'a çevirir. 'cut' = kesik (pah) köşe. */
+export type DesignCorners = 'sharp' | 'cut' | 'soft' | 'round';
 export type DesignDensity = 'compact' | 'normal' | 'comfortable';
 export type DesignGlow = 'none' | 'subtle' | 'neon';
 export type FontPairId = 'grotesk' | 'humanist' | 'editorial' | 'terminal' | 'comic';

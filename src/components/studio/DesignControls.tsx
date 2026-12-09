@@ -15,8 +15,8 @@ const TONES: Array<{ value: UiTone; label: string }> = [
 ];
 const CORNERS: Array<{ value: DesignCorners; label: string }> = [
   { value: 'sharp', label: 'Keskin' },
+  { value: 'cut', label: 'Kesik' },
   { value: 'soft', label: 'Yumuşak' },
-  { value: 'round', label: 'Yuvarlak' },
 ];
 const DENSITIES: Array<{ value: DesignDensity; label: string }> = [
   { value: 'compact', label: 'Sıkı' },
@@ -117,7 +117,7 @@ export function DesignControls() {
         </div>
       </Row>
 
-      <SegmentedRadio label="Köşeler" options={CORNERS} value={design.corners} onChange={(corners) => setDesign({ corners })} />
+      <SegmentedRadio label="Köşeler" options={CORNERS} value={design.corners === 'round' ? 'soft' : design.corners} onChange={(corners) => setDesign({ corners })} />
       <SegmentedRadio label="Yoğunluk" options={DENSITIES} value={design.density} onChange={(density) => setDesign({ density })} />
       <SegmentedRadio label="Gölge" options={COMIC_SHADOW_OPTIONS} value={shadow} onChange={setShadow} />
       <SegmentedRadio<FontPairId>

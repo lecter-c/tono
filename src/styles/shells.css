@@ -1,101 +1,177 @@
-/* 4 Original Architectural Shell Skins (data-shell on :root):
-   - hardware: Teenage Engineering / Braun OP-1 analog audio deck
-   - editorial: Swiss minimalist frameless typography
-   - tactical: Precision HUD telemetry with corner brackets
-   - spatial: VisionOS frosted floating glass planes */
+/* ============================================================================
+   4 çizgi roman kabuğu (html[data-shell], Stüdyo > Görsel > Özgün Arayüz):
+   - hardware  "Klasik Panel": mevcut kalın konturlu panel görünümü (comic.css)
+   - editorial "Gazete Sayfası": çift ince çizgi, sütun çizgileri, eğim yok, hafif gölge
+   - tactical  "Manga": gri ekran tonu, siyah/beyaz + tek kırmızı vurgu, hız çizgili başlık, kalın kontur
+   - spatial   "Kolaj": hafif eğik paneller, bant şeritleri, kâğıt kesim ofseti
+   Seçiciler :root:root ile comic*.css kurallarının üstüne çıkar. Glow/blur/gradyan yok.
+   ============================================================================ */
 
-/* 1. HARDWARE (Analog Audio Deck) */
-[data-shell="hardware"] .deck-topbar {
-  border-radius: 10px;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.22) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
-    0 12px 30px -10px rgba(0, 0, 0, 0.65);
+/* ---------- 2. GAZETE SAYFASI ---------- */
+:root[data-shell='editorial'] {
+  --shadow-hard: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+  --shadow-hard-sm: var(--sh-1) var(--sh-1) 0 var(--line, var(--ink));
+  --shadow-hard-lg: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
 }
 
-[data-shell="hardware"] .deck-oled-readout {
-  background: color-mix(in srgb, var(--color-bg) 82%, #000);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
-  border-radius: 8px;
-  padding: 6px 12px;
-}
-
-[data-shell="hardware"] .deck-track-row-active {
-  border-left: 3px solid var(--color-accent) !important;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 16%, transparent) 0%,
-    transparent 85%
-  );
-}
-
-/* 2. EDITORIAL (Swiss Minimalist Poster — zero generic SaaS boxes) */
-[data-shell="editorial"] .deck-topbar {
-  background: transparent !important;
-  background-image: none !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent) !important;
-  border-radius: 0 !important;
-}
-
-[data-shell="editorial"] .deck-library-panel {
-  border-color: color-mix(in srgb, var(--color-border) 45%, transparent);
-  box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.5);
-}
-
-[data-shell="editorial"] .deck-track-row {
+/* Panel: kalın kutu yerine çift ince çizgi (üst/alt) */
+:root:root[data-shell='editorial'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel, .tk-panel) {
+  border-style: double;
+  border-width: calc(var(--ink-w) + 2px);
   border-radius: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 32%, transparent);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
 }
 
-[data-shell="editorial"] .deck-track-row:hover {
-  transform: translateX(6px);
+:root:root[data-shell='editorial'] .comic-masthead::after {
+  display: none;
 }
 
-[data-shell="editorial"] .deck-track-row-active {
-  border-color: transparent !important;
-  border-bottom: 1px solid var(--color-accent) !important;
-  box-shadow: none !important;
-  background: transparent !important;
+/* Başlıklar: dar, büyük harfli Archivo; çizgi roman başlık fontu bırakılır */
+:root:root[data-shell='editorial'] :is(h1, h2, h3, .comic-title, .tono-heading, .tono-playlist-name) {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-shadow: none;
 }
 
-/* 3. TACTICAL (HUD Telemetry with machined corner brackets) */
-[data-shell="tactical"] .deck-panel {
-  border-radius: 4px !important;
+/* Satır ve bölüm ayırıcılar: ince düz çizgi, sütun çizgisi hissi */
+:root:root[data-shell='editorial'] .deck-track-row {
+  border-radius: 0;
+  border-bottom: 1px solid var(--line, var(--ink));
+  background-image: linear-gradient(90deg, transparent calc(50% - 1px), color-mix(in srgb, var(--line, var(--ink)) 35%, transparent) 50%, transparent calc(50% + 1px));
 }
 
-[data-shell="tactical"] .deck-panel:not(.fixed) {
+:root:root[data-shell='editorial'] .deck-track-row-active {
+  border-left-width: var(--ink-w-thin) !important;
+}
+
+/* Eğim yok */
+:root:root[data-shell='editorial'] :is(.comic-sticker, .comic-brand__block, .comic-caption, .comic-hello, .comic-banner, .cl-title__band, .cl-head__cover, .cl-q-item--first, .cl-empty__says, .cp-cover, .cp-readout) {
+  transform: none;
+}
+
+:root:root[data-shell='editorial'] .tono-cover.tcv {
+  --cv-tilt: 0deg !important;
+}
+
+/* ---------- 3. MANGA ---------- */
+:root[data-shell='tactical'] {
+  /* Siyah/beyaz + tek kırmızı vurgu: dolgu renkleri gri tonlara iner */
+  --c-yellow: #e2e2e2;
+  --c-cyan: #c3c3c3;
+  --c-magenta: #a9a9a9;
+  --c-green: #8f8f8f;
+  --paper: #ececec;
+  --paper-2: #dcdcdc;
+  --paper-white: #ffffff;
+  --color-accent: var(--c-red) !important;
+  --color-accent-2: #d2d2d2 !important;
+}
+
+:root[data-shell='tactical'][data-tone='light'] {
+  --color-bg: #e9e9e9 !important;
+  --color-surface: #ffffff !important;
+  --color-surface-elevated: #f0f0f0 !important;
+  --color-text: #0b0b0b !important;
+  --color-muted: #4a4a4a !important;
+  --line: #0b0b0b !important;
+  --ink: #0b0b0b;
+}
+
+:root[data-shell='tactical']:is([data-tone='dark'], [data-tone='oled']) {
+  --color-bg: #0b0b0b !important;
+  --color-surface: #161616 !important;
+  --color-surface-elevated: #222222 !important;
+  --color-text: #f4f4f4 !important;
+  --color-muted: #b0b0b0 !important;
+  --line: #f4f4f4 !important;
+  --c-yellow: #6a6a6a;
+  --c-cyan: #565656;
+  --c-magenta: #444444;
+  --c-green: #383838;
+}
+
+:root:root[data-shell='tactical'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel, .tk-panel) {
+  border-width: calc(var(--ink-w) + 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--line, var(--ink)) 20%, transparent) 0.9px, transparent 1.4px);
+  background-size: 5px 5px;
+}
+
+/* Hız çizgili başlık: soldan yayılan ince ışınlar */
+:root:root[data-shell='tactical'] .comic-masthead {
+  background-image: repeating-conic-gradient(
+    from 0deg at 6% 50%,
+    color-mix(in srgb, var(--line, var(--ink)) 24%, transparent) 0 0.7deg,
+    transparent 0.7deg 4.5deg
+  );
+  background-size: auto;
+}
+
+:root:root[data-shell='tactical'] .tono-cover img,
+:root:root[data-shell='tactical'] .cp-cover img {
+  filter: grayscale(1) contrast(1.15);
+}
+
+:root:root[data-shell='tactical'] .deck-track-row-active {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+/* ---------- 4. KOLAJ ---------- */
+:root:root[data-shell='spatial'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel) {
   position: relative;
+  /* Kâğıt kesim ofseti: gölge sola-aşağı, çifte katman */
+  box-shadow:
+    calc(var(--sh-6) * -1) var(--sh-5) 0 var(--line, var(--ink)),
+    calc(var(--sh-8) * -1) calc(var(--sh-7)) 0 var(--color-accent-2);
 }
 
-[data-shell="tactical"] .deck-topbar::before,
-[data-shell="tactical"] .deck-library-panel::before,
-[data-shell="tactical"] .deck-transport-panel::before {
-  content: "";
+:root:root[data-shell='spatial'] .comic-masthead {
+  transform: rotate(-0.5deg);
+}
+
+:root:root[data-shell='spatial'] .deck-library-panel {
+  transform: rotate(0.35deg);
+}
+
+:root:root[data-shell='spatial'] .deck-transport-panel {
+  transform: rotate(-0.4deg);
+}
+
+/* Bant şeritleri: içeriği kapatmayacak kenar/üst noktalar */
+:root:root[data-shell='spatial'] :is(.comic-masthead, .deck-library-panel, .deck-transport-panel)::before {
+  content: '';
   position: absolute;
-  inset: -1px;
+  z-index: 3;
+  top: -10px;
+  left: 34%;
+  width: 92px;
+  height: 22px;
+  background: color-mix(in srgb, var(--c-yellow) 82%, transparent);
+  border: var(--ink-w-thin) solid color-mix(in srgb, var(--line, var(--ink)) 55%, transparent);
+  border-style: solid dashed;
+  transform: rotate(-3deg);
   pointer-events: none;
-  border-radius: 4px;
-  background:
-    linear-gradient(to right, var(--color-accent) 10px, transparent 10px) 0 0 / 100% 2px no-repeat,
-    linear-gradient(to bottom, var(--color-accent) 10px, transparent 10px) 0 0 / 2px 100% no-repeat,
-    linear-gradient(to left, var(--color-accent) 10px, transparent 10px) 100% 0 / 100% 2px no-repeat,
-    linear-gradient(to bottom, var(--color-accent) 10px, transparent 10px) 100% 0 / 2px 100% no-repeat,
-    linear-gradient(to right, var(--color-accent) 10px, transparent 10px) 0 100% / 100% 2px no-repeat,
-    linear-gradient(to top, var(--color-accent) 10px, transparent 10px) 0 100% / 2px 100% no-repeat,
-    linear-gradient(to left, var(--color-accent) 10px, transparent 10px) 100% 100% / 100% 2px no-repeat,
-    linear-gradient(to top, var(--color-accent) 10px, transparent 10px) 100% 100% / 2px 100% no-repeat;
-  opacity: 0.72;
 }
 
-[data-shell="tactical"] .deck-track-row-active {
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+:root:root[data-shell='spatial'] .deck-library-panel::before {
+  left: auto;
+  right: 22%;
+  top: -12px;
+  transform: rotate(2.5deg);
+  background: color-mix(in srgb, var(--c-cyan) 78%, transparent);
+}
+
+:root:root[data-shell='spatial'] .deck-transport-panel::before {
+  left: 24px;
+  top: -10px;
+  transform: rotate(-3deg);
+  background: color-mix(in srgb, var(--c-magenta) 74%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root[data-shell='spatial'] :is(.comic-masthead, .deck-library-panel, .deck-transport-panel) {
+    transform: none;
+  }
 }

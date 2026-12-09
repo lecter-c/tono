@@ -10,6 +10,7 @@ import {
   inferDesign,
   isHexColor,
 } from './designSystem';
+import { resolveBackgroundMode } from './backgroundModes';
 import type {
   DesignConfig,
   BackgroundMode,
@@ -28,33 +29,6 @@ import type {
 } from '../types/theme';
 
 const VALID_SIDEBAR = new Set<SidebarPosition>(['left', 'right', 'hidden']);
-const VALID_BG = new Set<BackgroundMode>([
-  'silkShader',
-  'plasmaShader',
-  'iridescentSea',
-  'prismaticBurst',
-  'voronoiCells',
-  'topoFlow',
-  'volumetricFog',
-  'moireField',
-  'eclipseCorona',
-  'spiralInk',
-  'sandRipples',
-  'grainGradient',
-  'threads',
-  'magnetGrid',
-  'constellation',
-  'fluidTrail',
-  'solid',
-  'aurora',
-  'dots',
-  'grid',
-  'scanlines',
-  'paper',
-  'orbs3d',
-  'wave3d',
-  'particles3d',
-]);
 const VALID_PROGRESS = new Set<ProgressBarStyle>(['line', 'neon', 'segmented', 'block']);
 const VALID_CAROUSEL = new Set<CarouselAnimation>(['cascade', 'coverflow', 'orbit', 'flip', 'fan']);
 const VALID_SHELL = new Set<ShellDesign>(['hardware', 'editorial', 'tactical', 'spatial']);
@@ -112,6 +86,9 @@ export function applyThemeToDocument(
   const pair = FONT_PAIRS[design.fontPair] ?? FONT_PAIRS.grotesk;
   s.setProperty('--font-display', `"${pair.display}", system-ui, -apple-system, sans-serif`);
   s.setProperty('--font-body', `"${pair.body}", system-ui, -apple-system, sans-serif`);
+  // Çizgi roman başlık yazısı (Bangers) yalnız 'comic' çiftinde kalır; başka çift seçilirse başlıklar onu izler.
+  if (design.fontPair === 'comic') s.removeProperty('--font-comic');
+  else s.setProperty('--font-comic', `"${pair.display}", system-ui, -apple-system, sans-serif`);
   s.setProperty('--font-mono', `"${pair.mono}", ui-monospace, SFMono-Regular, Menlo, monospace`);
   const radius = theme.layout.radius;
   s.setProperty('--radius-sm', `${Math.round(radius * 0.5)}px`);
@@ -130,6 +107,11 @@ export function applyThemeToDocument(
   s.setProperty('--deck-gap', `${theme.layout.gap}px`);
   s.setProperty('--deck-radius', `${theme.layout.radius}px`);
   s.setProperty('--deck-border-width', `${theme.layout.borderWidth}px`);
+  // Kenarlık kalınlığı (0..3) mürekkep çizgi token'larını sürer: 1 (varsayılan) = 2/3/4px.
+  const ink = Math.round(clampNum(theme.layout.borderWidth, 0, 3)) + 2;
+  s.setProperty('--ink-w-thin', `${ink - 1}px`);
+  s.setProperty('--ink-w', `${ink}px`);
+  s.setProperty('--ink-w-bold', `${ink + 1}px`);
   s.setProperty('--sidebar-width', `${theme.layout.sidebarWidth}px`);
   s.setProperty('--panel-opacity', `${Math.round(theme.surface.panelOpacity * 100)}%`);
   s.setProperty('--panel-blur', `${theme.surface.panelBlur}px`);
@@ -487,9 +469,10 @@ export function normalizeThemeConfig(candidate: unknown): ThemeConfig | null {
         : DEFAULT_LAYOUT.vuMeterStyle,
     },
     surface: {
-      backgroundMode: VALID_BG.has(rawSurface.backgroundMode as BackgroundMode)
-        ? (rawSurface.backgroundMode as BackgroundMode)
-        : DEFAULT_SURFACE.backgroundMode,
+      // Eski shader/etkileşimli/3B/klasik modlar en yakın kâğıt moduna çevrilir; bilinmeyen -> varsayılan.
+      backgroundMode: (resolveBackgroundMode(rawSurface.backgroundMode) ??
+        resolveBackgroundMode(DEFAULT_SURFACE.backgroundMode) ??
+        'paper') as BackgroundMode,
       backgroundIntensity: clampOr(rawSurface.backgroundIntensity, 0, 1, DEFAULT_SURFACE.backgroundIntensity),
       panelOpacity: clampOr(rawSurface.panelOpacity, 0.5, 1, DEFAULT_SURFACE.panelOpacity),
       panelBlur: clampOr(rawSurface.panelBlur, 0, 24, DEFAULT_SURFACE.panelBlur),

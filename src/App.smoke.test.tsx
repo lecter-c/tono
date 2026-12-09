@@ -1,15 +1,7 @@
 import { render, screen, act } from '@testing-library/react';
 import { useUiPreferencesStore } from './store/uiPreferencesStore';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import App from './App';
-
-vi.mock('./components/layout/Ambient3DCanvas', () => ({
-  Ambient3DCanvas: () => <div data-testid="ambient-3d-canvas" />,
-}));
-
-vi.mock('./components/layout/ShaderBackground', () => ({
-  ShaderBackground: () => <div data-testid="shader-background" />,
-}));
 
 describe('App smoke test', () => {
   it('integrates side flows and ring without remounting the playlist navigator', () => {

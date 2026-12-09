@@ -7,7 +7,7 @@ import { CURATED_FONTS, type ColorsConfig } from '../../types/theme';
 import { useThemeStore } from '../../store/themeStore';
 import { DesignControls } from './DesignControls';
 import { SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
-import { DECK_COLORS, UI_COLORS } from './studioOptionsLayout';
+import { UI_COLORS } from './studioOptionsLayout';
 
 function ColorGrid({ items }: { items: Array<{ key: keyof ColorsConfig; label: string }> }) {
   const colors = useThemeStore((s) => s.theme.colors);
@@ -79,11 +79,8 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
         </div>
       </StudioCard>
 
-      <StudioCard title="Arayüz & 3D Renk Paleti" searchQuery={searchQuery} keywords="renk palet vurgu arka plan metin tuş" onReset={() => resetThemeSection('colors')}>
-        <div className="text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">Arayüz Renkleri</div>
+      <StudioCard title="Renk Paleti" searchQuery={searchQuery} keywords="renk palet vurgu arka plan metin kenarlık" onReset={() => resetThemeSection('colors')}>
         <ColorGrid items={UI_COLORS} />
-        <div className="pt-1 text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">3D Donanım Renkleri</div>
-        <ColorGrid items={DECK_COLORS} />
       </StudioCard>
 
       {SHOW_GLOW_CONTROLS && (
@@ -95,7 +92,6 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
         </label>
         <SliderRow label="Arayüz Glow Şiddeti" valueText={`${Math.round(theme.glow.intensity * 100)}%`} value={theme.glow.intensity} min={0} max={1.5} step={0.05} onChange={(v) => setGlow({ intensity: v })} />
         <SliderRow label="Glow Yayılımı" valueText={`${theme.glow.spread}px`} value={theme.glow.spread} min={4} max={48} step={2} onChange={(v) => setGlow({ spread: v })} />
-        <SliderRow label="3D Tuş Işık Emisyonu" valueText={theme.glow.emissive3D.toFixed(2)} value={theme.glow.emissive3D} min={0} max={2} step={0.05} onChange={(v) => setGlow({ emissive3D: v })} />
       </StudioCard>
       )}
 
@@ -135,7 +131,6 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
           </Button>
         </div>
         <SliderRow label="Yazı Ölçeği" valueText={`${Math.round(theme.typography.fontScale * 100)}%`} value={theme.typography.fontScale} min={0.85} max={1.25} step={0.02} onChange={(v) => setTypography({ fontScale: v })} />
-        <SliderRow label="Başlık Kalınlığı" valueText={String(theme.typography.headingWeight)} value={theme.typography.headingWeight} min={400} max={700} step={100} onChange={(v) => setTypography({ headingWeight: v })} />
         <ToggleRow label="Sabit Genişlikli Rakamlar" checked={theme.typography.tabularNumbers} onChange={(checked) => setTypography({ tabularNumbers: checked })} />
       </StudioCard>
     </div>

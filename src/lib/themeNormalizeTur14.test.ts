@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BUILT_IN_PRESETS, DEFAULT_THEME } from '../data/presets';
 import { applyDesign, DESIGN_CORNERS, DESIGN_DENSITIES, DESIGN_GLOWS, DESIGN_MATERIALS, DESIGN_TONES } from './designSystem';
+import { resolveBackgroundMode } from './backgroundModes';
 import { LAYOUT_PRESETS } from './layoutPresets';
 import { isValidColor, normalizeThemeConfig } from './theme-css';
 
@@ -9,10 +10,12 @@ function clone(): Record<string, any> {
 }
 
 describe('normalizeThemeConfig doğrulama', () => {
-  it('yerleşik preset lerin hepsi normalize den değişmeden geçer', () => {
+  it('yerleşik preset lerin hepsi normalize den (eski arka plan modu kâğıda çevrilmesi dışında) değişmeden geçer', () => {
     expect(BUILT_IN_PRESETS.length).toBeGreaterThan(0);
     for (const p of BUILT_IN_PRESETS) {
-      expect(normalizeThemeConfig(structuredClone(p.theme)), p.id).toEqual(p.theme);
+      const expected = structuredClone(p.theme);
+      expected.surface.backgroundMode = resolveBackgroundMode(expected.surface.backgroundMode) ?? 'paper';
+      expect(normalizeThemeConfig(structuredClone(p.theme)), p.id).toEqual(expected);
     }
   });
 

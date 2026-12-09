@@ -48,10 +48,9 @@ export function LayoutTab({ searchQuery }: { searchQuery: string }) {
         <Segmented ariaLabel="Çalışma alanı yoğunluğu" value={workspaceDensity} options={DENSITY_OPTIONS} onChange={setWorkspaceDensity} />
       </StudioCard>
 
-      <StudioCard title="Pencere Geometrisi (Hyprland)" defaultOpen={false} searchQuery={searchQuery} keywords="gap boşluk radius kenarlık satır">
+      <StudioCard title="Pencere Geometrisi (Hyprland)" defaultOpen={false} searchQuery={searchQuery} keywords="gap boşluk kenarlık çizgi kalınlık satır">
         <SliderRow label="Panel Boşluğu (Gap)" valueText={`${theme.layout.gap}px`} value={theme.layout.gap} min={0} max={20} step={2} onChange={(v) => setLayout({ gap: v })} />
-        <SliderRow label="Köşe Yuvarlaklığı" valueText={`${theme.layout.radius}px`} value={theme.layout.radius} min={0} max={24} step={2} onChange={(v) => setLayout({ radius: v })} />
-        <SliderRow label="Kenarlık Kalınlığı" valueText={`${theme.layout.borderWidth}px`} value={theme.layout.borderWidth} min={0} max={3} step={1} onChange={(v) => setLayout({ borderWidth: v })} />
+        <SliderRow label="Kenarlık Kalınlığı" valueText={`${theme.layout.borderWidth + 2}px çizgi`} value={theme.layout.borderWidth} min={0} max={3} step={1} onChange={(v) => setLayout({ borderWidth: v })} />
         <SliderRow label="Satır Yoğunluğu" valueText={`${theme.layout.rowHeight}px`} value={theme.layout.rowHeight} min={34} max={56} step={2} onChange={(v) => setLayout({ rowHeight: v })} />
       </StudioCard>
 
