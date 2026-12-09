@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowDown, ArrowUp, ListPlus, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
 import '../../styles/comic-library.css';
+import { Sticker } from '../comic';
 import { usePlayerStore } from '../../store/playerStore';
 import { playFromHistory, queueFromHistory, useHistoryStore } from '../../store/historyStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
@@ -40,6 +41,29 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const tabRefs = useRef(new Map<string, HTMLButtonElement | null>());
 
   const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
+
+  // Çekmece dock'un üstünde bitsin: dock yüksekliği düzene göre değiştiği için ölçülür.
+  const [dockBottom, setDockBottom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!open || pinnedQueuePanel) return;
+    const dock = document.querySelector<HTMLElement>('.cp-dock');
+    if (!dock) {
+      setDockBottom(null);
+      return;
+    }
+    const measure = () => {
+      const top = dock.getBoundingClientRect().top;
+      setDockBottom(Math.max(16, Math.round(window.innerHeight - top + 12)));
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(dock);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [open, pinnedQueuePanel]);
 
   useEffect(() => {
     if (open && hasSpotify) {
@@ -81,6 +105,7 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
           className={`deck-panel cl-drawer fixed z-40 flex flex-col overflow-hidden outline-none ${
             pinnedQueuePanel ? 'top-4 bottom-4' : 'top-16 bottom-24'
           }`}
+          style={!pinnedQueuePanel && dockBottom !== null ? { bottom: dockBottom } : undefined}
         >
           <div className="cl-drawer__head">
             <Dialog.Title className="cl-drawer__title comic-title">
@@ -282,9 +307,12 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               Yerel Sıra Taslağı
             </div>
             {queueTracks.length === 0 ? (
-              <p className="cl-sub py-4 text-center text-sm">
-                Taslağa eklenmiş parça yok. Herhangi bir parçanın yanındaki +Sıra ikonuna tıkla.
-              </p>
+              <div className="cl-q-empty">
+                <Sticker color="yellow" rotate={-3} comic>BOŞ SIRA!</Sticker>
+                <p className="cl-q-empty__hint">
+                  Taslağa eklenmiş parça yok. Herhangi bir parçanın yanındaki +Sıra ikonuna tıkla.
+                </p>
+              </div>
             ) : (
               <ol className="cl-q-list flex flex-col">
                 {queueTracks.map((t, idx) => (

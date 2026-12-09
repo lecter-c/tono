@@ -73,10 +73,17 @@
 .tono-pcard-slot[data-variant='shelf'] .tcv-edit { top: 14px; right: 16px; }
 
 /* --- Seçici penceresi --- */
-.cvp-overlay { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--ink, #15120f) 55%, transparent); }
+.cvp-overlay { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--ink, #15120f) 72%, transparent); }
 .cvp { position: fixed; z-index: 91; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-.4deg); width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
   display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px; color: var(--ink, #15120f); background: var(--paper-white, #fffbf0);
-  border: 4px solid var(--line, var(--ink)); box-shadow: var(--shadow-hard-lg, 8px 8px 0 var(--ink)); outline: none; font-family: var(--font-ui); }
+  border: 4px solid var(--line, var(--ink)); box-shadow: var(--shadow-hard-lg, 8px 8px 0 var(--ink)); outline: none; font-family: var(--font-ui);
+  /* Kağıt panel: Gece Baskısı'nda da mürekkep/kağıt değerleri (kit düğmeleri bu değişkenleri okur). */
+  --line: var(--ink); --color-text: var(--ink); --color-muted: var(--ink-soft, #4a4238); --color-surface: var(--paper-white, #fffbf0);
+  --color-surface-elevated: var(--paper, #f3e9d2); --color-border: var(--ink); }
+:root:root:root .cvp .tk-btn[data-variant='ghost'] { --tk-fg: var(--ink); --tk-border: var(--ink); border-color: var(--ink); background: var(--paper-white, #fffbf0); box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); }
+:root:root:root .cvp .tk-btn[data-variant='ghost']:hover:not(:disabled) { background: var(--paper, #f3e9d2); border-color: var(--ink); }
+:root:root:root .cvp .tk-btn[data-variant='primary'] { --tk-bg: var(--c-yellow, #ffcc1a); --tk-fg: var(--ink); --tk-border: var(--ink); color: var(--ink); background: var(--c-yellow, #ffcc1a); border-color: var(--ink); }
+:root:root:root .cvp .tk-btn[data-variant='primary']:disabled { opacity: .55; border-color: var(--ink); box-shadow: none; }
 .cvp__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cvp__title { margin: 0; font-family: var(--font-comic); font-weight: 400; font-size: 28px; letter-spacing: .04em; line-height: 1; }
 .cvp__sub { margin: -4px 0 0; font-weight: 700; font-size: 12px; color: var(--ink-soft, #4a4238); overflow-wrap: anywhere; }

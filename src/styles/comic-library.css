@@ -1377,3 +1377,35 @@
     display: none;
   }
 }
+
+/* ============================================================================
+   Tur 7: Gece Baskısı okunurluğu. Boş kuyruk panosu, ikincil metin.
+   ============================================================================ */
+.cl-q-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 0;
+  padding: 26px 18px 22px;
+  text-align: center;
+  color: var(--color-text);
+  background: var(--field-bg);
+  border: var(--ink-w) solid var(--cl-edge);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.cl-q-empty .comic-sticker {
+  font-family: var(--font-comic);
+  font-size: 1.9rem;
+  letter-spacing: 0.05em;
+  padding: 2px 16px 4px;
+  color: var(--ink);
+}
+
+.cl-q-empty__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
