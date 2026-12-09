@@ -6,6 +6,7 @@ mod remote;
 mod server;
 mod settings;
 mod smtc;
+mod startup_error;
 mod tray;
 
 use remote::RemoteBus;
@@ -69,7 +70,9 @@ fn bind_or_exit() -> tiny_http::Server {
             if server::tono_already_running() {
                 server::ask_running_instance_to_show();
             } else {
-                let msg = format!("{BIND_ADDR} adresi dinlenemedi (başka bir uygulama kullanıyor olabilir): {e}");
+                let kind = startup_error::classify_bind_error(e.as_ref());
+                let log_path = settings::config_dir().map(|d| d.join("tono.log").display().to_string());
+                let msg = startup_error::bind_error_message(BIND_ADDR, &e.to_string(), kind, log_path.as_deref());
                 log_line(&msg);
                 error_box(&msg);
             }
