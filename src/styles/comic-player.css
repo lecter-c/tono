@@ -1460,3 +1460,34 @@
     display: none;
   }
 }
+
+/* ============================================================================
+   3D Tuş malzemesi: canvas çizgi roman "tuş plakası" içinde.
+   Kâğıt zemin, 3px mürekkep çerçeve, sert gölge; canvas plaka içinde ~1.35x
+   büyütülüp kırpılır, böylece dock Baskı dock'una yakın kalır.
+   ============================================================================ */
+:root .tono-keyplate {
+  height: 72px;
+  flex: 0 1 500px;
+  max-width: 500px;
+  background: var(--paper-white, var(--paper));
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-hard-sm, 3px 3px 0 var(--ink));
+  border-radius: 0;
+}
+
+:root .tono-keyplate__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:root .tono-keyplate .tono-keyplate__canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px !important;
+  height: 116px !important;
+  transform: translate(-58%, -50%) scale(1.1);
+  transform-origin: center;
+}

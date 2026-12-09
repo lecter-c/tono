@@ -884,3 +884,143 @@
   width: 24px;
   box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
+
+/* ============================================================================
+   Tur 8a: ortak çizgi roman menü görünümü (sağ tık menüsü + Araçlar açılırı).
+   Kâğıt yüzey + mürekkep metin; Gece tonunda da aynı kalır (okunaklı).
+   ============================================================================ */
+:root .tono-context-menu,
+:root .tono-comic-menu {
+  --line: var(--ink);
+  --color-text: var(--ink);
+  --color-muted: var(--ink-soft, #4a4238);
+  --color-accent: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  color: var(--ink);
+  background: var(--paper-white, #fffbf0);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  box-shadow: var(--shadow-hard);
+  outline: none;
+}
+
+:root .tono-context-menu {
+  width: 212px;
+}
+
+:root .tono-context-menu button[role='menuitem'],
+:root .tono-comic-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+:root .tono-comic-menu__item { justify-content: flex-start; }
+:root .tono-comic-menu__kbd { margin-left: auto; }
+:root .tono-comic-menu__item > span { display: inline-flex; align-items: center; gap: 8px; }
+:root .tono-context-menu svg,
+:root .tono-comic-menu svg { color: var(--ink); flex: 0 0 auto; }
+
+:root .tono-context-menu button[role='menuitem']:hover,
+:root .tono-context-menu button[role='menuitem']:focus-visible,
+:root .tono-comic-menu__item:hover,
+:root .tono-comic-menu__item:focus-visible,
+:root .tono-comic-menu__item[data-active='true'] {
+  background: var(--c-yellow);
+  color: var(--ink);
+  outline: 2px solid var(--ink);
+}
+
+:root .tono-comic-menu__item:focus-visible,
+:root .tono-context-menu button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+:root .tono-comic-menu__kbd {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  background: var(--paper-white, #fffbf0);
+  color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  :root .tono-comic-menu__item--zen { display: none; }
+}
+
+:root .tono-context-label {
+  padding: 4px 8px 0;
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+:root .tono-context-swatches {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 6px;
+}
+
+:root .tono-context-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  border: 2px solid var(--ink);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+}
+
+:root .tono-context-swatch[aria-checked='true'] {
+  border-color: var(--ink);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+:root .tono-context-swatch:focus-visible {
+  outline: 3px solid var(--c-cyan);
+  outline-offset: 2px;
+}
+
+/* Masthead: sayı etiketi >= 10px, durum etiketi */
+.comic-brand__issue .comic-sticker {
+  font-size: 0.75rem;
+}
+
+.comic-status__label {
+  padding: 1px 6px 2px;
+  border: var(--ink-w-thin, 2px) solid var(--ink);
+  color: var(--ink);
+  background: var(--c-yellow);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.comic-status__label[data-state='on'] { background: var(--c-green); color: var(--paper-white, #fffbf0); }
+.comic-status__label[data-state='off'] { background: var(--c-red); color: var(--paper-white, #fffbf0); }

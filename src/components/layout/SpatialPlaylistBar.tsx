@@ -13,6 +13,7 @@ import { PlaylistLayoutPicker } from './PlaylistLayoutPicker';
 import { PlaylistStageCard, type PlaylistCardVariant } from './PlaylistStageCard';
 import { usePlaylistSource, type PlaylistCardItem } from './usePlaylistSource';
 import { Sticker } from '../comic/Sticker';
+import { SpeechBubble } from '../comic/SpeechBubble';
 import { CoverPicker, type CoverTarget } from '../covers/CoverPicker';
 import { useResolvedCover } from '../covers/useResolvedCover';
 import { coverKeyFor } from '../../store/playlistCoverStore';
@@ -231,6 +232,9 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
                   onClick={() => setCoverTarget(toCoverTarget(item))}><ImagePlus strokeWidth={2.5} aria-hidden="true" /></button>
               </div>
             ))}
+            {!isEdge && count <= 6 && <div className="tono-shelf-hint" aria-hidden="true">
+              <SpeechBubble tail="left" seed="shelf-hint">SAĞ TIK: KAPAK, RENK, SIRA</SpeechBubble>
+            </div>}
           </div>}
       </div>
       {isRing && count > 1 && <div className="tono-playlist-navigation">

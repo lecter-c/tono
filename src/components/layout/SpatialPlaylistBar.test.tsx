@@ -217,8 +217,8 @@ describe('SpatialPlaylistBar', () => {
     expect(togglePinPlaylist).toHaveBeenCalledWith(DEMO_PLAYLISTS[0].id);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     fireEvent.contextMenu(firstCard());
-    await user.click(within(await screen.findByRole('menu')).getByRole('menuitemradio', { name: 'Mor' }));
-    expect(setPlaylistBadge).toHaveBeenCalledWith(DEMO_PLAYLISTS[0].id, { glyph: 'none', accent: '#6366f1' });
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitemradio', { name: 'Macenta' }));
+    expect(setPlaylistBadge).toHaveBeenCalledWith(DEMO_PLAYLISTS[0].id, { glyph: 'none', accent: '#DE4479' });
   });
 
   it('supports every layout through the store without changing the selected library', () => {

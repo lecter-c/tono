@@ -120,12 +120,11 @@ export function TopBar({
   const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
   const isLive = hasSpotify && sdkReady && !needsReconnect;
   const dotColor = needsReconnect
-    ? '#fb7185'
+    ? 'var(--c-red)'
     : isLive
-      ? '#22c55e'
-      : hasSpotify
-        ? '#f59e0b'
-        : 'var(--color-accent)';
+      ? 'var(--c-green)'
+      : 'var(--c-yellow)';
+  const statusLabel = needsReconnect ? 'BAĞLANTI YOK' : isLive ? 'BAĞLI' : hasSpotify ? 'BAĞLANIYOR' : 'DEMO';
 
   const statusTooltip = needsReconnect
     ? 'Spotify oturumu sona erdi — tekrar bağlan'
@@ -166,11 +165,11 @@ export function TopBar({
           type="button"
           onClick={onOpenConnect}
           title={statusTooltip}
-          aria-label={statusTooltip}
+          aria-label={`Bağlantı durumu: ${statusLabel}. ${statusTooltip}`}
           className="comic-status"
         >
           <span className="comic-status__dot" style={{ backgroundColor: dotColor }} />
-          {needsReconnect && <span className="comic-hide-sm">TEKRAR BAĞLAN</span>}
+          <span className="comic-status__label comic-hide-sm" data-state={needsReconnect ? 'off' : isLive ? 'on' : 'demo'}>{statusLabel}</span>
         </button>
 
         {updateInfo?.updateAvailable && (
@@ -285,7 +284,7 @@ export function TopBar({
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="deck-panel z-50 w-52 space-y-1 p-1.5 text-xs shadow-2xl outline-none"
+              className="tono-comic-menu z-50 w-56 outline-none"
             >
               {onToggleZen && (
                 <button
@@ -294,7 +293,7 @@ export function TopBar({
                     setToolsOpen(false);
                     onToggleZen();
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)] sm:hidden"
+                  className="tono-comic-menu__item tono-comic-menu__item--zen"
                 >
                   <Maximize2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                   Zen Modu
@@ -307,9 +306,7 @@ export function TopBar({
                   setActiveView('local');
                   setToolsOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--color-surface-elevated)] ${
-                  activeView === 'local' ? 'text-[var(--color-accent)]' : 'text-[var(--color-text)]'
-                }`}
+                className="tono-comic-menu__item" data-active={activeView === 'local' ? 'true' : undefined}
               >
                 <span className="flex items-center gap-2">
                   <FileAudio className="h-3.5 w-3.5 text-[var(--color-accent)]" />
@@ -324,7 +321,7 @@ export function TopBar({
                     setToolsOpen(false);
                     openMiniPipDeck().catch(() => pushToast('Mini oynatıcı açılamadı.', 'error'));
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                  className="tono-comic-menu__item"
                 >
                   <PictureInPicture2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                   Mini Deck (PiP)
@@ -338,13 +335,13 @@ export function TopBar({
                     setToolsOpen(false);
                     onOpenPalette();
                   }}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                  className="tono-comic-menu__item"
                 >
                   <span className="flex items-center gap-2">
                     <Command className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                     Komut Paleti
                   </span>
-                  <kbd className="font-mono text-[10px] text-[var(--color-muted)]">Ctrl+K</kbd>
+                  <kbd className="tono-comic-menu__kbd">Ctrl+K</kbd>
                 </button>
               )}
 
@@ -355,7 +352,7 @@ export function TopBar({
                     setToolsOpen(false);
                     onOpenDiagnostics();
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+                  className="tono-comic-menu__item"
                 >
                   <Activity className="h-3.5 w-3.5 text-[var(--color-accent)]" />
                   Tanılama & MIDI

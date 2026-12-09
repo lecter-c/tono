@@ -39,8 +39,9 @@ export function PlayerTab({ searchQuery }: { searchQuery: string }) {
       <div
         data-testid="player-cards"
         data-dimmed={physical ? undefined : 'true'}
-        className={`space-y-3 transition-opacity ${physical ? '' : 'opacity-60'}`}
+        className="tm-dimmable space-y-3"
       >
+        {!physical && <div className="tm-dimband">FİZİKSEL GEREKİR</div>}
       <StudioCard title="Hızlı 3D Donanım Kitleri" badge="Tek Tık" searchQuery={searchQuery} keywords="kit rocker mpc op1 cam altın hex">
         <div className="tm-pickgrid">
           {HARDWARE_KITS.map((kit) => (

@@ -324,7 +324,7 @@ export function Transport3DCanvas() {
 
   return (
     <div
-      className="relative h-[116px] min-w-0 w-full max-w-[740px] select-none"
+      className="tono-keyplate relative h-[116px] min-w-0 w-full max-w-[740px] select-none"
       role="group"
       aria-label="3D Oynatma Kontrolleri"
     >
@@ -348,7 +348,9 @@ export function Transport3DCanvas() {
           {formatScrubMs(scrubPreviewMs)}
         </div>
       )}
+      <div className="tono-keyplate__stage">
       <Canvas
+        className="tono-keyplate__canvas"
         dpr={dpr}
         camera={{ position: [0, 0.22, 5.05], fov: 30, near: 0.1, far: 30 }}
         gl={{
@@ -361,6 +363,7 @@ export function Transport3DCanvas() {
       >
         <DeckRig onScrubPreview={setScrubPreviewMs} />
       </Canvas>
+      </div>
     </div>
   );
 }

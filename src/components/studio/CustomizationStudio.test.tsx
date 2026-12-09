@@ -97,12 +97,30 @@ describe('CustomizationStudio', () => {
     act(() => useThemeStore.getState().setDesign({ material: 'flat' }));
     render(<CustomizationStudio open onOpenChange={() => {}} />);
     await user.click(screen.getByRole('tab', { name: 'Oynatıcı' }));
-    expect(screen.getByTestId('player-cards')).toHaveClass('opacity-60');
+    expect(screen.getByTestId('player-cards')).toHaveAttribute('data-dimmed', 'true');
+    expect(screen.getByTestId('player-cards')).not.toHaveClass('opacity-60');
+    expect(screen.getByText('FİZİKSEL GEREKİR')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: "Fiziksel'e geç" }));
     expect(useThemeStore.getState().theme.design.material).toBe('physical');
-    expect(screen.getByTestId('player-cards')).not.toHaveClass('opacity-60');
+    expect(screen.getByTestId('player-cards')).not.toHaveAttribute('data-dimmed');
+    expect(screen.queryByText('FİZİKSEL GEREKİR')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Düz tuşlara dön' }));
     expect(useThemeStore.getState().theme.design.material).toBe('flat');
+  });
+
+  it('resets the scroll container to the top on every tab change', async () => {
+    const user = userEvent.setup();
+    render(<CustomizationStudio open onOpenChange={() => {}} />);
+    const body = document.querySelector('.tm-body') as HTMLElement;
+    expect(body).not.toBeNull();
+    body.scrollTop = 240;
+    await user.click(screen.getByRole('tab', { name: 'Düzen' }));
+    expect(body.scrollTop).toBe(0);
+    body.scrollTop = 180;
+    screen.getByRole('tab', { name: 'Düzen' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Görsel' })).toHaveAttribute('data-state', 'active');
+    expect(body.scrollTop).toBe(0);
   });
 
   it('moves workspace density into the Düzen tab', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Disc3, LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, Undo2, Wrench, X } from 'lucide-react';
@@ -41,6 +41,10 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
   const simple = studioMode === 'simple';
   const [searchQuery, setSearchQuery] = useState('');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const resetBodyScroll = () => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -102,7 +106,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
           {simple ? (
           <SimpleStudioPanel onShowAdvanced={() => setStudioMode('advanced')} />
           ) : (
-          <Tabs.Root defaultValue="design" className="flex min-h-0 flex-1 flex-col">
+          <Tabs.Root defaultValue="design" onValueChange={resetBodyScroll} className="flex min-h-0 flex-1 flex-col">
             <Tabs.List className="tm-tabs">
               {TAB_ITEMS.map(({ value, label, Icon }) => (
                 <Tabs.Trigger
@@ -116,7 +120,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
               ))}
             </Tabs.List>
 
-            <div className="tm-body min-h-0 flex-1 overflow-y-auto">
+            <div ref={bodyRef} className="tm-body min-h-0 flex-1 overflow-y-auto">
               <Tabs.Content value="design" className="outline-none"><DesignTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="layout" className="outline-none"><LayoutTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="visual" className="outline-none"><VisualTab searchQuery={searchQuery} /></Tabs.Content>

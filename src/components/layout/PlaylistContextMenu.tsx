@@ -2,8 +2,8 @@ import { useRef, type KeyboardEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { ArrowDownToLine, ArrowUpToLine, ImagePlus, Pin, PinOff } from 'lucide-react';
 
-export const COVER_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#6366f1', '#ec4899'] as const;
-const COLOR_NAMES = ['Kırmızı', 'Turuncu', 'Yeşil', 'Turkuaz', 'Mor', 'Pembe'];
+export const COVER_COLORS = ['#E2402C', '#FFCC1A', '#2E9E5B', '#1B98D5', '#DE4479', '#15120F'] as const;
+const COLOR_NAMES = ['Kırmızı', 'Sarı', 'Yeşil', 'Camgöbeği', 'Macenta', 'Mürekkep'];
 
 export interface PlaylistMenuTarget { id: string; name: string; x: number; y: number; pinned: boolean; accent?: string }
 
