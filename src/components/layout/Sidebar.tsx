@@ -1,6 +1,6 @@
-import { Search, Heart, ListMusic, FileAudio } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import '../../styles/comic-shell.css';
 
 export function Sidebar() {
   const activeView = usePlayerStore((s) => s.activeView);
@@ -12,75 +12,43 @@ export function Sidebar() {
   const selectPlaylist = usePlayerStore((s) => s.selectPlaylist);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
+  const navItems = [
+    { view: 'search' as const, label: 'Arama', aside: '/' },
+    { view: 'liked' as const, label: 'Beğendiklerim', aside: String(likedTotal) },
+    { view: 'local' as const, label: 'Yerel Kütüphane', aside: String(localTracksCount) },
+  ];
+
   return (
     <aside
-      className={`deck-panel flex shrink-0 flex-col overflow-hidden ${
+      className={`deck-panel comic-side flex shrink-0 flex-col overflow-hidden ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
       style={{ width: 'var(--sidebar-width)' }}
     >
-      <nav className="flex flex-col gap-1 p-3" aria-label="Ana Gezinme">
-        <button
-          type="button"
-          onClick={() => setActiveView('search')}
-          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
-            activeView === 'search'
-              ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
-          }`}
-        >
-          <span className="flex items-center gap-2.5">
-            <Search className="h-4 w-4" />
-            <span>Arama</span>
-          </span>
-          <kbd className="text-[10px] text-[var(--color-muted)]">/</kbd>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveView('liked')}
-          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
-            activeView === 'liked'
-              ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
-          }`}
-        >
-          <span className="flex items-center gap-2.5">
-            <Heart className="h-4 w-4" />
-            <span>Beğendiklerim</span>
-          </span>
-          <span className="tabular-nums text-xs text-[var(--color-muted)]">{likedTotal}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveView('local')}
-          className={`uiverse-btn flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
-            activeView === 'local'
-              ? 'deck-glow-border border bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-              : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
-          }`}
-        >
-          <span className="flex items-center gap-2.5">
-            <FileAudio className="h-4 w-4" />
-            <span>Yerel Kütüphane</span>
-          </span>
-          <span className="tabular-nums text-xs text-[var(--color-muted)]">{localTracksCount}</span>
-        </button>
+      <nav className="flex flex-col py-2" aria-label="Ana Gezinme">
+        {navItems.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            onClick={() => setActiveView(item.view)}
+            data-active={activeView === item.view}
+            className="comic-side__item"
+          >
+            <span>{item.label}</span>
+            <span className="comic-side__count">{item.aside}</span>
+          </button>
+        ))}
       </nav>
 
-      <div className="mx-3 border-t border-[var(--color-border)]" />
+      <hr className="comic-side__rule" />
 
-      <div className="flex items-center gap-2 px-4 pt-3 pb-1.5 text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-        <ListMusic className="h-3.5 w-3.5" />
-        <span>Çalma Listelerim</span>
-      </div>
+      <div className="comic-kicker comic-side__kicker">Çalma Listelerim</div>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-3">
+      <div className="flex-1 overflow-y-auto pb-3">
         {playlists.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-[var(--color-muted)]">Liste bulunamadı.</p>
+          <p className="px-4 py-2 text-xs font-semibold text-[var(--color-muted)]">Liste bulunamadı.</p>
         ) : (
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col">
             {playlists.map((pl) => {
               const isSelected = activeView === 'playlist' && selectedPlaylistId === pl.id;
               return (
@@ -88,16 +56,11 @@ export function Sidebar() {
                   <button
                     type="button"
                     onClick={() => void selectPlaylist(pl.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-1.5 text-left text-sm transition-colors ${
-                      isSelected
-                        ? 'deck-glow-text bg-[var(--color-surface-elevated)] text-[var(--color-accent)]'
-                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]'
-                    }`}
+                    data-active={isSelected}
+                    className="comic-side__item"
                   >
                     <span className="truncate">{pl.name}</span>
-                    <span className="tabular-nums shrink-0 text-[11px] text-[var(--color-muted)]">
-                      {pl.trackCount}
-                    </span>
+                    <span className="comic-side__count">{pl.trackCount}</span>
                   </button>
                 </li>
               );

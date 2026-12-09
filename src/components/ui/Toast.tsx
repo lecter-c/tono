@@ -1,5 +1,9 @@
 import { X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
+import '../../styles/comic-shell.css';
+
+const LABELS: Record<string, string> = { error: 'EYVAH!', success: 'TAMAM!' };
+const TILTS = [-0.7, 0.5, -0.4];
 
 export function ToastStack({ onOpenQueue }: { onOpenQueue?: () => void } = {}) {
   const toasts = usePlayerStore((s) => s.toasts);
@@ -8,44 +12,43 @@ export function ToastStack({ onOpenQueue }: { onOpenQueue?: () => void } = {}) {
   if (toasts.length === 0) return null;
 
   return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none fixed right-4 bottom-32 z-50 flex flex-col gap-2"
-    >
-      {toasts.map((t) => {
+    <div aria-live="polite" className="comic-toasts">
+      {toasts.map((t, i) => {
         const isQueueToast = Boolean(onOpenQueue && t.message.toLowerCase().includes('sıraya eklendi'));
+        const tone = t.tone === 'error' || t.tone === 'success' ? t.tone : 'info';
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center gap-3 rounded-lg border px-3.5 py-2 text-xs shadow-lg ${
-              t.tone === 'error'
-                ? 'border-rose-500/50 bg-[var(--color-surface)] text-rose-300'
-                : t.tone === 'success'
-                  ? 'deck-glow-border bg-[var(--color-surface)] text-[var(--color-text)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
-            }`}
+            className="comic-caption"
+            data-tone={tone}
+            style={{ ['--tilt' as string]: `${TILTS[i % TILTS.length]}deg` }}
           >
-            <span>{t.message}</span>
-            {isQueueToast && (
+            <span className="comic-caption__label" aria-hidden="true">
+              {LABELS[tone] ?? 'NOT'}
+            </span>
+            <span className="comic-caption__msg">{t.message}</span>
+            <span className="comic-caption__actions">
+              {isQueueToast && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenQueue?.();
+                    dismissToast(t.id);
+                  }}
+                  className="comic-caption__btn"
+                >
+                  Sırayı Aç
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  onOpenQueue?.();
-                  dismissToast(t.id);
-                }}
-                className="rounded border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+                aria-label="Bildirimi kapat"
+                onClick={() => dismissToast(t.id)}
+                className="comic-caption__btn comic-caption__close"
               >
-                Sırayı Aç
+                <X className="h-3.5 w-3.5" strokeWidth={3} />
               </button>
-            )}
-            <button
-              type="button"
-              aria-label="Bildirimi kapat"
-              onClick={() => dismissToast(t.id)}
-              className="text-[var(--color-muted)] hover:text-[var(--color-text)]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            </span>
           </div>
         );
       })}

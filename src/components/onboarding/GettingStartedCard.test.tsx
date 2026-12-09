@@ -16,16 +16,16 @@ describe('GettingStartedCard', () => {
   it('shows for a fresh demo session and hides with the close button', async () => {
     const user = userEvent.setup();
     render(<GettingStartedCard onOpenConnect={() => {}} />);
-    expect(screen.getByText("Tono'ya hoş geldin")).toBeInTheDocument();
+    expect(screen.getByText("Sahne senin.")).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Kartı kapat' }));
-    expect(screen.queryByText("Tono'ya hoş geldin")).toBeNull();
+    expect(screen.queryByText("Sahne senin.")).toBeNull();
     expect(useUiPreferencesStore.getState().onboardingDismissed).toBe(true);
   });
 
   it('stays hidden when local tracks exist', () => {
     usePlayerStore.setState({ localTracks: [{ id: 'l1' } as unknown as Track] });
     render(<GettingStartedCard onOpenConnect={() => {}} />);
-    expect(screen.queryByText("Tono'ya hoş geldin")).toBeNull();
+    expect(screen.queryByText("Sahne senin.")).toBeNull();
   });
 
   it('opens the Spotify connect flow', async () => {

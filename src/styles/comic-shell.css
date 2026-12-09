@@ -1,0 +1,650 @@
+/* Dalga 2A — Kabuk: masthead, tuş takımı, anlatım kutusu, kısayol panosu, kenar çubuğu.
+   Yalnızca token kullanır (5 preset). Glow / blur yok. */
+
+/* ---------- Masthead (üst çubuk) ---------- */
+:root:root .comic-masthead {
+  position: relative;
+  min-height: 56px;
+  height: auto;
+  padding: 6px 14px 11px;
+  gap: 12px;
+  background: var(--color-surface);
+  background-image: none;
+}
+
+/* Gazete başlığı çift çizgi: panel konturu (kalın) + içeride ince ikinci çizgi */
+.comic-masthead::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 0;
+  border-top: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  pointer-events: none;
+}
+
+.comic-masthead :is(.tk-btn, .tk-icon) {
+  --tk-h: 34px;
+}
+
+.comic-brand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 2px 6px 0 4px;
+  line-height: 1;
+}
+
+.comic-brand__mark {
+  position: relative;
+  display: inline-flex;
+  padding: 0 8px;
+}
+
+.comic-brand__block {
+  position: absolute;
+  inset: 4px 0 -1px 0;
+  background: var(--c-yellow);
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  transform: rotate(-2deg) translate(2px, 2px);
+  z-index: 0;
+}
+
+.comic-brand__word {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  font-family: var(--font-comic, 'Bangers', 'Impact', sans-serif);
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+  text-shadow: 2px 2px 0 var(--c-red);
+}
+
+.comic-brand__word > span {
+  display: inline-block;
+}
+
+.comic-brand__issue {
+  position: relative;
+  z-index: 1;
+  margin-left: 6px;
+  padding-right: 6px;
+}
+
+.comic-brand__issue .comic-sticker {
+  font-size: 0.62rem;
+  padding: 2px 18px 3px 8px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Bağlantı noktası: düz, konturlu */
+.comic-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  min-width: 34px;
+  justify-content: center;
+  padding: 0 6px;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--color-text);
+}
+
+.comic-status__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  transition: transform 90ms ease-out;
+}
+
+.comic-status:hover .comic-status__dot {
+  transform: translate(-1px, -1px) rotate(-8deg);
+}
+
+/* ---------- Tuş takımı (orta eylem grubu) ---------- */
+.comic-keypad {
+  display: inline-flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  border: var(--ink-w, 3px) solid var(--line, var(--ink));
+  background: var(--color-surface);
+  box-shadow: var(--shadow-hard-sm);
+  border-radius: 3px;
+}
+
+:root:root:root .comic-keypad .tk-icon {
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  --tk-h: 36px;
+  width: 40px;
+  --tk-bg: var(--color-surface);
+}
+
+:root:root:root .comic-keypad .tk-icon + .tk-icon {
+  border-left: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+}
+
+:root:root:root .comic-keypad .tk-icon:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  --tk-bg: var(--c-yellow);
+  --tk-fg: var(--ink);
+}
+
+:root:root:root .comic-keypad .tk-icon:active:not(:disabled) {
+  transform: none;
+  box-shadow: inset 0 3px 0 var(--line, var(--ink));
+}
+
+:root:root:root .comic-keypad .tk-icon[aria-pressed='true'] {
+  --tk-bg: var(--color-accent);
+  --tk-fg: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--line, var(--ink));
+}
+
+.comic-masthead__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.comic-masthead__right .tk-btn[data-testid='topbar-theme-trigger'] {
+  padding: 0 10px;
+  gap: 6px;
+}
+
+/* ---------- Mobil: 375px'te taşma yok ---------- */
+@media (max-width: 639px) {
+  :root:root .comic-masthead {
+    padding: 6px 8px 11px;
+    gap: 6px;
+  }
+  .comic-brand__word {
+    font-size: 22px;
+  }
+  .comic-brand__issue {
+    display: none;
+  }
+  .comic-brand {
+    padding: 2px 4px 0 2px;
+  }
+  .comic-masthead__right {
+    gap: 4px;
+  }
+  .comic-masthead .comic-hide-sm {
+    display: none !important;
+  }
+  :root:root:root .comic-keypad .tk-icon {
+    width: 36px;
+  }
+  .comic-masthead__right .tk-btn[data-testid='topbar-theme-trigger'] {
+    padding: 0 6px;
+    gap: 3px;
+  }
+}
+
+/* ---------- Toast: anlatım kutusu ---------- */
+.comic-toasts {
+  position: fixed;
+  top: calc(var(--deck-gap, 12px) + 72px);
+  right: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.comic-caption {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 18px 10px 10px 12px;
+  background: var(--c-yellow);
+  color: var(--ink);
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  box-shadow: var(--shadow-hard-sm);
+  border-radius: 2px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.3;
+  transform: rotate(var(--tilt, -0.6deg));
+}
+
+.comic-caption[data-tone='success'] {
+  background: var(--c-green);
+}
+
+.comic-caption[data-tone='error'] {
+  background: var(--c-red);
+  color: var(--paper-white);
+}
+
+.comic-caption__label {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  padding: 1px 8px 2px;
+  background: var(--ink);
+  color: var(--paper-white);
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+
+.comic-caption[data-tone='error'] .comic-caption__label {
+  background: var(--paper-white);
+  color: var(--c-red);
+}
+
+.comic-caption__msg {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.comic-caption__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.comic-caption__btn {
+  min-height: 28px;
+  padding: 0 8px;
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  background: var(--paper-white);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 11px;
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.comic-caption__btn:hover {
+  transform: translate(-1px, -1px) rotate(-1deg);
+  box-shadow: 3px 3px 0 var(--line, var(--ink));
+}
+
+.comic-caption__btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.comic-caption__close {
+  width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 639px) {
+  .comic-toasts {
+    top: calc(var(--deck-gap, 12px) + 64px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+    align-items: stretch;
+  }
+}
+
+/* ---------- Hoş geldin kartı / halef afişi ---------- */
+.comic-hello {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 700px;
+  margin: 4px auto 10px;
+  transform: rotate(-0.6deg);
+}
+
+.comic-hello .comic-bubble {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.comic-hello .comic-bubble__content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 30px 64px 34px 44px;
+}
+
+.comic-hello__title {
+  margin: 0;
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.comic-hello__text {
+  margin: 6px 0 0;
+  max-width: 46ch;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.8;
+}
+
+.comic-hello__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.comic-hello__primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:root:root:root .comic-hello__primary .tk-btn {
+  --tk-h: 48px;
+  --tk-pad: 22px;
+  font-size: 16px;
+  box-shadow: var(--shadow-hard);
+}
+
+.comic-hello__link {
+  min-height: 36px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.comic-hello__link:hover {
+  background: var(--c-yellow);
+}
+
+.comic-hello__close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  background: var(--paper-white);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.comic-hello__close:hover {
+  transform: translate(-1px, -1px) rotate(-3deg);
+  box-shadow: 3px 3px 0 var(--line, var(--ink));
+}
+
+.comic-hello__close:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+@media (max-width: 639px) {
+  .comic-hello .comic-bubble__content {
+    padding: 22px 20px 22px 20px;
+  }
+  .comic-hello__title {
+    padding-right: 36px;
+  }
+}
+
+/* Halef afişi: anlatım kutusu */
+.comic-banner {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
+  padding: 24px 52px 12px 14px;
+  background: var(--c-yellow);
+  color: var(--ink);
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  box-shadow: var(--shadow-hard-sm);
+  border-radius: 2px;
+  transform: rotate(-0.4deg);
+}
+
+.comic-banner__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.comic-banner__text {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Kısayol panosu ---------- */
+.comic-keys {
+  position: relative;
+  width: min(580px, 92vw);
+  max-height: 62vh;
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--ink-w, 3px) solid var(--line, var(--ink));
+  box-shadow: var(--shadow-hard-lg);
+  border-radius: 3px;
+  transform: rotate(-0.4deg);
+}
+
+.comic-keys__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.comic-keys__title {
+  font-family: var(--font-comic, 'Bangers', sans-serif);
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--color-text);
+}
+
+.comic-keys__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 24px;
+  margin-top: 6px;
+}
+
+@media (max-width: 639px) {
+  .comic-keys__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.comic-keys__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.comic-keycap {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 7px 3px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--paper-white);
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  border-bottom-width: 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.comic-keys-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: var(--c-yellow);
+  color: var(--ink);
+  border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+  box-shadow: var(--shadow-hard-sm);
+  border-radius: 2px;
+  font-weight: 800;
+  font-size: 12px;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.comic-keys-toggle:hover {
+  transform: translate(-1px, -1px) rotate(-1deg);
+  box-shadow: 4px 4px 0 var(--line, var(--ink));
+}
+
+.comic-keys-toggle:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* ---------- Kenar çubuğu ---------- */
+.comic-side {
+  background: var(--color-surface);
+}
+
+.comic-side__kicker {
+  padding: 12px 16px 6px;
+  font-size: 12px;
+}
+
+.comic-side__item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline-offset: -3px;
+  transition: transform 90ms ease-out;
+}
+
+.comic-side__item:hover {
+  transform: rotate(-1deg) translateX(2px);
+  background: var(--color-surface-elevated);
+}
+
+.comic-side__item:active {
+  transform: translate(2px, 2px);
+}
+
+.comic-side__item[data-active='true'] {
+  background: var(--c-yellow);
+  color: var(--ink);
+  clip-path: polygon(0 10%, 100% 0, 98% 92%, 1% 100%);
+}
+
+.comic-side__count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.comic-side__rule {
+  margin: 4px 12px;
+  border: 0;
+  border-top: var(--ink-w, 3px) solid var(--line, var(--ink));
+}
+
+/* ---------- Hareketi azalt ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .comic-hello,
+  .comic-banner,
+  .comic-keys,
+  .comic-caption,
+  .comic-brand__block,
+  .comic-brand__word > span {
+    transform: none !important;
+  }
+  .comic-caption__btn,
+  .comic-hello__close,
+  .comic-keys-toggle,
+  .comic-side__item,
+  .comic-status__dot {
+    transition: none;
+  }
+  .comic-caption__btn:hover,
+  .comic-caption__btn:active,
+  .comic-hello__close:hover,
+  .comic-hello__close:active,
+  .comic-keys-toggle:hover,
+  .comic-keys-toggle:active,
+  .comic-side__item:hover,
+  .comic-side__item:active,
+  .comic-status:hover .comic-status__dot {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] :is(.comic-hello, .comic-banner, .comic-keys, .comic-caption, .comic-brand__block, .comic-brand__word > span) {
+  transform: none !important;
+}
+
+:root[data-reduce-motion='true'] :is(.comic-caption__btn, .comic-hello__close, .comic-keys-toggle, .comic-side__item):is(:hover, :active) {
+  transform: none;
+}

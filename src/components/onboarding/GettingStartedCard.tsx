@@ -2,6 +2,9 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
 import { hasNativeFiles, peekShellInfo } from '../../lib/nativeShell';
+import { InkBurst, SpeechBubble } from '../comic';
+import { Button } from '../ui/kit';
+import '../../styles/comic-shell.css';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 
@@ -41,45 +44,40 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
     <section
       aria-label="Başlangıç"
       data-testid="getting-started-card"
-      className="deck-panel relative z-10 flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3"
+      className="comic-hello"
     >
       <button
         type="button"
         aria-label="Kartı kapat"
         onClick={dismissOnboarding}
-        className="absolute top-2 right-2 rounded-lg p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]"
+        className="comic-hello__close"
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="h-4 w-4" strokeWidth={3} />
       </button>
-      <div className="min-w-0 pr-6">
-        <h2 className="text-sm font-semibold text-[var(--color-text)]">Tono'ya hoş geldin</h2>
-        <p className="text-[11px] text-[var(--color-muted)]">
-          Başlamak için müziğini ekle ya da Spotify'ı bağla. Ctrl+K ile her şeyi arayabilirsin.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 pr-6">
-        <button
-          type="button"
-          onClick={() => void handleAddMusic()}
-          className="rounded bg-[var(--color-accent)] px-3 py-1 text-[11px] font-semibold text-black"
-        >
-          Müzik klasörü ekle
-        </button>
-        <button
-          type="button"
-          onClick={onOpenConnect}
-          className="rounded border border-[var(--color-border)] px-3 py-1 text-[11px] text-[var(--color-text)] hover:border-[var(--color-accent)]"
-        >
-          Spotify'ı bağla
-        </button>
-        <button
-          type="button"
-          onClick={dismissOnboarding}
-          className="px-2 py-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
-        >
-          Şimdilik atla
-        </button>
-      </div>
+      <SpeechBubble variant="speech" tail="left" seed="hello-card">
+        <div className="min-w-0">
+          <h2 className="comic-hello__title">Sahne senin.</h2>
+          <p className="comic-hello__text">
+            Müzik klasörünü göster ya da Spotify'ı bağla, gerisini biz hallederiz. Ctrl+K ile her şeyi arayabilirsin.
+          </p>
+        </div>
+        <div className="comic-hello__actions">
+          <span className="comic-hello__primary">
+            <Button variant="primary" size="lg" onClick={() => void handleAddMusic()}>
+              Müzik klasörü ekle
+            </Button>
+            <InkBurst color="yellow" size={46} rotate={10} seed="one">
+              <span style={{ fontSize: '1rem' }}>1!</span>
+            </InkBurst>
+          </span>
+          <Button variant="secondary" onClick={onOpenConnect}>
+            Spotify'ı bağla
+          </Button>
+          <button type="button" onClick={dismissOnboarding} className="comic-hello__link">
+            Şimdilik atla
+          </button>
+        </div>
+      </SpeechBubble>
       <input
         ref={fileInputRef}
         type="file"

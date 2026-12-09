@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useShellInfo } from '../../lib/nativeShell';
 import { buildMigrationPayload } from '../../lib/windowMode';
+import { Button } from '../ui/kit';
+import '../../styles/comic-shell.css';
 import { usePlayerStore } from '../../store/playerStore';
 
 const HIDDEN_KEY = 'tono.successor.hidden';
@@ -62,34 +64,29 @@ export function SuccessorBanner() {
     <section
       aria-label="Yeni Tono"
       data-testid="successor-banner"
-      className="deck-panel relative z-10 flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3"
+      className="comic-banner"
     >
+      <span className="comic-caption__label" aria-hidden="true">
+        HABER!
+      </span>
       <button
         type="button"
         aria-label="Kartı kapat"
         onClick={hide}
-        className="absolute top-2 right-2 rounded-lg p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]"
+        className="comic-caption__btn comic-caption__close"
+        style={{ position: 'absolute', top: 10, right: 10 }}
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="h-3.5 w-3.5" strokeWidth={3} />
       </button>
-      <div className="min-w-0 pr-6">
-        <h2 className="text-sm font-semibold text-[var(--color-text)]">Tono artık kurulabilir bir uygulama</h2>
-        <p className="text-[11px] text-[var(--color-muted)]">Ayarların taşınır.</p>
+      <div className="min-w-0">
+        <h2 className="comic-banner__title">Tono artık kurulabilir bir uygulama</h2>
+        <p className="comic-banner__text">Ayarların taşınır.</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 pr-6">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void install()}
-          className="rounded bg-[var(--color-accent)] px-3 py-1 text-[11px] font-semibold text-black disabled:opacity-60"
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" disabled={busy} onClick={() => void install()}>
           {busy ? 'Hazırlanıyor…' : "Yeni Tono'yu kur"}
-        </button>
-        <button
-          type="button"
-          onClick={hide}
-          className="px-2 py-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
-        >
+        </Button>
+        <button type="button" onClick={hide} className="comic-hello__link">
           Daha sonra
         </button>
       </div>

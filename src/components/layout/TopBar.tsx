@@ -22,6 +22,12 @@ import { isDocumentPipSupported, openMiniPipDeck } from '../player/MiniPipContro
 import { DevicePickerPopover } from '../spotify/DevicePickerPopover';
 import { Button, IconButton } from '../ui/kit';
 import { ThemeGallery } from '../ui/ThemeGallery';
+import { Sticker } from '../comic';
+import '../../styles/comic-shell.css';
+
+const BRAND_LETTERS = ['T', 'O', 'N', 'O'];
+const BRAND_TILTS = [-3, 2, -2, 3];
+const BRAND_LIFT = [0, -1, 1, -1];
 
 interface TopBarProps {
   onOpenStudio: () => void;
@@ -131,60 +137,29 @@ export function TopBar({
 
   return (
     <header
-      className={`deck-panel deck-topbar mx-auto flex h-11 w-full ${maxWidthClass} shrink-0 items-center justify-between gap-3 px-4 ${
+      className={`deck-panel deck-topbar comic-masthead mx-auto flex w-full ${maxWidthClass} shrink-0 items-center justify-between ${
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      {/* Left: Clean Tono emblem + minimal status dot */}
-      <div className="flex items-center gap-2.5">
-        <div className="flex items-center" aria-label="Tono">
-          <svg
-            viewBox="42 28 710 200"
-            className="h-[22px] w-auto shrink-0 transition-all duration-300"
-            role="img"
-            style={{
-              filter:
-                'drop-shadow(0 0 calc(var(--glow-enabled, 1) * 7px) color-mix(in srgb, var(--glow-color) 42%, transparent))',
-            }}
-          >
-            <title>Tono</title>
-            <defs>
-              <linearGradient id="tonoEmblemThemeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--color-accent)" />
-                <stop offset="100%" stopColor="var(--color-accent-2, var(--color-accent))" />
-              </linearGradient>
-            </defs>
-            <g fillRule="evenodd">
-              <path
-                id="T"
-                transform="translate(50 36)"
-                fill="url(#tonoEmblemThemeGrad)"
-                d="M0 52 H98 C116 52 129 29 139 0 C138 42 158 61 206 54 C163 67 138 85 134 136 C130 104 118 77 98 77 H78 V184 H47 V77 H0 Z"
-              />
-              <g id="tono" fill="var(--color-text)">
-                <path
-                  id="t"
-                  transform="translate(291 64)"
-                  d="M15 12 L46 0 V36 H86 L80 61 H46 V104 C46 121 55 127 70 124 L82 121 L79 147 C73 149 67 150 59 150 C30 150 15 135 15 106 V61 H0 V36 H15 Z"
-                />
-                <path
-                  id="o1"
-                  transform="translate(378 64)"
-                  d="M59 34 C94 34 117 58 117 91 C117 125 93 150 58 150 C23 150 0 126 0 93 C0 59 24 34 59 34 Z M61 59 C43 59 31 74 31 95 C31 113 41 125 56 125 C74 125 86 110 86 89 C86 71 76 59 61 59 Z"
-                />
-                <path
-                  id="n"
-                  transform="translate(507 64)"
-                  d="M0 36 H29 V53 C37 41 49 34 66 34 C92 34 107 51 107 81 V148 H76 V85 C76 69 69 61 56 61 C40 61 31 73 31 91 V148 H0 Z"
-                />
-                <path
-                  id="o2"
-                  transform="translate(625 64)"
-                  d="M59 34 C94 34 117 58 117 91 C117 125 93 150 58 150 C23 150 0 126 0 93 C0 59 24 34 59 34 Z M61 59 C43 59 31 74 31 95 C31 113 41 125 56 125 C74 125 86 110 86 89 C86 71 76 59 61 59 Z"
-                />
-              </g>
-            </g>
-          </svg>
+      {/* Sol: masthead (marka), bağlantı noktası, güncelleme */}
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="comic-brand">
+          <span className="sr-only">Tono</span>
+          <span className="comic-brand__mark" aria-hidden="true">
+            <span className="comic-brand__block" />
+            <span className="comic-brand__word">
+              {BRAND_LETTERS.map((ch, i) => (
+                <span key={i} style={{ transform: `rotate(${BRAND_TILTS[i]}deg) translateY(${BRAND_LIFT[i]}px)` }}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </span>
+          <span className="comic-brand__issue" aria-hidden="true">
+            <Sticker color="white" rotate={3} comic>
+              No. 01
+            </Sticker>
+          </span>
         </div>
 
         <button
@@ -192,16 +167,10 @@ export function TopBar({
           onClick={onOpenConnect}
           title={statusTooltip}
           aria-label={statusTooltip}
-          className="group flex items-center gap-1.5 rounded-full px-1.5 py-1 text-[10px] font-mono tracking-[0.14em] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
+          className="comic-status"
         >
-          <span
-            className="h-2 w-2 rounded-full transition-transform group-hover:scale-125"
-            style={{
-              backgroundColor: dotColor,
-              boxShadow: `0 0 8px ${dotColor}`,
-            }}
-          />
-          {needsReconnect && <span className="text-rose-400">TEKRAR BAĞLAN</span>}
+          <span className="comic-status__dot" style={{ backgroundColor: dotColor }} />
+          {needsReconnect && <span className="comic-hide-sm">TEKRAR BAĞLAN</span>}
         </button>
 
         {updateInfo?.updateAvailable && (
@@ -219,11 +188,8 @@ export function TopBar({
         )}
       </div>
 
-      {/* Center: Clean unified 3-icon pill (Search, Liked, Zen) */}
-      <nav
-        className="flex items-center gap-1 rounded-full border border-[var(--color-border)]/70 bg-[var(--color-bg)]/50 p-0.5"
-        aria-label="Üst Gezinme"
-      >
+      {/* Orta: bitişik tuş takımı (Arama, Beğendiklerim, Yerel, Zen) */}
+      <nav className="comic-keypad" aria-label="Üst Gezinme">
         <IconButton
           label="Arama"
           title="Arama (/)"
@@ -231,7 +197,7 @@ export function TopBar({
           pressed={activeView === 'search'}
           onClick={() => setActiveView('search')}
         >
-          <Search className="h-3.5 w-3.5" />
+          <Search className="h-4 w-4" strokeWidth={2.5} />
         </IconButton>
 
         <IconButton
@@ -241,28 +207,29 @@ export function TopBar({
           pressed={activeView === 'liked'}
           onClick={() => setActiveView('liked')}
         >
-          <Heart className={`h-3.5 w-3.5 ${activeView === 'liked' ? 'fill-current' : ''}`} />
+          <Heart className={`h-4 w-4 ${activeView === 'liked' ? 'fill-current' : ''}`} strokeWidth={2.5} />
         </IconButton>
 
         <IconButton
           label="Yerel Kütüphane"
           title="Yerel Kütüphane"
           size="sm"
+          className="comic-hide-sm"
           pressed={activeView === 'local'}
           onClick={() => setActiveView('local')}
         >
-          <FileAudio className="h-3.5 w-3.5" />
+          <FileAudio className="h-4 w-4" strokeWidth={2.5} />
         </IconButton>
 
         {onToggleZen && (
-          <IconButton label="Zen Modu" title="Zen Sahne Modu (Z)" size="sm" onClick={onToggleZen}>
-            <Maximize2 className="h-3.5 w-3.5" />
+          <IconButton label="Zen Modu" title="Zen Sahne Modu (Z)" size="sm" className="comic-hide-sm" onClick={onToggleZen}>
+            <Maximize2 className="h-4 w-4" strokeWidth={2.5} />
           </IconButton>
         )}
       </nav>
 
       {/* Right: Visual Theme Gallery Popover, Spotify Devices (only when live), Tools Menu, Studio */}
-      <div className="flex items-center gap-1.5">
+      <div className="comic-masthead__right">
         <Popover.Root open={themeOpen} onOpenChange={setThemeOpen}>
           <Popover.Trigger asChild>
             <Button
@@ -320,6 +287,20 @@ export function TopBar({
               sideOffset={8}
               className="deck-panel z-50 w-52 space-y-1 p-1.5 text-xs shadow-2xl outline-none"
             >
+              {onToggleZen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onToggleZen();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)] sm:hidden"
+                >
+                  <Maximize2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                  Zen Modu
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
