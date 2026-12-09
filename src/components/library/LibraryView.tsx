@@ -5,12 +5,24 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type LibrarySortBy } from '../../store/uiPreferencesStore';
 import '../../styles/comic-library.css';
-import { InkRule, Sticker } from '../comic';
+import { CoverImage, InkRule, Sticker } from '../comic';
+import { useResolvedCover } from '../covers/useResolvedCover';
+import { coverKeyFor } from '../../store/playlistCoverStore';
 import { LocalCatalogView } from './LocalCatalogView';
 import { PlaylistActionsMenu } from './PlaylistActionsMenu';
 import { TrackList } from './TrackList';
 
 const trCollator = new Intl.Collator('tr', { sensitivity: 'base' });
+
+/** Liste başlığındaki kapak: kayıtlı tercih > liste görseli > çizgi roman kapak. */
+function HeadCover({ coverKey, name, imageUrl }: { coverKey: string; name: string; imageUrl?: string | null }) {
+  const src = useResolvedCover(coverKey, { imageUrl });
+  return (
+    <span className="cl-head__cover" data-testid="library-head-cover" aria-hidden="true">
+      <CoverImage src={src} title={name} seed={coverKey} alt="" />
+    </span>
+  );
+}
 
 interface LibraryViewProps {
   onStartDragList?: () => void;
@@ -230,6 +242,11 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
               <GripHorizontal className="h-4 w-4" />
             </button>
           )}
+          <HeadCover
+            coverKey={activeView === 'liked' ? 'liked' : coverKeyFor({ id: selectedPlaylist?.id ?? selectedPlaylistId ?? 'none', kind: 'spotify' })}
+            name={title}
+            imageUrl={activeView === 'liked' ? null : selectedPlaylist?.imageUrl}
+          />
           <h1 className="cl-title comic-title">
             <span className="cl-title__band">{title}</span>
           </h1>

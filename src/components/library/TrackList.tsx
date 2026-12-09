@@ -86,7 +86,7 @@ export function TrackList({
       wide.push('44px');
       compact.push('40px');
     }
-    wide.push('minmax(0, 1.4fr)');
+    wide.push('minmax(0, 1.6fr)');
     compact.push('minmax(0, 1fr)');
     tiny.push('minmax(0, 1fr)');
     if (showArtist) wide.push('minmax(0, 1fr)');
@@ -94,7 +94,7 @@ export function TrackList({
     compact.push(touchCol);
     tiny.push(touchCol);
     if (showDuration) {
-      wide.push('64px');
+      wide.push('56px');
       compact.push('52px');
       tiny.push('48px');
     }
@@ -223,7 +223,7 @@ export function TrackList({
 
   return (
     <div
-      className="tono-library-container cl-list flex min-h-0 flex-1 flex-col"
+      className={`tono-library-container cl-list flex min-h-0 flex-1 flex-col ${activeView === 'liked' ? 'cl-list--liked' : ''}`}
       style={
         {
           '--track-cols-wide': gridCols.wide,

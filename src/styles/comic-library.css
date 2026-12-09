@@ -1258,3 +1258,103 @@
 :root:root .cl-row--active .cl-act:hover:not(:disabled) {
   color: var(--ink);
 }
+
+/* ============================================================================
+   Tur 3b: cila. Başlık kapağı, kalp sadeleştirme, aktif satırda okunur ikincil metin.
+   ============================================================================ */
+.cl-head__cover {
+  flex: 0 0 auto;
+  display: block;
+  width: 56px;
+  transform: rotate(-2deg);
+}
+
+.cl-head__cover .comic-cover-frame {
+  width: 100%;
+  border-width: 3px;
+  box-shadow: var(--shadow-hard-sm, 3px 3px 0 var(--cl-edge));
+  transform: none !important;
+}
+
+.cl-head__cover .comic-cover-frame > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+:root[data-reduce-motion='true'] .cl-head__cover {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-head__cover {
+    transform: none;
+  }
+}
+
+/* Çalan satırda sanatçı/süre: sarı zeminde sabit mürekkep */
+:root:root .cl-row--active .cl-sub,
+:root:root .cl-row--active .cl-dur {
+  color: var(--ink);
+}
+
+/* Kalp: çalan satır / hover / odak dışında gizli (yer korunur, tab ile erişilince görünür).
+   Beğenilmemiş parça: boş kontur kalp yalnızca hover/odakta. Beğendiklerim: hiç tekrar yok. */
+@media (hover: hover) {
+  .cl-row:not(:hover):not(:focus-within):not(.cl-row--active):not([data-saved='true']) .cl-act--like,
+  .cl-list--liked .cl-row:not(:hover):not(:focus-within):not(.cl-row--active) .cl-act--like {
+    opacity: 0;
+  }
+}
+
+/* Başlıkta kapak: dar panelde küçük */
+@media (max-width: 640px) {
+  .cl-head__cover {
+    width: 44px;
+  }
+}
+
+/* Mobil: sıkı başlık, sütun başlığı yok -> daha çok satır görünür */
+@media (max-width: 639px) {
+  :root:root .cl-head {
+    padding: 8px 10px 6px;
+  }
+
+  .cl-head__cover {
+    width: 36px;
+  }
+
+  .cl-head__cover .comic-cover-frame {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--cl-edge);
+  }
+
+  :root:root .cl-title {
+    font-size: 24px;
+  }
+
+  .cl-title__band {
+    box-shadow: 3px 3px 0 var(--cl-edge);
+  }
+
+  .cl-count {
+    font-size: 0.8rem;
+  }
+
+  .cl-head__rule {
+    height: 6px;
+    margin-top: 4px;
+  }
+
+  .cl-toolbar {
+    margin-top: 4px;
+  }
+
+  :root:root .cl-tool {
+    min-height: 40px;
+  }
+
+  :root:root .cl-head-row {
+    display: none;
+  }
+}

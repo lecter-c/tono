@@ -1242,3 +1242,191 @@
     display: none;
   }
 }
+
+/* ============================================================================
+   Tur 3b: şimdi çalan kartında parça kapağı, "?" hücresi, kompakt mobil dock
+   ============================================================================ */
+:root .cp-art {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: block;
+  width: 72px;
+  transform: rotate(2deg);
+}
+
+:root .cp-art .comic-cover-frame {
+  width: 100%;
+  border-width: 3px;
+  box-shadow: var(--shadow-hard-sm, 3px 3px 0 var(--ink));
+  transform: none !important;
+  transition: none;
+}
+
+:root .cp-art .comic-cover-frame > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 1180px) {
+  :root .cp-art {
+    width: 80px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root .cp-dock {
+    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr) auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .cp-art {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .cp-art {
+  transform: none;
+}
+
+/* "?" hücresi: kısayol rehberi yalnızca masaüstünde var */
+@media (max-width: 767px) {
+  :root:root .cp-cell--keys {
+    display: none;
+  }
+}
+
+/* Mobil (<= 639px): tek satır kart, ince ilerleme, tek satır ikon şeridi. Hedef dock <= 200px. */
+@media (max-width: 639px) {
+  :root .cp-dock {
+    padding: 6px 10px;
+  }
+
+  :root .cp-dock__top {
+    margin-bottom: 0;
+    gap: 2px;
+  }
+
+  :root .cp-dock .cp-readout {
+    gap: 8px;
+    margin: 0;
+    padding: 3px 8px;
+    transform: none;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  :root .cp-dock .cp-readout .cp-status,
+  :root .cp-dock .cp-readout .cp-meta {
+    display: none;
+  }
+
+  :root .cp-dock .cp-art {
+    width: 48px;
+  }
+
+  :root .cp-dock .cp-art .comic-cover-frame {
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--line, var(--ink));
+  }
+
+  :root .cp-dock .cp-readout .cp-title {
+    font-size: 20px;
+  }
+
+  :root .cp-dock .cp-readout .cp-artist {
+    font-size: 12px;
+  }
+
+  :root .cp-dock .cp-bar {
+    height: 24px;
+  }
+
+  :root .cp-dock .cp-track,
+  :root .cp-dock .cp-track[data-progress-style='line'] {
+    height: 10px;
+  }
+
+  :root .cp-dock .cp-thumb {
+    width: 14px;
+    height: 20px;
+    margin: -10px 0 0 -7px;
+    box-shadow: 2px 2px 0 var(--line, var(--ink));
+  }
+
+  :root .cp-dock .cp-time {
+    font-size: 15px;
+  }
+
+  :root .cp-dock .tono-transport-controls {
+    gap: 6px;
+  }
+
+  :root:root:root:root .cp-dock .cp-key {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  :root:root:root:root .cp-dock .cp-key--play {
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+  }
+
+  :root:root:root:root .cp-dock .cp-key--play svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  :root:root .cp-dock .cp-tools {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  :root:root .cp-dock .cp-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  :root:root .cp-dock .cp-tools {
+    border-width: var(--ink-w-thin, 2px);
+  }
+
+  :root:root .cp-dock .cp-cell {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+
+  :root:root .cp-dock .cp-cell--vol {
+    flex: 0 0 120px;
+  }
+
+  :root:root:root .cp-dock .cp-vu[data-auto] {
+    display: none;
+  }
+}
+
+/* Dar masaüstü (1024-1359): şerit ikon-only, VU yok, kart biraz dar; ilerleme çubuğu ezilmesin. */
+@media (min-width: 1024px) and (max-width: 1359px) {
+  :root .cp-dock {
+    grid-template-columns: minmax(290px, 360px) minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  :root:root .cp-dock .cp-cell .cp-lbl {
+    display: none;
+  }
+
+  :root:root:root .cp-dock .cp-vu[data-auto] {
+    display: none;
+  }
+
+  :root:root .cp-dock .cp-cell--vol {
+    flex-basis: 80px;
+    min-width: 64px;
+  }
+}

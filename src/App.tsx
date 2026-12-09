@@ -9,7 +9,7 @@ import { TransportDock } from './components/player/TransportDock';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { DiagnosticsModal } from './components/ui/DiagnosticsModal';
 import { ShortcutGuide } from './components/ui/ShortcutGuide';
-import { ToastStack } from './components/ui/Toast';
+import { ToastBanner, ToastStack } from './components/ui/Toast';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { initMediaSessionHandlers, syncMediaSessionState } from './lib/mediaSessionBridge';
 import { acquirePlaybackOwnerLock } from './lib/tabCoordinator';
@@ -450,6 +450,7 @@ export default function App() {
       onOpenStudio={() => setStudioOpen((v) => !v)}
       onOpenEq={() => setEqOpen(true)}
       onOpenQueue={toggleQueue}
+      onToggleShortcuts={toggleShortcutGuide}
       sideBySide={isSideBySide}
     />
   );
@@ -486,6 +487,7 @@ export default function App() {
             maxWidthClass={maxWidthClass}
           />
         )}
+        <ToastBanner />
         <SuccessorBanner />
         <GettingStartedCard onOpenConnect={() => setConnectOpen(true)} />
 

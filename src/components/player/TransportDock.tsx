@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import * as Slider from '@radix-ui/react-slider';
-import { Heart, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
+import { Heart, HelpCircle, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { IconButton } from '../ui/kit';
-import { HalftonePatch, Sticker } from '../comic';
+import { CoverImage, HalftonePatch, Sticker } from '../comic';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
@@ -15,6 +15,7 @@ interface TransportDockProps {
   onOpenStudio?: () => void;
   onOpenEq?: () => void;
   onOpenQueue?: () => void;
+  onToggleShortcuts?: () => void;
   sideBySide?: boolean;
 }
 
@@ -22,6 +23,7 @@ export function TransportDock({
   onOpenStudio,
   onOpenEq,
   onOpenQueue,
+  onToggleShortcuts,
   sideBySide = false,
 }: TransportDockProps) {
   const mode = usePlayerStore((s) => s.mode);
@@ -49,6 +51,7 @@ export function TransportDock({
   const floatingDock = useThemeStore((s) => s.theme.layout.floatingDock);
   const showTopBar = useThemeStore((s) => s.theme.layout.showTopBar);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
+  const showShortcutGuide = useThemeStore((s) => s.theme.layout.showShortcutGuide);
 
   const isSaved = currentTrack ? savedTrackIds.has(currentTrack.id) : false;
   const activeDevice = devices.find((d) => d.id === deviceId || d.isActive);
@@ -175,6 +178,20 @@ export function TransportDock({
       </button>
     ) : null;
 
+  const keysButton =
+    onToggleShortcuts && showShortcutGuide ? (
+      <button
+        type="button"
+        className="cp-cell cp-cell--keys"
+        aria-label="Kısayollar"
+        title="Tüm kısayolları göster / gizle (?)"
+        onClick={onToggleShortcuts}
+      >
+        <HelpCircle aria-hidden="true" />
+        <span className="cp-lbl">Kısayollar</span>
+      </button>
+    ) : null;
+
   const secondaryButtons = physical && secondaryMode === '2d';
 
   if (sideBySide) {
@@ -249,6 +266,7 @@ export function TransportDock({
           {volumeSlider}
           <VuMeterWidget alwaysVisible />
           {studioButton}
+          {keysButton}
         </div>
       </footer>
     );
@@ -264,6 +282,14 @@ export function TransportDock({
       <div className="cp-dock__top mb-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <div className="deck-oled-readout cp-readout flex min-w-0 items-center justify-between gap-3 md:w-80 md:shrink-0">
           {statusSticker}
+          <span className="cp-art" data-testid="now-playing-art" aria-hidden="true">
+            <CoverImage
+              src={currentTrack?.imageUrl ?? null}
+              title={currentTrack?.name ?? 'Tono'}
+              seed={currentTrack?.id ?? 'idle'}
+              alt=""
+            />
+          </span>
           <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0 flex-1">
             <div
               title={currentTrack?.name}
@@ -331,6 +357,7 @@ export function TransportDock({
           {muteButton}
           {volumeSlider}
           {studioButton}
+          {keysButton}
         </div>
       </div>
     </footer>
