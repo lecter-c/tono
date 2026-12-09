@@ -1,7 +1,7 @@
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { applyLayoutPreset, LAYOUT_PRESETS, matchLayoutPreset, type LayoutPresetId } from '../../lib/layoutPresets';
-import { StudioCard } from './StudioPrimitives';
+import { ChosenTag, StudioCard } from './StudioPrimitives';
 
 const REGION = 'rounded-[2px] border border-[var(--color-border)]';
 
@@ -51,7 +51,7 @@ export function LayoutPresetsCard({ searchQuery = '' }: { searchQuery?: string }
       searchQuery={searchQuery}
       keywords="şablon düzen musicbee klasik kütüphane odak sahne sade yerleşim"
     >
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="tm-pickgrid">
         {LAYOUT_PRESETS.map((p) => {
           const pressed = active === p.id;
           return (
@@ -60,15 +60,13 @@ export function LayoutPresetsCard({ searchQuery = '' }: { searchQuery?: string }
               type="button"
               aria-pressed={pressed}
               onClick={() => applyLayoutPreset(p.id)}
-              className={`space-y-1.5 rounded-lg border p-2 text-left transition-colors ${
-                pressed
-                  ? 'deck-glow-border bg-[var(--color-surface-elevated)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)]/60 hover:border-[var(--color-accent)]/60'
-              }`}
+              data-active={pressed || undefined}
+              className="tm-pick"
             >
+              {pressed && <ChosenTag />}
               <PresetSketch id={p.id} />
-              <div className="text-xs font-medium text-[var(--color-text)]">{p.label}</div>
-              <div className="text-[10px] leading-snug text-[var(--color-muted)]">{p.description}</div>
+              <div className="tm-pick__name">{p.label}</div>
+              <div className="tm-pick__desc">{p.description}</div>
             </button>
           );
         })}

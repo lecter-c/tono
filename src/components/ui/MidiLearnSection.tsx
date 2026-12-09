@@ -107,13 +107,13 @@ export function MidiLearnSection({ active }: { active: boolean }) {
   }, [active]);
 
   return (
-    <div className="mb-4 space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3 text-xs">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 font-medium">
-          <Usb className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+    <div className="tm-midi">
+      <div className="tm-midi__head">
+        <span className="tm-midi__title">
+          <Usb className="h-4 w-4" />
           <span>USB MIDI Öğren</span>
         </span>
-        <span className="text-[11px] text-[var(--color-muted)]">
+        <span className="tm-midi__status">
           {isWebMidiSupported() ? midiStatus : 'Tarayıcı desteklemiyor'}
         </span>
       </div>
@@ -122,16 +122,14 @@ export function MidiLearnSection({ active }: { active: boolean }) {
           const mapped = mappings.find((m) => m.action === item.action);
           const isLearning = learningFor === item.action;
           return (
-            <div key={item.action} className="flex items-center justify-between gap-2">
-              <span>{item.label}</span>
+            <div key={item.action} className="tm-midi__row">
+              <span className="tm-midi__label">{item.label}</span>
               <button
                 type="button"
                 onClick={() => setLearningFor(isLearning ? null : item.action)}
-                className={`rounded border px-2 py-0.5 font-mono text-[10px] ${
-                  isLearning
-                    ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-                    : 'border-[var(--color-border)] text-[var(--color-muted)]'
-                }`}
+                data-learning={isLearning || undefined}
+                data-mapped={mapped ? true : undefined}
+                className="tm-key"
               >
                 {isLearning ? 'Düğmeye bas...' : mapped ? mapped.codeKey : 'Öğren'}
               </button>

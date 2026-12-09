@@ -11,7 +11,7 @@ export function SimpleStudioPanel({ onShowAdvanced }: { onShowAdvanced: () => vo
   const setControls3D = useThemeStore((s) => s.setControls3D);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5">
+    <div className="tm-body flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="space-y-3">
         <StudioCard title="Tasarım">
           <DesignControls />

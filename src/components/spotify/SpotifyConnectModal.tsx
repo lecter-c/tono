@@ -3,6 +3,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Copy, ExternalLink, LogOut, X } from 'lucide-react';
 import { buildAuthorizeUrl, getRedirectUri, getSavedClientId } from '../../lib/spotify-auth';
 import { usePlayerStore } from '../../store/playerStore';
+import { Sticker } from '../comic';
+import '../../styles/comic-modals.css';
 
 interface SpotifyConnectModalProps {
   open: boolean;
@@ -67,80 +69,101 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
     }
   };
 
+  const connected = sessionMode === 'spotify' || mode === 'spotify';
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
-        <Dialog.Content aria-modal="true" className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-2xl">
-          <div className="mb-3 flex items-center justify-between">
-            <Dialog.Title className="text-base font-semibold text-[var(--color-text)]">
-              Spotify Hesabını Bağla
+        <Dialog.Overlay className="tm-overlay fixed inset-0 z-40" />
+        <Dialog.Content aria-modal="true" className="tm-modal tm-spotify fixed z-50 outline-none">
+          <div className="tm-modal__head">
+            <Dialog.Title className="tm-title">
+              <span className="tm-title__band" aria-hidden="true" />
+              <span className="tm-title__text">Spotify Hesabını Bağla</span>
             </Dialog.Title>
             <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Kapat"
-                className="rounded p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]"
-              >
-                <X className="h-4 w-4" />
+              <button type="button" aria-label="Kapat" className="tm-close">
+                <X strokeWidth={3} />
               </button>
             </Dialog.Close>
           </div>
 
-          <Dialog.Description className="mb-4 text-xs leading-relaxed text-[var(--color-muted)]">
-            Tono, tamamen kendi Spotify API anahtarınla (BYO-API) çalışır; bilgilerin hiçbir sunucuya gönderilmez, yalnızca kendi bilgisayarında saklanır.
-          </Dialog.Description>
+          <div className="tm-modal__body">
+            {connected && (
+              <div className="tm-spotify__connected">
+                <Sticker color="green" rotate={-3} comic>BAĞLI!</Sticker>
+              </div>
+            )}
 
-          <ol className="mb-4 space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-xs text-[var(--color-text)]">
-            <li>
-              1.{' '}
-              <a
-                href="https://developer.spotify.com/dashboard"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[var(--color-accent)] underline"
-              >
-                Spotify Developer Dashboard
-                <ExternalLink className="h-3 w-3" />
-              </a>{' '}
-              üzerinden yeni bir uygulama (Create App) oluştur.
-            </li>
-            <li>2. Redirect URI alanına aşağıdaki adresi birebir ekle ve kaydet:</li>
-            <li className="flex items-center justify-between gap-2 rounded bg-[var(--color-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--color-accent)]">
-              <span className="truncate">{redirectUri}</span>
-              <button
-                type="button"
-                onClick={() => void handleCopy()}
-                className="shrink-0 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
-                title="Kopyala"
-              >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </li>
-            <li>3. Web API ve Web Playback SDK kutularını işaretle, Client ID değerini aşağıya yapıştır.</li>
-          </ol>
+            <Dialog.Description className="tm-lead">
+              Tono, tamamen kendi Spotify API anahtarınla (BYO-API) çalışır; bilgilerin hiçbir sunucuya gönderilmez, yalnızca kendi bilgisayarında saklanır.
+            </Dialog.Description>
 
-          <label className="mb-1.5 block text-xs text-[var(--color-muted)]" htmlFor="spotify-client-id">
-            Spotify Client ID
-          </label>
-          <input
-            id="spotify-client-id"
-            type="text"
-            value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            placeholder="Örn: 4c9a8b7d..."
-            aria-invalid={clientIdInvalid}
-            aria-describedby="spotify-client-id-hint"
-            className={`w-full rounded-md border bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] ${clientIdInvalid ? 'border-rose-500/70' : 'border-[var(--color-border)]'}`}
-          />
-          <p id="spotify-client-id-hint" className={`mt-1 mb-4 text-[11px] ${clientIdInvalid ? 'text-rose-400' : 'text-[var(--color-muted)]'}`}>
-            {clientIdInvalid
-              ? "Client ID 32 karakterlik bir kod olmalı (0-9, a-f). Dashboard'daki 'Client ID' alanını kopyala."
-              : 'Dashboard → uygulaman → Settings → Client ID.'}
-          </p>
+            <ol className="tm-steps">
+              <li className="tm-step">
+                <span className="tm-step__num" aria-hidden="true">1</span>
+                <div className="tm-step__body">
+                  <a
+                    href="https://developer.spotify.com/dashboard"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tm-link"
+                  >
+                    Spotify Developer Dashboard
+                    <ExternalLink className="h-3 w-3" />
+                  </a>{' '}
+                  üzerinden yeni bir uygulama (Create App) oluştur.
+                </div>
+              </li>
+              <li className="tm-step">
+                <span className="tm-step__num" aria-hidden="true">2</span>
+                <div className="tm-step__body">
+                  <p>Redirect URI alanına aşağıdaki adresi birebir ekle ve kaydet:</p>
+                  <div className="tm-uri">
+                    <code className="tm-uri__text">{redirectUri}</code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy()}
+                      className="tm-uri__copy"
+                      title="Kopyala"
+                      data-copied={copied || undefined}
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </li>
+              <li className="tm-step">
+                <span className="tm-step__num" aria-hidden="true">3</span>
+                <div className="tm-step__body">
+                  Web API ve Web Playback SDK kutularını işaretle, Client ID değerini aşağıya yapıştır.
+                </div>
+              </li>
+            </ol>
 
-          <div className="flex items-center justify-between gap-2">
-            {sessionMode === 'spotify' || mode === 'spotify' ? (
+            <label className="tm-label" htmlFor="spotify-client-id">
+              Spotify Client ID
+            </label>
+            <input
+              id="spotify-client-id"
+              type="text"
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              placeholder="Örn: 4c9a8b7d..."
+              aria-invalid={clientIdInvalid}
+              aria-describedby="spotify-client-id-hint"
+              data-invalid={clientIdInvalid || undefined}
+              className="tm-field tm-field--mono"
+            />
+            <p id="spotify-client-id-hint" className="tm-hint" data-invalid={clientIdInvalid || undefined}>
+              {clientIdInvalid
+                ? "Client ID 32 karakterlik bir kod olmalı (0-9, a-f). Dashboard'daki 'Client ID' alanını kopyala."
+                : 'Dashboard → uygulaman → Settings → Client ID.'}
+            </p>
+          </div>
+
+          <div className="tm-modal__foot">
+            {connected ? (
               <button
                 type="button"
                 onClick={() => {
@@ -148,13 +171,13 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
                   disconnectSpotify();
                   onOpenChange(false);
                 }}
-                className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] px-3 py-2 text-xs text-rose-400 hover:bg-[var(--color-surface-elevated)]"
+                className="tm-btn tm-btn--danger"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Bağlantıyı Kes (Demo Modu)</span>
               </button>
             ) : (
-              <span className="text-[11px] text-[var(--color-muted)]">
+              <span className="tm-hint tm-hint--foot">
                 Şu an Demo Modunda test edebilirsin.
               </span>
             )}
@@ -163,7 +186,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
               type="button"
               disabled={connecting || !isValidClientId(clientId)}
               onClick={() => void handleConnect()}
-              className="deck-glow-box rounded-md bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-black transition-transform active:scale-95 disabled:opacity-60"
+              className="tm-btn tm-btn--primary"
             >
               {connecting ? 'Yönlendiriliyor...' : 'Spotify ile Bağlan'}
             </button>

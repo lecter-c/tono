@@ -10,6 +10,7 @@ import { COVER_ACCEPT, squareCropToBlob, validateCoverFile } from '../../lib/cov
 import { usePlaylistCoverStore } from '../../store/playlistCoverStore';
 import { usePlayerStore } from '../../store/playerStore';
 import '../../styles/comic-covers.css';
+import '../../styles/comic-modals.css';
 
 export interface CoverTarget {
   /** spotify:<id> | local:<id> | liked */

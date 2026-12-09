@@ -4,6 +4,7 @@ import { isWebMidiSupported } from '../../lib/midiBridge';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { MidiLearnSection } from './MidiLearnSection';
+import '../../styles/comic-modals.css';
 
 export function DiagnosticsModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const mode = usePlayerStore((s) => s.mode);
@@ -40,50 +41,70 @@ export function DiagnosticsModal({ open, onOpenChange }: { open: boolean; onOpen
     URL.revokeObjectURL(url);
   };
 
+  const statusTone =
+    connectionStatus === 'playing' || connectionStatus === 'ready' || connectionStatus === 'paused'
+      ? 'ok'
+      : connectionStatus === 'disconnected'
+        ? 'bad'
+        : connectionStatus === 'idle'
+          ? 'idle'
+          : 'warn';
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
-        <Dialog.Content aria-modal="true" className="deck-panel fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 shadow-2xl outline-none">
-          <div className="mb-3 flex items-center justify-between border-b border-[var(--color-border)] pb-2.5">
-            <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-[var(--color-accent)]" />
-              <Dialog.Title className="text-sm font-semibold">Tanılama & MIDI</Dialog.Title>
-            </div>
+        <Dialog.Overlay className="tm-overlay fixed inset-0 z-50" />
+        <Dialog.Content aria-modal="true" className="tm-modal tm-diag fixed z-50 outline-none">
+          <div className="tm-modal__head">
+            <Dialog.Title className="tm-title">
+              <span className="tm-title__band" aria-hidden="true" />
+              <span className="tm-title__text">Tanılama & MIDI</span>
+            </Dialog.Title>
             <Dialog.Close asChild>
-              <button type="button" aria-label="Tanılamayı kapat" className="rounded p-1 text-[var(--color-muted)]">
-                <X className="h-4 w-4" />
+              <button type="button" aria-label="Tanılamayı kapat" className="tm-close">
+                <X strokeWidth={3} />
               </button>
             </Dialog.Close>
           </div>
           <Dialog.Description className="sr-only">
             Sistem ses kaynağı, analiz modu ve MIDI öğren
           </Dialog.Description>
-          <div className="mb-4 space-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/60 p-3 text-xs">
-            <div className="flex justify-between">
-              <span className="text-[var(--color-muted)]">Ses Kaynağı</span>
-              <span className="font-mono text-[var(--color-accent)] uppercase">{mode}</span>
+          <div className="tm-modal__body">
+            <div className="tm-report">
+              <div className="tm-report__tab">
+                <Activity className="h-3.5 w-3.5" />
+                <span>DOSYA: SİSTEM DURUMU</span>
+              </div>
+              <div className="tm-report__row">
+                <span className="tm-report__key">Ses Kaynağı</span>
+                <span className="tm-report__val">
+                  <span className="tm-badge" data-tone="info" aria-hidden="true" />
+                  <span className="uppercase">{mode}</span>
+                </span>
+              </div>
+              <div className="tm-report__row">
+                <span className="tm-report__key">Analiz Modu</span>
+                <span className="tm-report__val">
+                  <span className="tm-badge" data-tone={mode === 'local' ? 'ok' : 'warn'} aria-hidden="true" />
+                  <span>{mode === 'local' ? 'Gerçek FFT' : 'Simülasyon'}</span>
+                </span>
+              </div>
+              <div className="tm-report__row">
+                <span className="tm-report__key">Bağlantı</span>
+                <span className="tm-report__val">
+                  <span className="tm-badge" data-tone={statusTone} aria-hidden="true" />
+                  <span>{connectionStatus}</span>
+                </span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-muted)]">Analiz Modu</span>
-              <span className="font-mono">{mode === 'local' ? 'Gerçek FFT' : 'Simülasyon'}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--color-muted)]">Bağlantı</span>
-              <span className="font-mono">{connectionStatus}</span>
-            </div>
+
+            <MidiLearnSection active={open} />
+
+            <button type="button" onClick={exportReport} className="tm-btn tm-btn--primary tm-btn--wide">
+              <Download className="h-3.5 w-3.5" />
+              <span>Arındırılmış Tanı Raporu İndir</span>
+            </button>
           </div>
-
-          <MidiLearnSection active={open} />
-
-          <button
-            type="button"
-            onClick={exportReport}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] py-2 text-xs font-medium hover:border-[var(--color-accent)]"
-          >
-            <Download className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            <span>Arındırılmış Tanı Raporu İndir</span>
-          </button>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

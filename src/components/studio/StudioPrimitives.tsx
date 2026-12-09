@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { InkRule, Sticker } from '../comic';
 
 export function StudioCard({
   title,
@@ -28,37 +29,29 @@ export function StudioCard({
   const isOpen = q ? true : open;
 
   return (
-    <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)]/55">
+    <section className="tm-card" data-open={isOpen || undefined}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left"
+        aria-expanded={isOpen}
+        className="tm-card__head"
       >
-        <div className="flex items-center gap-2">
-          {isOpen ? (
-            <ChevronDown className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 text-[var(--color-muted)]" />
-          )}
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text)]">
-            {title}
-          </span>
-        </div>
-        {badge && (
-          <span className="rounded-full bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] text-[var(--color-muted)]">
-            {badge}
-          </span>
-        )}
+        <span className="tm-card__lead">
+          {isOpen ? <ChevronDown className="tm-card__chev" /> : <ChevronRight className="tm-card__chev" />}
+          <span className="tm-card__title">{title}</span>
+        </span>
+        {badge && <span className="tm-card__badge">{badge}</span>}
       </button>
       {isOpen && (
-        <div className="space-y-3 border-t border-[var(--color-border)]/70 px-3.5 py-3">
+        <div className="tm-card__body">
+          <InkRule seed={title} height={8} className="tm-card__rule" />
           {children}
           {onReset && (
             <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={onReset}
-                className="text-[10px] text-[var(--color-muted)] underline-offset-2 hover:text-[var(--color-accent)] hover:underline"
+                className="tm-card__reset"
               >
                 Bu bölümü sıfırla
               </button>
@@ -67,6 +60,15 @@ export function StudioCard({
         </div>
       )}
     </section>
+  );
+}
+
+/** Seçili kart köşesindeki "SEÇİLİ" etiketi (ekran okuyucudan gizli; durum aria-pressed ile bildirilir). */
+export function ChosenTag() {
+  return (
+    <span className="tm-chosen" aria-hidden="true">
+      <Sticker color="red" rotate={-4}>SEÇİLİ</Sticker>
+    </span>
   );
 }
 
@@ -88,25 +90,25 @@ export function SliderRow({
   onChange: (val: number) => void;
 }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-[var(--color-text)]">{label}</span>
-        <span className="tabular-nums text-[var(--color-muted)]">{valueText}</span>
+    <div className="tm-slider">
+      <div className="tm-slider__top">
+        <span className="tm-slider__label">{label}</span>
+        <span className="tm-slider__value">{valueText}</span>
       </div>
       <Slider.Root
-        className="relative flex h-5 w-full touch-none items-center select-none"
+        className="tm-slider__root relative flex h-6 w-full touch-none items-center select-none"
         value={[value]}
         min={min}
         max={max}
         step={step}
         onValueChange={([v]) => onChange(v)}
       >
-        <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--color-surface-elevated)]">
-          <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
+        <Slider.Track className="tm-slider__track relative grow">
+          <Slider.Range className="tm-slider__range absolute h-full" />
         </Slider.Track>
         <Slider.Thumb
           aria-label={label}
-          className="block h-3.5 w-3.5 rounded-full border border-[var(--color-bg)] bg-[var(--color-accent)] shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+          className="tm-slider__thumb block focus:outline-none"
         />
       </Slider.Root>
     </div>
@@ -128,17 +130,17 @@ export function ToggleRow({
 }) {
   const id = useId();
   return (
-    <div className={`flex items-center justify-between text-xs ${disabled || busy ? 'opacity-60' : ''}`}>
-      <label htmlFor={id} className="text-[var(--color-text)]">{label}</label>
+    <div className={`tm-toggle ${disabled || busy ? 'opacity-60' : ''}`}>
+      <label htmlFor={id} className="tm-toggle__label">{label}</label>
       <Switch.Root
         id={id}
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}
         aria-busy={busy || undefined}
-        className="uiverse-toggle relative h-5 w-9 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
+        className="uiverse-toggle tm-switch relative"
       >
-        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
+        <Switch.Thumb className="tm-switch__thumb block" />
       </Switch.Root>
     </div>
   );
@@ -156,17 +158,14 @@ export function OptionGrid<T extends string>({
   cols?: 2 | 3;
 }) {
   return (
-    <div className={`grid gap-1.5 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+    <div className={`tm-optgrid grid gap-2 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
       {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
-          className={`uiverse-btn rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
-            value === opt.value
-              ? 'deck-glow-border bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] bg-[var(--color-surface)]/60 text-[var(--color-text)] hover:border-[var(--color-accent)]/60'
-          }`}
+          aria-pressed={value === opt.value}
+          className="uiverse-btn tm-opt"
         >
           {opt.label}
         </button>

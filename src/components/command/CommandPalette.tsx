@@ -23,6 +23,8 @@ import {
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { Track } from '../../types/spotify';
+import { SpeechBubble } from '../comic';
+import '../../styles/comic-modals.css';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -412,36 +414,36 @@ export function CommandPalette({
   const renderIcon = (icon: PaletteItem['icon']) => {
     switch (icon) {
       case 'playlist':
-        return <ListMusic className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <ListMusic className="tm-pal__icon" />;
       case 'track':
-        return <Play className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <Play className="tm-pal__icon" />;
       case 'theme':
-        return <Sparkles className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <Sparkles className="tm-pal__icon" />;
       case 'timer':
-        return <Moon className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <Moon className="tm-pal__icon" />;
       case 'layout':
-        return <LayoutGrid className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <LayoutGrid className="tm-pal__icon" />;
       default:
-        return <Maximize2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />;
+        return <Maximize2 className="tm-pal__icon" />;
     }
   };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
+        <Dialog.Overlay className="tm-overlay fixed inset-0 z-50" />
         <Dialog.Content
           aria-modal="true"
           aria-label="Hızlı Komut Paleti"
-          className="deck-panel deck-glow-border fixed top-[14%] left-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden shadow-2xl outline-none"
+          className="tm-modal tm-palette fixed z-50 outline-none"
         >
           <Dialog.Title className="sr-only">Hızlı Komut Paleti</Dialog.Title>
           <Dialog.Description className="sr-only">
             Parça, çalma listesi, tema veya eylem ara
           </Dialog.Description>
 
-          <div className="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg)]/45 px-4 py-3">
-            <Command className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />
+          <div className="tm-pal__bar">
+            <span className="tm-pal__mark" aria-hidden="true"><Command strokeWidth={3} /></span>
             <input
               ref={inputRef}
               type="text"
@@ -472,45 +474,50 @@ export function CommandPalette({
                 }
               }}
               placeholder="Parça, liste, tema veya komut ara…"
-              className="flex-1 bg-transparent text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
+              className="tm-pal__input"
             />
-            <kbd className="hidden rounded bg-[var(--color-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-muted)] sm:inline">
+            <kbd className="tm-kbd hidden sm:inline-flex">
               ESC
             </kbd>
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Komut paletini kapat"
-                className="rounded-md p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-text)]"
+                className="tm-close"
               >
-                <X className="h-4 w-4" />
+                <X strokeWidth={3} />
               </button>
             </Dialog.Close>
           </div>
 
-          <div className="max-h-[54vh] overflow-y-auto p-2">
+          <div className="tm-pal__list">
             {filtered.length === 0 && remoteSearching ? (
-              <div className="py-8 text-center text-xs text-[var(--color-muted)]">aranıyor…</div>
+              <div className="tm-pal__note">aranıyor…</div>
             ) : filtered.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[var(--color-muted)]">
-                Eşleşen komut veya içerik bulunamadı.
+              <div className="tm-pal__empty">
+                <SpeechBubble seed="palette-empty" tail="bottom">
+                  <span className="tm-pal__empty-text">
+                    Eşleşen komut veya içerik bulunamadı.
+                    <span className="tm-pal__empty-sub">Başka bir kelime dene!</span>
+                  </span>
+                </SpeechBubble>
               </div>
             ) : (
-              <div id={listId} role="listbox" aria-label="Sonuçlar" className="flex flex-col gap-0.5">
+              <div id={listId} role="listbox" aria-label="Sonuçlar" className="flex flex-col gap-1">
                 {groups.map((group, gIdx) => {
                   const headerId = `${uid}-grp-${gIdx}`;
                   return (
                     <div key={`${group.name}-${gIdx}`} role="group" aria-labelledby={headerId}>
                       <div
                         id={headerId}
-                        className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]"
+                        className="tm-pal__group"
                       >
-                        {group.name}
+                        <span className="comic-kicker">{group.name}</span>
                         {group.name === 'Spotify Arama' && remoteSearching && (
-                          <span className="ml-2 normal-case tracking-normal">aranıyor…</span>
+                          <span className="tm-pal__searching">aranıyor…</span>
                         )}
                       </div>
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-col gap-1">
                         {group.entries.map(({ item, idx }) => (
                           <button
                             key={item.id}
@@ -525,21 +532,18 @@ export function CommandPalette({
                               setActiveIdx(idx);
                             }}
                             onClick={(e) => execute(item, e.shiftKey)}
-                            className={`flex w-full items-center justify-between gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-xs transition-colors ${
-                              idx === safeActiveIdx
-                                ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
-                                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                            }`}
+                            className="tm-pal__item"
                           >
-                            <span className="flex min-w-0 items-center gap-2.5">
+                            <span className="tm-pal__label">
                               {renderIcon(item.icon)}
-                              <span className="truncate font-medium">{item.label}</span>
+                              <span className="tm-pal__text">{item.label}</span>
                             </span>
-                            {item.sub && (
-                              <span className="shrink-0 font-mono text-[10px] text-[var(--color-muted)]">
-                                {item.sub}
-                              </span>
-                            )}
+                            {item.sub &&
+                              (item.sub.length <= 2 ? (
+                                <kbd className="tm-kbd">{item.sub}</kbd>
+                              ) : (
+                                <span className="tm-pal__sub">{item.sub}</span>
+                              ))}
                           </button>
                         ))}
                       </div>
@@ -550,12 +554,12 @@ export function CommandPalette({
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-[var(--color-border)] bg-[var(--color-bg)]/60 px-4 py-1.5 text-[10px] text-[var(--color-muted)]">
-            <span className="flex items-center gap-2">
-              <Disc3 className="h-3 w-3 text-[var(--color-accent)]" />
+          <div className="tm-pal__foot">
+            <span className="tm-pal__hints">
+              <Disc3 className="h-3 w-3" />
               <span>↑↓ gezin · Enter uygula · Shift+Enter sıraya ekle</span>
             </span>
-            <span className="flex items-center gap-2">
+            <span className="tm-pal__hints">
               <SlidersHorizontal className="h-3 w-3" />
               <Volume2 className="h-3 w-3" />
               <span>Ctrl + K</span>

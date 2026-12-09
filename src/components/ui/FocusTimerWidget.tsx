@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Timer, RotateCcw } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
+import '../../styles/comic-modals.css';
 
 export function FocusTimerWidget() {
   const sessionTracksPlayed = usePlayerStore((s) => s.sessionTracksPlayed);
@@ -29,44 +30,51 @@ export function FocusTimerWidget() {
   const ss = String(displaySec % 60).padStart(2, '0');
   const hasProgress = focusTimer.running || focusTimer.pausedRemainingSec !== null;
 
+  const totalSec = focusTimer.presetMin * 60;
+  const pct = Math.max(0, Math.min(100, Math.round(((totalSec - displaySec) / Math.max(1, totalSec)) * 100)));
+
   return (
-    <div className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 py-1 text-[11px] text-[var(--color-muted)]">
-      <button
-        type="button"
-        onClick={toggleFocusTimer}
-        title="Odak sayacını başlat / duraklat"
-        className="flex items-center gap-1.5 text-[var(--color-text)] hover:text-[var(--color-accent)]"
-      >
-        <Timer className={`h-3.5 w-3.5 ${focusTimer.running ? 'text-[var(--color-accent)]' : ''}`} />
-        <span className="tabular-nums font-mono">
-          {mm}:{ss}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={cycleFocusPreset}
-        title="25 / 50 dk değiştir"
-        className="font-mono text-[10px] hover:text-[var(--color-accent)]"
-      >
-        {focusTimer.presetMin}m
-      </button>
-
-      {hasProgress && (
+    <div className="tm-focus" data-running={focusTimer.running || undefined}>
+      <div className="tm-focus__main">
         <button
           type="button"
-          onClick={resetFocusTimer}
-          aria-label="Sayacı sıfırla"
-          className="hover:text-[var(--color-text)]"
+          onClick={toggleFocusTimer}
+          title="Odak sayacını başlat / duraklat"
+          className="tm-focus__time"
         >
-          <RotateCcw className="h-3 w-3" />
+          <Timer className="tm-focus__icon" />
+          <span className="tm-focus__digits">
+            {mm}:{ss}
+          </span>
         </button>
-      )}
 
-      <span className="h-3 w-px bg-[var(--color-border)]" />
-      <span className="tabular-nums font-mono text-[10px]">
-        {sessionTracksPlayed} parça · {sessionMinutes} dk
-      </span>
+        <button
+          type="button"
+          onClick={cycleFocusPreset}
+          title="25 / 50 dk değiştir"
+          className="tm-focus__preset"
+        >
+          {focusTimer.presetMin}m
+        </button>
+
+        {hasProgress && (
+          <button
+            type="button"
+            onClick={resetFocusTimer}
+            aria-label="Sayacı sıfırla"
+            className="tm-focus__reset"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        )}
+
+        <span className="tm-focus__stat">
+          {sessionTracksPlayed} parça · {sessionMinutes} dk
+        </span>
+      </div>
+      <div className="tm-focus__bar" aria-hidden="true">
+        <span className="tm-focus__fill" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
