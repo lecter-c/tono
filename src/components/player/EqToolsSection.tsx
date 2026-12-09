@@ -40,12 +40,12 @@ export function EqToolsSection({ open }: { open: boolean }) {
   return (
     <>
       {peaks.length > 0 && (
-        <div className="mb-3 space-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/60 p-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
-            <AudioWaveform className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+        <div className="cp-box">
+          <div className="cp-box__title">
+            <AudioWaveform aria-hidden="true" />
             <span>Dalga Formu</span>
           </div>
-          <div className="flex h-10 items-end gap-px">
+          <div className="cp-wave">
             {peaks.map((pk, idx) => (
               <button
                 key={idx}
@@ -54,7 +54,6 @@ export function EqToolsSection({ open }: { open: boolean }) {
                   if (currentTrack?.durationMs) void seekTo((idx / peaks.length) * currentTrack.durationMs);
                 }}
                 style={{ height: `${Math.max(12, Math.round(pk * 100))}%` }}
-                className="flex-1 rounded-xs bg-[var(--color-accent)]/70 hover:bg-[var(--color-accent)]"
                 aria-label={`Dalga ${idx + 1}`}
               />
             ))}
@@ -63,10 +62,10 @@ export function EqToolsSection({ open }: { open: boolean }) {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-2.5 text-xs">
-          <div className="flex justify-between">
+        <div className="cp-box !mb-0 space-y-1.5">
+          <div className="cp-box__title justify-between">
             <span>Crossfade</span>
-            <span className="font-mono text-[var(--color-accent)]">{crossfadeSec} sn</span>
+            <span>{crossfadeSec} sn</span>
           </div>
           <input
             type="range"
@@ -75,23 +74,23 @@ export function EqToolsSection({ open }: { open: boolean }) {
             step={1}
             value={crossfadeSec}
             onChange={(e) => setCrossfadeSec(Number(e.target.value))}
-            className="w-full accent-[var(--color-accent)]"
+            className="cp-hslider"
+            aria-label="Crossfade"
           />
         </div>
-        <div className="flex items-center justify-between gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-2.5 text-xs">
-          <span className="flex items-center gap-1 text-[var(--color-muted)]">
-            <Repeat className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+        <div className="cp-box !mb-0 flex items-center justify-between gap-1.5">
+          <span className="cp-box__title">
+            <Repeat aria-hidden="true" />
             <span>A–B</span>
           </span>
           <div className="flex gap-1">
-            <button type="button" onClick={() => setAbLoop({ startMs: currentPosMs() })} className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[10px]">A</button>
-            <button type="button" onClick={() => setAbLoop({ endMs: currentPosMs(), enabled: true })} className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[10px]">B</button>
+            <button type="button" onClick={() => setAbLoop({ startMs: currentPosMs() })} className="cp-btn">A</button>
+            <button type="button" onClick={() => setAbLoop({ endMs: currentPosMs(), enabled: true })} className="cp-btn">B</button>
             <button
               type="button"
               onClick={() => setAbLoop({ enabled: !abLoop.enabled })}
-              className={`rounded border px-2 py-0.5 text-[10px] ${
-                abLoop.enabled ? 'border-[var(--color-accent)] text-[var(--color-accent)]' : 'border-[var(--color-border)]'
-              }`}
+              aria-pressed={abLoop.enabled}
+              className="cp-btn"
             >
               {abLoop.enabled ? 'Aktif' : 'Kapalı'}
             </button>
@@ -100,9 +99,9 @@ export function EqToolsSection({ open }: { open: boolean }) {
       </div>
 
       {sinkSupported && outputDevices.length > 0 && (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-2.5 text-xs">
-          <span className="flex items-center gap-1.5 text-[var(--color-muted)]">
-            <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+        <div className="cp-box mt-3 flex items-center justify-between gap-2">
+          <span className="cp-box__title">
+            <Volume2 aria-hidden="true" />
             <span>Yerel Çıkış</span>
           </span>
           <select
@@ -111,7 +110,7 @@ export function EqToolsSection({ open }: { open: boolean }) {
               setSelectedSinkId(e.target.value);
               void localAudioEngine.setOutputDevice(e.target.value);
             }}
-            className="max-w-[220px] rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[11px]"
+            className="cp-select"
           >
             <option value="">Sistem Varsayılanı</option>
             {outputDevices.map((d) => (

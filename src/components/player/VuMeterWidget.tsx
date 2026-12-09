@@ -42,7 +42,7 @@ export function VuMeterWidget({ alwaysVisible = false }: { alwaysVisible?: boole
         const activeCount = Math.round(((smoothL + smoothR) * 0.5) * children.length);
         for (let i = 0; i < children.length; i++) {
           const el = children[i] as HTMLElement;
-          el.style.opacity = i < activeCount ? '1' : '0.18';
+          el.style.opacity = i < activeCount ? '1' : '0.2';
         }
       }
 
@@ -59,62 +59,41 @@ export function VuMeterWidget({ alwaysVisible = false }: { alwaysVisible?: boole
     <div
       data-testid="vu-meter-widget"
       title="Görsel Ritim Simülasyonu (gerçek ses ölçümü değildir)"
-      className={`items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/70 px-2 py-1 ${
-        alwaysVisible ? 'flex' : 'hidden lg:flex'
-      }`}
+      className="cp-vu"
+      data-auto={alwaysVisible ? undefined : ''}
     >
       {vuStyle === 'analog' ? (
-        <div className="flex items-center gap-1.5">
+        <div className="cp-vu__dials">
           {[needleLRef, needleRRef].map((refObj, idx) => (
-            <svg key={idx} viewBox="0 0 40 24" className="h-5 w-8 overflow-visible">
-              <path
-                d="M 4 21 A 17 17 0 0 1 36 21"
-                fill="none"
-                stroke="var(--color-border)"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M 27 8 A 17 17 0 0 1 36 21"
-                fill="none"
-                stroke="var(--color-accent-2, var(--color-accent))"
-                strokeWidth="1.8"
-                opacity="0.7"
-              />
+            <svg key={idx} viewBox="0 0 40 24" className="cp-vu__dial" aria-hidden="true" focusable="false">
+              <path className="cp-vu__face" d="M 2 22 A 18 18 0 0 1 38 22 Z" />
+              <path className="cp-vu__zone" d="M 29.5 8.5 A 15 15 0 0 1 35 22" />
               <line
                 ref={refObj}
+                className="cp-vu__needle"
                 x1="20"
                 y1="22"
                 x2="20"
-                y2="5"
-                stroke="var(--color-accent)"
-                strokeWidth="1.6"
-                strokeLinecap="round"
+                y2="7"
                 style={{ transformOrigin: '20px 22px', transform: 'rotate(-42deg)' }}
               />
-              <circle cx="20" cy="22" r="2" fill="var(--color-text)" />
+              <circle className="cp-vu__hub" cx="20" cy="22" r="2.6" />
             </svg>
           ))}
         </div>
       ) : (
-        <div ref={ledBarsRef} className="flex items-end gap-0.5 py-0.5">
+        <div ref={ledBarsRef} className="cp-vu__leds">
           {Array.from({ length: 10 }).map((_, i) => (
             <span
               key={i}
-              className="h-3.5 w-1 rounded-xs transition-opacity duration-75"
-              style={{
-                backgroundColor:
-                  i >= 8
-                    ? 'var(--color-accent-2, var(--color-accent))'
-                    : 'var(--color-accent)',
-                opacity: 0.18,
-              }}
+              className="cp-vu__led"
+              data-hot={i >= 8 ? '' : undefined}
+              style={{ opacity: 0.2 }}
             />
           ))}
         </div>
       )}
-      <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-muted)]">
-        SIM
-      </span>
+      <span className="cp-vu__tag">SIM</span>
     </div>
   );
 }

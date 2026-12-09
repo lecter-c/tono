@@ -6,16 +6,10 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { VisualizerStyle } from '../../types/theme';
 
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '').trim();
-  if (clean.length === 6) {
-    return [
-      parseInt(clean.slice(0, 2), 16) || 56,
-      parseInt(clean.slice(2, 4), 16) || 189,
-      parseInt(clean.slice(4, 6), 16) || 248,
-    ];
-  }
-  return [56, 189, 248];
+function readInk(): string {
+  if (typeof window === 'undefined') return '#15120f';
+  const cs = getComputedStyle(document.documentElement);
+  return cs.getPropertyValue('--line').trim() || cs.getPropertyValue('--ink').trim() || '#15120f';
 }
 
 interface AudioVisualizerProps {
@@ -48,6 +42,8 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
     resize();
 
     const smoothed = new Float32Array(32);
+    let ink = readInk();
+    let frameNo = 0;
     let rafId = 0;
     const start = performance.now();
 
@@ -58,9 +54,22 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
       }
       const t = (now - start) / 1000;
       const pb = usePlayerStore.getState().playback;
-      const { glow, colors } = useThemeStore.getState().theme;
-      const [r, g, b] = hexToRgb(glow.enabled ? glow.color : colors.accent);
-      const [r2, g2, b2] = hexToRgb(colors.accentSecondary);
+      const { colors } = useThemeStore.getState().theme;
+      const c1 = colors.accent;
+      const c2 = colors.accentSecondary;
+      if (frameNo++ % 90 === 0) ink = readInk();
+
+      // Düz baskı renkleri: önce mürekkep dış çizgi, üstüne renk (parlama yok)
+      const strokeInked = (color: string, width: number) => {
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = width + 4;
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      };
 
       const frame = sampleRhythmFrame(t, pb.isPlaying, pb.currentTrack?.id ?? null);
       for (let i = 0; i < 32; i++) {
@@ -84,15 +93,11 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
           const x = startX + i * (barW + gap);
           const y = (h - bh) / 2;
 
-          const grad = ctx.createLinearGradient(x, y, x, y + bh);
-          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.95)`);
-          grad.addColorStop(0.5, `rgba(${r2}, ${g2}, ${b2}, 0.62)`);
-          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.95)`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.roundRect(x, y, barW, bh, barW / 2);
-          ctx.fill();
+          ctx.fillStyle = i % 2 === 0 ? c1 : c2;
+          ctx.fillRect(x, y, barW, bh);
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 1, barW - 2, Math.max(1, bh - 2));
         }
       } else if (activeMode === 'halo') {
         const cx = w / 2;
@@ -111,16 +116,16 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.88)`;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
+        strokeInked(c1, 4);
 
-        // Inner soft halo ring
+        // İç halka: kesik mürekkep çizgi
         ctx.beginPath();
         ctx.arc(cx, cy, baseR * 0.72, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.28)`;
-        ctx.lineWidth = 1.2;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2;
         ctx.stroke();
+        ctx.setLineDash([]);
       } else if (activeMode === 'wave') {
         const midY = h / 2;
         for (let layer = 0; layer < 2; layer++) {
@@ -140,10 +145,7 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }
-          ctx.strokeStyle =
-            layer === 0 ? `rgba(${r}, ${g}, ${b}, 0.9)` : `rgba(${r2}, ${g2}, ${b2}, 0.52)`;
-          ctx.lineWidth = layer === 0 ? 2.2 : 1.4;
-          ctx.stroke();
+          strokeInked(layer === 0 ? c1 : c2, layer === 0 ? 4 : 3);
         }
       } else if (activeMode === 'orbitRings') {
         const cx = w / 2;
@@ -156,13 +158,7 @@ export function AudioVisualizer({ styleMode, width, height = 150 }: AudioVisuali
           const span = Math.PI * (1.2 + band * 0.6);
           ctx.beginPath();
           ctx.arc(cx, cy, rad, startA, startA + span);
-          ctx.strokeStyle =
-            ring % 2 === 0
-              ? `rgba(${r}, ${g}, ${b}, ${0.85 - ring * 0.1})`
-              : `rgba(${r2}, ${g2}, ${b2}, ${0.82 - ring * 0.1})`;
-          ctx.lineWidth = 2.4 - ring * 0.25;
-          ctx.lineCap = 'round';
-          ctx.stroke();
+          strokeInked(ring % 2 === 0 ? c1 : c2, 4);
         }
       }
 

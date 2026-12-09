@@ -17,16 +17,17 @@ export function EqSlidersSection() {
 
   return (
     <>
-      <div className="mb-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/80 p-2">
-        <svg viewBox="0 0 280 64" className="h-14 w-full overflow-visible">
-          <line x1="0" y1="32" x2="280" y2="32" stroke="var(--color-border)" strokeDasharray="3 3" />
-          <path d={curve} fill="none" stroke="var(--color-accent)" strokeWidth="2" />
+      <div className="cp-curve">
+        <svg viewBox="0 0 280 64" className="h-14 w-full overflow-visible" aria-hidden="true" focusable="false">
+          <line className="cp-curve__grid" x1="0" y1="32" x2="280" y2="32" strokeDasharray="6 4" />
+          <path className="cp-curve__line" d={curve} />
+          <path className="cp-curve__line cp-curve__line--top" d={curve} />
         </svg>
       </div>
 
-      <div className="mb-4 grid grid-cols-6 gap-2 sm:grid-cols-11">
-        <div className="flex flex-col items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-1.5">
-          <span className="font-mono text-[9px] text-[var(--color-accent)]">PRE</span>
+      <div className="cp-bands">
+        <div className="cp-band cp-band--pre">
+          <span className="cp-band__tag">PRE</span>
           <input
             type="range"
             min={-12}
@@ -34,18 +35,13 @@ export function EqSlidersSection() {
             step={0.5}
             value={preampDb}
             onChange={(e) => setPreampDb(Number(e.target.value))}
-            className="h-20 w-2 accent-[var(--color-accent)] [writing-mode:vertical-lr] [direction:rtl]"
+            className="cp-vslider"
           />
-          <span className="font-mono text-[9px] tabular-nums">{preampDb}</span>
+          <span className="cp-band__val">{preampDb}</span>
         </div>
         {EQ_FREQUENCIES.map((freq, idx) => (
-          <div
-            key={freq}
-            className="flex flex-col items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/40 p-1.5"
-          >
-            <span className="font-mono text-[9px] text-[var(--color-muted)]">
-              {freq >= 1000 ? `${freq / 1000}k` : freq}
-            </span>
+          <div key={freq} className="cp-band">
+            <span className="cp-band__tag">{freq >= 1000 ? `${freq / 1000}k` : freq}</span>
             <input
               type="range"
               min={-12}
@@ -54,9 +50,9 @@ export function EqSlidersSection() {
               value={gains[idx]}
               onChange={(e) => setBandGain(idx, Number(e.target.value))}
               aria-label={`${freq} Hz`}
-              className="h-20 w-2 accent-[var(--color-accent)] [writing-mode:vertical-lr] [direction:rtl]"
+              className="cp-vslider"
             />
-            <span className="font-mono text-[9px] tabular-nums">{gains[idx]}</span>
+            <span className="cp-band__val">{gains[idx]}</span>
           </div>
         ))}
       </div>

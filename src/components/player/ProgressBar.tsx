@@ -10,6 +10,7 @@ export function ProgressBar() {
   const currentTimeRef = useRef<HTMLSpanElement>(null);
   const rightTimeRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
   const scrubRatioRef = useRef<number | null>(null);
 
   const durationMs = usePlayerStore((s) => s.playback.durationMs);
@@ -59,7 +60,9 @@ export function ProgressBar() {
       const ratio = playback.durationMs > 0 ? pos / playback.durationMs : 0;
 
       if (fillRef.current) {
-        fillRef.current.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
+        const clamped = Math.max(0, Math.min(1, ratio));
+        fillRef.current.style.clipPath = `inset(0 ${((1 - clamped) * 100).toFixed(2)}% 0 0)`;
+        if (thumbRef.current) thumbRef.current.style.left = `${(clamped * 100).toFixed(2)}%`;
       }
 
       const formatted = formatDuration(pos);
@@ -112,7 +115,7 @@ export function ProgressBar() {
 
   const computeRatio = (clientX: number): number | null => {
     if (!barRef.current) return null;
-    const rect = barRef.current.getBoundingClientRect();
+    const rect = (barRef.current.firstElementChild ?? barRef.current).getBoundingClientRect();
     if (rect.width <= 0) return null;
     return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   };
@@ -128,11 +131,8 @@ export function ProgressBar() {
     : hoverInfo;
 
   return (
-    <div className="flex w-full items-center gap-3">
-      <span
-        ref={currentTimeRef}
-        className="tabular-nums w-10 text-right text-[11px] text-[var(--color-muted)]"
-      >
+    <div className="cp-progress">
+      <span ref={currentTimeRef} className="cp-time cp-time--now">
         0:00
       </span>
 
@@ -197,61 +197,30 @@ export function ProgressBar() {
             void seekTo(pb.durationMs);
           }
         }}
-        className="group relative flex h-5 flex-1 cursor-pointer items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+        className="cp-bar"
       >
+        <div className="cp-bar__inner">
         {displayPreview && durationMs > 0 && (
           <div
             data-testid="progress-hover-tooltip"
             style={{ left: `${Math.round(displayPreview.ratio * 100)}%` }}
-            className="pointer-events-none absolute -top-6 z-20 -translate-x-1/2 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--color-text)] shadow-md"
+            className="cp-tip"
           >
             {formatDuration(displayPreview.ms)}
           </div>
         )}
 
-        {peaks.length > 0 && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1/2 flex h-3.5 -translate-y-1/2 items-center gap-px opacity-30"
-          >
-            {peaks.slice(0, 48).map((pk, idx) => (
-              <span
-                key={idx}
-                className="flex-1 rounded-xs bg-[var(--color-accent)]"
-                style={{ height: `${Math.max(18, Math.round(pk * 100))}%` }}
-              />
-            ))}
-          </div>
-        )}
-
-        <div
-          className={`w-full overflow-hidden bg-[var(--color-surface-elevated)] transition-[height] duration-150 ${
-            progressStyle === 'line'
-              ? 'h-0.5 group-hover:h-1 rounded-none'
-              : progressStyle === 'block'
-                ? 'h-3 rounded-none border border-[var(--color-border)]'
-                : progressStyle === 'segmented'
-                  ? 'h-2 rounded-sm'
-                  : 'h-1.5 group-hover:h-2 rounded-full'
-          }`}
-          style={
-            progressStyle === 'segmented'
-              ? {
-                  maskImage:
-                    'repeating-linear-gradient(90deg, #000 0px, #000 8px, transparent 8px, transparent 11px)',
-                  WebkitMaskImage:
-                    'repeating-linear-gradient(90deg, #000 0px, #000 8px, transparent 8px, transparent 11px)',
-                }
-              : undefined
-          }
-        >
-          <div
-            ref={fillRef}
-            className={`deck-dual-gradient h-full w-full origin-left will-change-transform ${
-              progressStyle === 'neon' || progressStyle === 'segmented' ? 'deck-glow-box' : ''
-            }`}
-            style={{ transform: 'scaleX(0)' }}
-          />
+        <div className="cp-track" data-progress-style={progressStyle}>
+          <div ref={fillRef} className="cp-fill" />
+          {peaks.length > 0 && (
+            <div aria-hidden="true" className="cp-peaks">
+              {peaks.slice(0, 48).map((pk, idx) => (
+                <span key={idx} style={{ height: `${Math.max(18, Math.round(pk * 100))}%` }} />
+              ))}
+            </div>
+          )}
+        </div>
+        <div ref={thumbRef} className="cp-thumb" aria-hidden="true" />
         </div>
       </div>
 
@@ -260,7 +229,7 @@ export function ProgressBar() {
         onClick={toggleShowRemainingTime}
         title={showRemainingTime ? 'Toplam süreyi göster' : 'Kalan süreyi göster'}
         aria-label={showRemainingTime ? 'Toplam süreyi göster' : 'Kalan süreyi göster'}
-        className="tabular-nums w-11 text-left text-[11px] text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
+        className="cp-time cp-time--end"
       >
         <span ref={rightTimeRef}>{formatDuration(durationMs)}</span>
       </button>

@@ -29,31 +29,33 @@ export function FlatTransport({ large = false }: { large?: boolean } = {}) {
       data-large={large || undefined}
       className="tono-flat-transport flex items-center justify-center gap-2"
     >
-      <IconButton label="Karıştır" title="Karıştır (S)" pressed={shuffle} onClick={() => void toggleShuffle()}>
-        <Shuffle className="h-4 w-4" />
+      <IconButton label="Karıştır" title="Karıştır (S)" variant="secondary" className="cp-key" pressed={shuffle} onClick={() => void toggleShuffle()}>
+        <Shuffle aria-hidden="true" />
       </IconButton>
-      <IconButton label="Önceki" onClick={() => void prevTrack()}>
-        <SkipBack className="h-4 w-4" />
+      <IconButton label="Önceki" variant="secondary" className="cp-key" onClick={() => void prevTrack()}>
+        <SkipBack aria-hidden="true" />
       </IconButton>
       <IconButton
         label={isPlaying ? 'Duraklat' : 'Oynat'}
         variant="primary"
         size="lg"
-        shape="round"
+        className="cp-key cp-key--play"
         onClick={() => void togglePlay()}
       >
-        {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+        {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </IconButton>
-      <IconButton label="Sonraki" onClick={() => void nextTrack()}>
-        <SkipForward className="h-4 w-4" />
+      <IconButton label="Sonraki" variant="secondary" className="cp-key" onClick={() => void nextTrack()}>
+        <SkipForward aria-hidden="true" />
       </IconButton>
       <IconButton
         label={repeatLabel}
+        variant="secondary"
+        className="cp-key"
         title={`${repeatLabel} (R)`}
         pressed={repeatMode !== 'off'}
         onClick={() => void cycleRepeat()}
       >
-        {repeatMode === 'track' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
+        {repeatMode === 'track' ? <Repeat1 aria-hidden="true" /> : <Repeat aria-hidden="true" />}
       </IconButton>
     </div>
   );

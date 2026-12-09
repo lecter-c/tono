@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { Heart, ListOrdered, Repeat, Repeat1, Shuffle, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
-import { Button, IconButton } from '../ui/kit';
+import { IconButton } from '../ui/kit';
+import { HalftonePatch, Sticker } from '../comic';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
 import { ProgressBar } from './ProgressBar';
 import { VuMeterWidget } from './VuMeterWidget';
+import '../../styles/comic-player.css';
 
 interface TransportDockProps {
   onOpenStudio?: () => void;
@@ -82,87 +84,95 @@ export function TransportDock({
     </div>
   ) : null;
 
+  const statusColor =
+    connectionStatus === 'connecting' || connectionStatus === 'reconnecting'
+      ? 'cyan'
+      : isPlaying
+        ? 'red'
+        : mode === 'demo' && !currentTrack
+          ? 'cyan'
+          : 'yellow';
+  const statusSticker = (
+    <span className="cp-status">
+      <Sticker color={statusColor} rotate={-3}>
+        {statusLabel}
+      </Sticker>
+    </span>
+  );
+
   const queueButton = onOpenQueue ? (
-    <Button
-      size="sm"
+    <button
+      type="button"
+      className="cp-cell"
       onClick={onOpenQueue}
       data-testid="transport-queue-btn"
       aria-label="Sıra"
       title="Sıradaki Parçalar (Q)"
-      icon={<ListOrdered className="h-3.5 w-3.5 text-[var(--color-accent)]" />}
     >
-      <span>Sıra</span>
-      {queueCount > 0 && (
-        <span className="rounded-full bg-[var(--color-bg)] px-1.5 font-mono text-[10px] tabular-nums text-[var(--color-accent)]">
-          {queueCount}
-        </span>
-      )}
-    </Button>
+      <ListOrdered aria-hidden="true" />
+      <span className="cp-lbl">Sıra</span>
+      {queueCount > 0 && <span className="cp-count">{queueCount}</span>}
+    </button>
   ) : null;
 
   const eqButton = onOpenEq ? (
-    <IconButton
-      label="Yerel Ekolayzır"
+    <button
+      type="button"
+      className="cp-cell"
+      aria-label="Yerel Ekolayzır"
       title="Yerel 10 Bant EQ & Ses Araçları"
-      size="sm"
-      variant="secondary"
       onClick={onOpenEq}
     >
-      <SlidersVertical className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-    </IconButton>
+      <SlidersVertical aria-hidden="true" />
+      <span className="cp-lbl">EQ</span>
+    </button>
   ) : null;
 
   const muteButton = (
-    <Button
-      size="sm"
+    <button
+      type="button"
+      className="cp-cell"
       aria-label="Ses"
       title="Sessize al (M)"
       onClick={() => void toggleMute()}
-      icon={
-        muted || volume === 0 ? (
-          <VolumeX className="h-3.5 w-3.5" />
-        ) : (
-          <Volume2 className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-        )
-      }
     >
-      <span className="tabular-nums w-8 text-right">
-        {muted ? '0%' : `${Number((volume * 100).toFixed(1))}%`}
-      </span>
-    </Button>
+      {muted || volume === 0 ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+      <span className="cp-pct">{muted ? '0%' : `${Number((volume * 100).toFixed(1))}%`}</span>
+    </button>
   );
 
   const volumeSlider =
     !physical || volumeMode === '2d' || volumeMode === 'both' ? (
-      <Slider.Root
-        aria-label="Ses Seviyesi"
-        value={[muted ? 0 : Math.round(volume * 100)]}
-        min={0}
-        max={100}
-        step={1}
-        onValueChange={([v]) => void setVolume(v / 100)}
-        className={`relative flex h-5 touch-none items-center select-none ${
-          sideBySide ? 'min-w-16 flex-1' : 'w-24'
-        }`}
-      >
-        <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--color-surface-elevated)]">
-          <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
-        </Slider.Track>
-        <Slider.Thumb className="block h-3 w-3 rounded-full bg-[var(--color-accent)] shadow focus:outline-none" />
-      </Slider.Root>
+      <div className="cp-cell cp-cell--vol">
+        <Slider.Root
+          aria-label="Ses Seviyesi"
+          value={[muted ? 0 : Math.round(volume * 100)]}
+          min={0}
+          max={100}
+          step={1}
+          onValueChange={([v]) => void setVolume(v / 100)}
+          className="cp-vol"
+        >
+          <Slider.Track className="cp-vol__track">
+            <Slider.Range className="cp-vol__range" />
+          </Slider.Track>
+          <Slider.Thumb className="cp-vol__thumb" />
+        </Slider.Root>
+      </div>
     ) : null;
 
   const studioButton =
     !showTopBar && onOpenStudio ? (
-      <IconButton
-        label="Özelleştir"
+      <button
+        type="button"
+        className="cp-cell"
+        aria-label="Özelleştir"
         title="Özelleştir (C)"
-        size="sm"
-        variant="secondary"
         onClick={onOpenStudio}
       >
-        <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-      </IconButton>
+        <SlidersHorizontal aria-hidden="true" />
+        <span className="cp-lbl">Stüdyo</span>
+      </button>
     ) : null;
 
   const secondaryButtons = physical && secondaryMode === '2d';
@@ -176,25 +186,27 @@ export function TransportDock({
           animatedBorder ? 'deck-panel-animated' : ''
         }`}
       >
-        <div className="tono-np-source">
+        <div className="tono-np-source cp-source">
           <span className={`tono-np-dot ${isPlaying ? 'is-on' : ''}`} />
-          <span className="truncate font-medium text-[var(--color-text)]/80">{sourceLabel}</span>
-          <span>·</span>
-          <span className="shrink-0">{statusLabel}</span>
+          <span className="truncate">{sourceLabel}</span>
         </div>
 
         <div className="tono-np-hero" data-testid="now-playing-hero">
-          <div className="tono-np-heading">
-            <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal tono-np-titles">
-              <div title={currentTrack?.name} className="tono-np-title deck-glow-text">
-                {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
+          <div className="cp-cover">
+            <HalftonePatch position="tr" size={130} dot={1.8} color="var(--line, var(--ink))" opacity={0.22} />
+            {statusSticker}
+            <div className="tono-np-heading">
+              <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal tono-np-titles">
+                <div title={currentTrack?.name} className="tono-np-title">
+                  {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
+                </div>
+                <div className="tono-np-artist">
+                  {currentTrack ? currentTrack.artist : 'Başlamak için bir parçaya tıkla'}
+                </div>
+                {currentTrack?.album && <div className="tono-np-album">{currentTrack.album}</div>}
               </div>
-              <div className="tono-np-artist">
-                {currentTrack ? currentTrack.artist : 'Başlamak için bir parçaya tıkla'}
-              </div>
-              {currentTrack?.album && <div className="tono-np-album">{currentTrack.album}</div>}
+              {likeControls}
             </div>
-            {likeControls}
           </div>
         </div>
 
@@ -204,13 +216,13 @@ export function TransportDock({
 
         <div className="tono-np-transport tono-transport-engine">
           {secondaryButtons && (
-            <IconButton label="Karıştır" title="Karıştır (S)" pressed={shuffle} onClick={() => void toggleShuffle()}>
+            <IconButton label="Karıştır" title="Karıştır (S)" variant="secondary" className="cp-key" pressed={shuffle} onClick={() => void toggleShuffle()}>
               <Shuffle className="h-4 w-4" />
             </IconButton>
           )}
           <PlayerEngineHost large />
           {secondaryButtons && (
-            <IconButton label="Tekrarla" title="Tekrarla (R)" pressed={repeatMode !== 'off'} onClick={() => void cycleRepeat()}>
+            <IconButton label="Tekrarla" title="Tekrarla (R)" variant="secondary" className="cp-key" pressed={repeatMode !== 'off'} onClick={() => void cycleRepeat()}>
               {repeatMode === 'track' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
             </IconButton>
           )}
@@ -230,7 +242,7 @@ export function TransportDock({
           </section>
         )}
 
-        <div className="tono-np-tools tono-transport-tools">
+        <div className="tono-np-tools tono-transport-tools cp-tools" role="group" aria-label="Kontrol paneli">
           {queueButton}
           {eqButton}
           {muteButton}
@@ -250,32 +262,27 @@ export function TransportDock({
     >
       {/* Top strip: Photo-free Now Playing OLED/Editorial readout + ProgressBar */}
       <div className="mb-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-        <div className="deck-oled-readout flex min-w-0 items-center justify-between gap-3 md:w-80 md:shrink-0">
+        <div className="deck-oled-readout cp-readout flex min-w-0 items-center justify-between gap-3 md:w-80 md:shrink-0">
+          {statusSticker}
           <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0 flex-1">
-            <div className="mb-0.5 flex items-center gap-1.5 text-[10px] text-[var(--color-muted)]">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  isPlaying ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-muted)]/60'
-                }`}
-              />
-              <span className="truncate font-medium text-[var(--color-text)]/80">{sourceLabel}</span>
-              <span>·</span>
-              <span className="shrink-0">{statusLabel}</span>
-            </div>
             <div
               title={currentTrack?.name}
-              className="deck-glow-text line-clamp-1 text-sm font-semibold text-[var(--color-text)]"
+              className="cp-title"
             >
               {currentTrack ? currentTrack.name : 'Parça seçilmedi'}
             </div>
-            <div className="truncate text-xs text-[var(--color-muted)]">
+            <div className="cp-artist truncate">
               {currentTrack ? currentTrack.artist : 'Başlamak için bir parçaya tıkla'}
             </div>
-            {nextUp && (
-              <div className="mt-0.5 truncate text-[10px] text-[var(--color-muted)]/85">
-                Sıradaki: <span className="text-[var(--color-text)]/80">{nextUp.name}</span>
-              </div>
-            )}
+            <div className="cp-meta truncate">
+              {sourceLabel}
+              {nextUp && (
+                <>
+                  {' · Sıradaki: '}
+                  <span>{nextUp.name}</span>
+                </>
+              )}
+            </div>
           </div>
           {likeControls}
         </div>
@@ -292,6 +299,8 @@ export function TransportDock({
             <IconButton
               label="Karıştır"
               title="Karıştır (S)"
+              variant="secondary"
+              className="cp-key"
               pressed={shuffle}
               onClick={() => void toggleShuffle()}
             >
@@ -305,6 +314,8 @@ export function TransportDock({
             <IconButton
               label="Tekrarla"
               title="Tekrarla (R)"
+              variant="secondary"
+              className="cp-key"
               pressed={repeatMode !== 'off'}
               onClick={() => void cycleRepeat()}
             >
@@ -313,7 +324,7 @@ export function TransportDock({
           )}
         </div>
 
-        <div className="tono-transport-tools hidden shrink-0 items-center gap-2 sm:flex">
+        <div className="tono-transport-tools cp-tools" role="group" aria-label="Kontrol paneli">
           <VuMeterWidget />
           {queueButton}
           {eqButton}
