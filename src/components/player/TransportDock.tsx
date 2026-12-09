@@ -256,12 +256,12 @@ export function TransportDock({
 
   return (
     <footer
-      className={`deck-panel deck-transport-panel shrink-0 px-5 py-3 ${
+      className={`deck-panel deck-transport-panel cp-dock shrink-0 px-5 py-3 ${
         animatedBorder ? 'deck-panel-animated' : ''
       } ${floatingDock ? 'mx-auto w-full shadow-2xl' : 'w-full'}`}
     >
       {/* Top strip: Photo-free Now Playing OLED/Editorial readout + ProgressBar */}
-      <div className="mb-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+      <div className="cp-dock__top mb-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <div className="deck-oled-readout cp-readout flex min-w-0 items-center justify-between gap-3 md:w-80 md:shrink-0">
           {statusSticker}
           <div key={currentTrack?.id ?? 'idle'} className="deck-kinetic-reveal min-w-0 flex-1">
@@ -287,13 +287,13 @@ export function TransportDock({
           {likeControls}
         </div>
 
-        <div className="flex-1">
+        <div className="cp-dock__progress flex-1">
           <ProgressBar />
         </div>
       </div>
 
       {/* Bottom strip: Genuine 3D Three.js Transport Deck + optional 2D Shuffle/Repeat & Volume */}
-      <div className="tono-transport-controls flex min-w-0 flex-row items-center justify-center gap-3">
+      <div className="cp-dock__bottom tono-transport-controls flex min-w-0 flex-row items-center justify-center gap-3">
         <div className="tono-transport-engine flex min-w-0 flex-1 items-center justify-center gap-3">
           {secondaryButtons && (
             <IconButton

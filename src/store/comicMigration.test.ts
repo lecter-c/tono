@@ -30,6 +30,8 @@ describe('çizgi roman tasarım çağı geçişi', () => {
       expect(p.theme.surface.backgroundMode).toBe('paper');
       expect(p.theme.surface.panelBlur).toBe(0);
       expect(p.theme.layout.radius).toBe(4);
+      // 2D çizgi roman tuşları (FlatTransport); 3B yalnızca Stüdyo'dan 'Fiziksel' seçilirse.
+      expect(p.theme.design.material).toBe('flat');
       expect(normalizeThemeConfig(structuredClone(p.theme))).toEqual(p.theme);
     }
     const gece = BUILT_IN_PRESETS.find((p) => p.id === 'zine-gece')!;

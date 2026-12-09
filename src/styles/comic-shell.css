@@ -648,3 +648,108 @@
 :root[data-reduce-motion='true'] :is(.comic-caption__btn, .comic-hello__close, .comic-keys-toggle, .comic-side__item):is(:hover, :active) {
   transform: none;
 }
+
+/* ============================================================================
+   Tur 2: kompakt karşılama. Sola yaslı tek balon: gövde solda, eylemler tek
+   satır, kapatma tuşu balonun içinde sağ üstte. Masaüstü <= 120px, mobil <= 200px.
+   ============================================================================ */
+.comic-hello {
+  max-width: 880px;
+  margin: 0 0 2px;
+  transform: rotate(-0.3deg);
+}
+
+.comic-hello .comic-bubble {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.comic-hello .comic-bubble__content {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 18px;
+  padding: 20px 14% 28px 9%;
+}
+
+.comic-hello__body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.comic-hello__title {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.comic-hello__text {
+  margin: 4px 0 0;
+  max-width: 52ch;
+  font-size: 12px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.comic-hello__actions {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+:root:root:root .comic-hello__primary .tk-btn {
+  --tk-h: 40px;
+  --tk-pad: 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.comic-hello__actions .tk-btn,
+.comic-hello__link {
+  white-space: nowrap;
+}
+
+.comic-hello__close {
+  top: 22px;
+  right: 10.5%;
+  width: 30px;
+  height: 30px;
+  border-width: var(--ink-w, 3px);
+  box-shadow: 2px 2px 0 var(--line, var(--ink));
+}
+
+@media (max-width: 639px) {
+  .comic-hello {
+    max-width: none;
+  }
+  .comic-hello .comic-bubble__content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 18px 10% 24px 9%;
+  }
+  .comic-hello__title {
+    font-size: 24px;
+    padding-right: 30px;
+  }
+  .comic-hello__text {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .comic-hello__actions {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .comic-hello__primary .comic-burst {
+    display: none;
+  }
+  .comic-hello__close {
+    top: 16px;
+    right: 9%;
+  }
+}

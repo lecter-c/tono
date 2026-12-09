@@ -1744,6 +1744,7 @@ function makeZinePreset(id: string, name: string, c: ZineColors): ThemePreset {
       gap: 12,
       radius: 4,
       borderWidth: 3,
+      rowHeight: 40,
       progressStyle: 'block',
       shellDesign: DEFAULT_LAYOUT.shellDesign,
     },
@@ -1763,6 +1764,7 @@ function makeZinePreset(id: string, name: string, c: ZineColors): ThemePreset {
     },
     customCss: '',
   };
+  // design.material burada inferDesign ile 'flat' çıkar (paper zemin): FlatTransport/2D tuşlar; 3B isteyen Stüdyo'dan 'Fiziksel' seçer.
   return { id, name, builtIn: true, theme: withDesign(theme) };
 }
 

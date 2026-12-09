@@ -46,16 +46,16 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
       data-testid="getting-started-card"
       className="comic-hello"
     >
-      <button
-        type="button"
-        aria-label="Kartı kapat"
-        onClick={dismissOnboarding}
-        className="comic-hello__close"
-      >
-        <X className="h-4 w-4" strokeWidth={3} />
-      </button>
       <SpeechBubble variant="speech" tail="left" seed="hello-card">
-        <div className="min-w-0">
+        <button
+          type="button"
+          aria-label="Kartı kapat"
+          onClick={dismissOnboarding}
+          className="comic-hello__close"
+        >
+          <X className="h-4 w-4" strokeWidth={3} />
+        </button>
+        <div className="comic-hello__body min-w-0">
           <h2 className="comic-hello__title">Sahne senin.</h2>
           <p className="comic-hello__text">
             Müzik klasörünü göster ya da Spotify'ı bağla, gerisini biz hallederiz. Ctrl+K ile her şeyi arayabilirsin.
@@ -66,7 +66,7 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
             <Button variant="primary" size="lg" onClick={() => void handleAddMusic()}>
               Müzik klasörü ekle
             </Button>
-            <InkBurst color="yellow" size={46} rotate={10} seed="one">
+            <InkBurst color="yellow" size={36} rotate={10} seed="one">
               <span style={{ fontSize: '1rem' }}>1!</span>
             </InkBurst>
           </span>

@@ -1181,3 +1181,64 @@
     transition: none;
   }
 }
+
+/* ============================================================================
+   Tur 2: masaüstü dock'u tek kat, üç sütun
+   [şimdi çalan kart | ilerleme çubuğu üstte, tuşlar altta | kontrol şeridi]
+   Toplam yükseklik <= 170px. Mobil (<1024) yığılı düzeni korur.
+   ============================================================================ */
+@media (min-width: 1024px) {
+  :root .cp-dock {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'card prog tools'
+      'card keys tools';
+    align-items: center;
+    column-gap: 22px;
+    row-gap: 4px;
+    padding-block: 10px;
+  }
+
+  :root .cp-dock__top,
+  :root .cp-dock__bottom {
+    display: contents;
+  }
+
+  :root .cp-dock .cp-readout {
+    grid-area: card;
+    width: 100%;
+    margin: 6px 0 0;
+    padding: 20px 14px 8px;
+  }
+
+  :root .cp-dock .cp-readout .cp-title {
+    font-size: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :root .cp-dock .cp-dock__progress {
+    grid-area: prog;
+    min-width: 0;
+  }
+
+  :root .cp-dock .tono-transport-engine {
+    grid-area: keys;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  :root .cp-dock .cp-tools {
+    grid-area: tools;
+    align-self: center;
+  }
+}
+
+/* Dar masaüstünde VU kadranları şeritten çıkar; ilerleme çubuğuna yer kalsın. */
+@media (min-width: 1024px) and (max-width: 1179px) {
+  :root:root:root .cp-dock .cp-vu[data-auto] {
+    display: none;
+  }
+}

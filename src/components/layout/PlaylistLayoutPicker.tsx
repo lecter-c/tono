@@ -48,7 +48,7 @@ export function PlaylistLayoutPicker({ value, onChange }: { value: PlaylistBarMo
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <IconButton label="Liste yerleşimi" size="sm" variant="secondary" shape="round"><LayoutGrid className="h-3.5 w-3.5" /></IconButton>
+        <IconButton label="Liste yerleşimi" size="sm" variant="secondary"><LayoutGrid className="h-3.5 w-3.5" /></IconButton>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content ref={content} align="end" sideOffset={6} onKeyDown={onKeyDown} className="tono-layout-popover"

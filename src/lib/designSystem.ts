@@ -323,8 +323,9 @@ export function inferDesign(theme: Omit<ThemeConfig, 'design'>): DesignConfig {
 
   const glow: DesignGlow = !theme.glow.enabled ? 'none' : theme.glow.intensity >= 0.6 ? 'neon' : 'subtle';
 
+  // Çizgi roman (kâğıt zemin) dili 2D tuşlarla gelir: pushable3d burada CSS tuş stilidir, 3B oynatıcı değil.
   const material: DesignMaterial =
-    theme.surface.uiButtonStyle === 'pushable3d'
+    theme.surface.uiButtonStyle === 'pushable3d' && theme.surface.backgroundMode !== 'paper'
       ? 'physical'
       : theme.surface.panelBlur >= 10 || theme.surface.uiButtonStyle === 'liquidGlass'
         ? 'glass'

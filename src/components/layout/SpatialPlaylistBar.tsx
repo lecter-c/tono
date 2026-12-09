@@ -12,6 +12,7 @@ import { PlaylistContextMenu, type PlaylistMenuTarget } from './PlaylistContextM
 import { PlaylistLayoutPicker } from './PlaylistLayoutPicker';
 import { PlaylistStageCard, type PlaylistCardVariant } from './PlaylistStageCard';
 import { usePlaylistSource, type PlaylistCardItem } from './usePlaylistSource';
+import { Sticker } from '../comic/Sticker';
 import { CoverPicker, type CoverTarget } from '../covers/CoverPicker';
 import { useResolvedCover } from '../covers/useResolvedCover';
 import { coverKeyFor } from '../../store/playlistCoverStore';
@@ -179,7 +180,8 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
       aria-label={source === 'local' ? 'Yerel Çalma Listeleri' : 'Çalma Listeleri'}
       onWheel={onWheel} className={`tono-playlist-stage tono-playlist-${mode}`} onKeyDown={onKeyDown}>
       <div className="tono-playlist-toolbar">
-        <span className="tono-meta-label truncate">{source === 'local' ? 'Yerel Listeler' : 'Çalma Listeleri'}</span>
+        <h2 className="tono-shelf-title">{source === 'local' ? 'YEREL' : 'LİSTELER'}</h2>
+        <Sticker color="yellow" rotate={-2} comic className="tono-shelf-count">{count} LİSTE</Sticker>
         <div className="ml-auto flex min-w-0 items-center gap-1">
           {savedOrder && savedOrder.length > 0 && <button type="button" aria-label="Sıralamayı sıfırla" title="Sıralamayı sıfırla" onClick={() => { resetPlaylistOrder(source); setAnnouncement('Sıralama sıfırlandı'); }} className="tono-stage-tool"><RotateCcw className="h-3.5 w-3.5" /></button>}
           <button type="button" aria-label="Çalma listesi bul" title="Liste bul" onClick={() => setFilterOpen((v) => !v)} className="tono-stage-tool"><Search className="h-3.5 w-3.5" /></button>

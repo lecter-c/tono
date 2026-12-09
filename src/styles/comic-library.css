@@ -532,7 +532,7 @@
   letter-spacing: 0.05em;
   line-height: 1.4;
   color: var(--paper-white);
-  background: var(--c-red);
+  background: color-mix(in srgb, var(--c-red) 82%, var(--ink));
   border: var(--ink-w-thin) solid var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
   transform: rotate(-3deg);
@@ -1194,4 +1194,67 @@
   .cl-toolbar--wrap .cl-tool--filter {
     flex: 0 0 200px;
   }
+}
+
+/* ============================================================================
+   Tur 2: dikey bütçe. Geniş panelde başlık + sticker + araç çubuğu tek satır,
+   sütun başlığı kompakt. Dar panelde (ve mobilde) iki satırlı düzen korunur.
+   ============================================================================ */
+.deck-library-panel {
+  container-type: inline-size;
+  container-name: libpanel;
+}
+
+:root:root .cl-head-row {
+  min-height: 28px;
+  height: 28px;
+  font-size: 0.72rem;
+}
+
+@container libpanel (min-width: 760px) {
+  .cl-head:not(.cl-head--search) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'top tools' 'rule rule';
+    align-items: center;
+    column-gap: 18px;
+    padding: 8px 20px 4px;
+  }
+  .cl-head:not(.cl-head--search) > .cl-head__top {
+    grid-area: top;
+  }
+  .cl-head:not(.cl-head--search) > .cl-toolbar {
+    grid-area: tools;
+    justify-self: end;
+    width: min(100%, 640px);
+    margin-top: 0;
+  }
+  .cl-head:not(.cl-head--search) > .cl-toolbar.cl-toolbar--wrap {
+    width: auto;
+    padding: 0 4px 4px 0;
+  }
+  .cl-head:not(.cl-head--search) > .cl-toolbar .cl-tool {
+    min-height: 36px;
+  }
+  .cl-head:not(.cl-head--search) > .cl-head__rule {
+    grid-area: rule;
+    height: 6px;
+    margin-top: 2px;
+  }
+  :root:root .cl-title {
+    font-size: 31px;
+  }
+  .cl-title__band {
+    padding: 2px 14px 1px;
+    box-shadow: 3px 3px 0 var(--cl-edge);
+  }
+  .cl-count {
+    font-size: 0.85rem;
+  }
+}
+
+/* Aktif satır sarı zemin: Gece Baskısı'nda krem metin/ikon okunmaz; sabit mürekkep. */
+:root:root .cl-row--active .cl-act,
+:root:root .cl-row--active .cl-act:hover:not(:disabled) {
+  color: var(--ink);
 }
