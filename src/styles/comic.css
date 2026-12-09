@@ -26,9 +26,11 @@
 
   /* Kontur rengi: tema border'ı (--line) varsa o, yoksa mürekkep */
   --edge: var(--line, var(--ink));
-  --shadow-hard-sm: 3px 3px 0 var(--line, var(--ink));
-  --shadow-hard: 5px 5px 0 var(--line, var(--ink));
-  --shadow-hard-lg: 8px 8px 0 var(--line, var(--ink));
+  /* Gölge ölçeği (Stüdyo > Gölge): 0 yok / 1 sert / 1.6 kalın; lib/comicShadow.ts yazar */
+  --shadow-scale: 1;
+  --shadow-hard-sm: calc(3px * var(--shadow-scale)) calc(3px * var(--shadow-scale)) 0 var(--line, var(--ink));
+  --shadow-hard: calc(5px * var(--shadow-scale)) calc(5px * var(--shadow-scale)) 0 var(--line, var(--ink));
+  --shadow-hard-lg: calc(8px * var(--shadow-scale)) calc(8px * var(--shadow-scale)) 0 var(--line, var(--ink));
 
   --font-comic: "Bangers", "Impact", "Arial Narrow Bold", system-ui, sans-serif;
   --font-ui: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -294,7 +296,7 @@ body {
 :root:root:root .uiverse-btn:hover:not(:disabled) {
   transform: translate(-1px, -1px);
   border-color: var(--line, var(--ink));
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: calc(4px * var(--shadow-scale)) calc(4px * var(--shadow-scale)) 0 var(--line, var(--ink));
 }
 
 /* Active: gölgenin içine gömül */

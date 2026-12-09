@@ -24,6 +24,9 @@ function ColorGrid({ items }: { items: Array<{ key: keyof ColorsConfig; label: s
   );
 }
 
+/** Çizgi roman dilinde ışıma yok (comic.css nötrler); kart gizli, kayıtlı glow verisi korunur. */
+const SHOW_GLOW_CONTROLS = false;
+
 export function DesignTab({ searchQuery }: { searchQuery: string }) {
   const theme = useThemeStore((s) => s.theme);
   const customPresets = useThemeStore((s) => s.customPresets);
@@ -45,7 +48,7 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
 
   return (
     <div className="space-y-3">
-      <StudioCard title="Tasarım dili" searchQuery={searchQuery} keywords="tasarım ton vurgu malzeme köşe yoğunluk ışıma yazı ikilisi">
+      <StudioCard title="Tasarım dili" searchQuery={searchQuery} keywords="tasarım ton vurgu malzeme baskı köşe yoğunluk gölge yazı ikilisi">
         <DesignControls />
       </StudioCard>
 
@@ -83,6 +86,7 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
         <ColorGrid items={DECK_COLORS} />
       </StudioCard>
 
+      {SHOW_GLOW_CONTROLS && (
       <StudioCard title="Glow & Işık Yayılımı" defaultOpen={false} searchQuery={searchQuery} keywords="glow parlama emisyon" onReset={() => resetThemeSection('glow')}>
         <ToggleRow label="Glow (Parlama) Açık" checked={theme.glow.enabled} onChange={(checked) => setGlow({ enabled: checked })} />
         <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs">
@@ -93,6 +97,7 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
         <SliderRow label="Glow Yayılımı" valueText={`${theme.glow.spread}px`} value={theme.glow.spread} min={4} max={48} step={2} onChange={(v) => setGlow({ spread: v })} />
         <SliderRow label="3D Tuş Işık Emisyonu" valueText={theme.glow.emissive3D.toFixed(2)} value={theme.glow.emissive3D} min={0} max={2} step={0.05} onChange={(v) => setGlow({ emissive3D: v })} />
       </StudioCard>
+      )}
 
       <StudioCard title="Yazı Tipi & Tipografi" searchQuery={searchQuery} keywords="font yazı tipi ölçek harf aralığı" onReset={() => resetThemeSection('typography')}>
         <div className="grid grid-cols-1 gap-1.5">

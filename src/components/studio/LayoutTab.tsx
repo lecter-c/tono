@@ -31,7 +31,7 @@ export function LayoutTab({ searchQuery }: { searchQuery: string }) {
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">Sahne Animasyonu (Çalma listesi · Sahne modu)</div>
           <OptionGrid options={CAROUSEL_OPTIONS} value={theme.layout.carouselAnimation} onChange={(carouselAnimation) => setLayout({ carouselAnimation })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">İlerleme Çubuğu</div>
-          <OptionGrid options={PROGRESS_OPTIONS} value={theme.layout.progressStyle} onChange={(progressStyle) => setLayout({ progressStyle })} />
+          <OptionGrid options={PROGRESS_OPTIONS.filter((o) => o.value !== 'neon')} value={theme.layout.progressStyle} onChange={(progressStyle) => setLayout({ progressStyle })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">Zen Sahne Ölçeği</div>
           <OptionGrid cols={3} options={ZEN_SCALE_OPTIONS} value={theme.layout.zenScale} onChange={(zenScale) => setLayout({ zenScale })} />
           <div className="pt-1 text-[11px] text-[var(--color-muted)]">Dock VU Göstergesi (Simülasyon)</div>

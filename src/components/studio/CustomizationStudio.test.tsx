@@ -117,9 +117,9 @@ describe('CustomizationStudio', () => {
 
 /** Yeniden gruplamadan önceki tüm StudioCard başlıkları, yeni sekmelerine göre. */
 const CARD_TITLES_BY_TAB: Record<string, string[]> = {
-  Tasarım: ['Tasarım dili', 'Tema Galerisi', 'Kendi Temanı Kaydet & Otomasyon', 'Arayüz & 3D Renk Paleti', 'Glow & Işık Yayılımı', 'Yazı Tipi & Tipografi'],
+  Tasarım: ['Tasarım dili', 'Tema Galerisi', 'Kendi Temanı Kaydet & Otomasyon', 'Arayüz & 3D Renk Paleti', 'Yazı Tipi & Tipografi'],
   Düzen: ['Düzen şablonları', 'Yerleşim & Çark Animasyonu', 'Liste Sahnesi & Ekran Netliği', 'Pencere Geometrisi (Hyprland)', 'Görünürlük Anahtarları'],
-  Görsel: ['Özgün Arayüz Tasarımı', 'Arka Plan Efektleri', 'Vitrin 3D Objeleri & Görselleştirici', 'Cam, Opaklık & Film Dokusu', 'Uiverse Arayüz Stilleri'],
+  Görsel: ['Özgün Arayüz Tasarımı', 'Arka Plan Efektleri', 'Vitrin 3D Objeleri & Görselleştirici', 'Opaklık & Film Dokusu', 'Uiverse Arayüz Stilleri'],
   Oynatıcı: ['Hızlı 3D Donanım Kitleri', '3D Tuş Ailesi Galerisi', '3D Tuş Şekli', '3D Yüzey Materyali', 'Sembol, Kenar Işığı & Alt Tabla', 'Fizik, Ses & Sahne Işığı'],
   Gelişmiş: ['Canlı Özel CSS & JSON', 'Yedekle & Geri Yükle'],
 };

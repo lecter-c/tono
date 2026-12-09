@@ -87,7 +87,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ayar ara (örn: rocker, blur, font, ışık, kısayol)..."
+                placeholder="Ayar ara (örn: rocker, font, renk, kısayol)..."
                 className="tm-search__input"
               />
               {searchQuery && (

@@ -1,25 +1,21 @@
 import type { ReactNode } from 'react';
 import { useThemeStore } from '../../store/themeStore';
 import { Segmented } from '../ui/kit';
-import { FONT_PAIRS, FONT_PAIR_IDS } from '../../lib/designSystem';
+import { FONT_PAIRS, FONT_PAIR_IDS, displayMaterial, displayTone, type UiMaterial, type UiTone } from '../../lib/designSystem';
+import { COMIC_SHADOW_OPTIONS, useComicShadowStore } from '../../lib/comicShadow';
 import type {
   DesignCorners,
   DesignDensity,
-  DesignGlow,
-  DesignMaterial,
-  DesignTone,
   FontPairId,
 } from '../../types/theme';
 
-const TONES: Array<{ value: DesignTone; label: string }> = [
-  { value: 'dark', label: 'Koyu' },
-  { value: 'oled', label: 'OLED' },
-  { value: 'light', label: 'Açık' },
+const TONES: Array<{ value: UiTone; label: string }> = [
+  { value: 'light', label: 'Kağıt (açık)' },
+  { value: 'dark', label: 'Gece (koyu)' },
 ];
-const MATERIALS: Array<{ value: DesignMaterial; label: string }> = [
-  { value: 'flat', label: 'Düz' },
-  { value: 'glass', label: 'Cam' },
-  { value: 'physical', label: 'Fiziksel' },
+const MATERIALS: Array<{ value: UiMaterial; label: string }> = [
+  { value: 'flat', label: 'Baskı' },
+  { value: 'physical', label: '3D Tuş' },
 ];
 const CORNERS: Array<{ value: DesignCorners; label: string }> = [
   { value: 'sharp', label: 'Keskin' },
@@ -31,11 +27,8 @@ const DENSITIES: Array<{ value: DesignDensity; label: string }> = [
   { value: 'normal', label: 'Normal' },
   { value: 'comfortable', label: 'Rahat' },
 ];
-const GLOWS: Array<{ value: DesignGlow; label: string }> = [
-  { value: 'none', label: 'Yok' },
-  { value: 'subtle', label: 'Hafif' },
-  { value: 'neon', label: 'Neon' },
-];
+// Çizgi roman dilinde "Çizgi Roman" ilk sırada ve önerilen.
+const FONT_ORDER: FontPairId[] = ['comic', ...FONT_PAIR_IDS.filter((id) => id !== 'comic')];
 
 const ACCENT_SWATCHES: Array<{ value: string; label: string }> = [
   { value: '#ef4444', label: 'Kırmızı' },
@@ -91,11 +84,14 @@ export function DesignControls() {
   const design = useThemeStore((s) => s.theme.design);
   const setDesign = useThemeStore((s) => s.setDesign);
 
-  const fontOptions = FONT_PAIR_IDS.map((id) => ({ value: id, label: FONT_PAIRS[id].label }));
+  const shadow = useComicShadowStore((s) => s.shadow);
+  const setShadow = useComicShadowStore((s) => s.setShadow);
+
+  const fontOptions = FONT_ORDER.map((id) => ({ value: id, label: FONT_PAIRS[id].label }));
 
   return (
     <div className="space-y-3">
-      <SegmentedRadio label="Ton" options={TONES} value={design.tone} onChange={(tone) => setDesign({ tone })} />
+      <SegmentedRadio<UiTone> label="Ton" options={TONES} value={displayTone(design.tone)} onChange={(tone) => setDesign({ tone })} />
 
       <Row label="Vurgu">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -125,10 +121,10 @@ export function DesignControls() {
         </div>
       </Row>
 
-      <SegmentedRadio label="Malzeme" options={MATERIALS} value={design.material} onChange={(material) => setDesign({ material })} />
+      <SegmentedRadio<UiMaterial> label="Malzeme" options={MATERIALS} value={displayMaterial(design.material)} onChange={(material) => setDesign({ material })} />
       <SegmentedRadio label="Köşeler" options={CORNERS} value={design.corners} onChange={(corners) => setDesign({ corners })} />
       <SegmentedRadio label="Yoğunluk" options={DENSITIES} value={design.density} onChange={(density) => setDesign({ density })} />
-      <SegmentedRadio label="Işıma" options={GLOWS} value={design.glow} onChange={(glow) => setDesign({ glow })} />
+      <SegmentedRadio label="Gölge" options={COMIC_SHADOW_OPTIONS} value={shadow} onChange={setShadow} />
       <SegmentedRadio<FontPairId>
         label="Yazı"
         options={fontOptions}
@@ -140,6 +136,7 @@ export function DesignControls() {
               Aa
             </span>
             <span className="text-[10px]">{opt.label}</span>
+            {opt.value === 'comic' && <span className="text-[9px] uppercase tracking-[0.08em]">Önerilen</span>}
           </span>
         )}
       />

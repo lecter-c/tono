@@ -7,6 +7,7 @@ import './index.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { usePlayerStore } from './store/playerStore';
+import './lib/comicShadow';
 
 if (
   typeof navigator !== 'undefined' &&

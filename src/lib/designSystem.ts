@@ -29,6 +29,18 @@ export const FONT_PAIRS: Record<FontPairId, { label: string; display: string; bo
   comic: { label: 'Çizgi Roman', display: 'Bangers', body: 'Archivo Variable', mono: 'Archivo Variable' },
 };
 
+/** Stüdyo'da gösterilen sadeleştirilmiş ton: kayıtlı 'oled' değeri "Gece" (dark) görünür; veri değişmez. */
+export type UiTone = 'light' | 'dark';
+export function displayTone(tone: DesignTone): UiTone {
+  return tone === 'light' ? 'light' : 'dark';
+}
+
+/** Stüdyo'da gösterilen malzeme: kayıtlı 'glass' değeri "Baskı" (flat) görünür; veri ancak kullanıcı değiştirince yazılır. */
+export type UiMaterial = 'flat' | 'physical';
+export function displayMaterial(material: DesignMaterial): UiMaterial {
+  return material === 'physical' ? 'physical' : 'flat';
+}
+
 export const DESIGN_TONES: readonly DesignTone[] = ['dark', 'oled', 'light'];
 export const DESIGN_MATERIALS: readonly DesignMaterial[] = ['flat', 'glass', 'physical'];
 export const DESIGN_CORNERS: readonly DesignCorners[] = ['sharp', 'soft', 'round'];
