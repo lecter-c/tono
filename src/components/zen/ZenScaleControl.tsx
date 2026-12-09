@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import * as Slider from '@radix-ui/react-slider';
 import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
@@ -29,6 +29,16 @@ export function ZenScaleControl({
   const resetScaleForMode = useZenPreferencesStore((s) => s.resetScaleForMode);
 
   const pct = Math.round(scale * 100);
+
+  const callbacksRef = useRef({ onOpenChange, onDraggingChange });
+  callbacksRef.current = { onOpenChange, onDraggingChange };
+  useEffect(
+    () => () => {
+      callbacksRef.current.onOpenChange?.(false);
+      callbacksRef.current.onDraggingChange?.(false);
+    },
+    [],
+  );
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);

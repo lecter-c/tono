@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME } from '../data/presets';
 import { applyDesign } from '../lib/designSystem';
-import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson } from '../lib/theme-css';
+import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson, sanitizeCustomCss } from '../lib/theme-css';
 import type {
   AutoThemeConfig,
   ColorsConfig,
@@ -17,6 +17,37 @@ import type {
 
 const STORAGE_KEY = 'deck.theme.v2';
 const LEGACY_STORAGE_KEY = 'deck.theme.v1';
+
+export type AutoThemeSlot = 'day' | 'night';
+
+/** Saat gündüz diliminde mi? Gece yarısını saran aralıkları destekler. */
+export function isDayHour(hour: number, dayStart: number, nightStart: number): boolean {
+  if (dayStart === nightStart) return true;
+  if (dayStart < nightStart) return hour >= dayStart && hour < nightStart;
+  return hour >= dayStart || hour < nightStart;
+}
+
+function clampHour(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(23, Math.max(0, Math.trunc(value)));
+}
+
+function sanitizeAutoTheme(raw: Partial<AutoThemeConfig> | null | undefined): AutoThemeConfig {
+  const src = raw ?? {};
+  return {
+    enabled: Boolean(src.enabled),
+    dayPresetId:
+      typeof src.dayPresetId === 'string' && src.dayPresetId
+        ? src.dayPresetId
+        : DEFAULT_AUTO_THEME.dayPresetId,
+    nightPresetId:
+      typeof src.nightPresetId === 'string' && src.nightPresetId
+        ? src.nightPresetId
+        : DEFAULT_AUTO_THEME.nightPresetId,
+    dayStartHour: clampHour(src.dayStartHour, DEFAULT_AUTO_THEME.dayStartHour),
+    nightStartHour: clampHour(src.nightStartHour, DEFAULT_AUTO_THEME.nightStartHour),
+  };
+}
 
 const DEFAULT_AUTO_THEME: AutoThemeConfig = {
   enabled: false,
@@ -34,12 +65,15 @@ interface PersistedThemeState {
   favoritePresetIds: string[];
   recentPresetIds: string[];
   preserveLayoutOnPreset: boolean;
+  /** Otomatik temanın en son uygulandığı dilim; null = bir sonraki tikte uygula. */
+  lastAutoSlot: AutoThemeSlot | null;
 }
 
-function loadPersisted(): PersistedThemeState {
+function loadPersisted(rawOverride?: string): PersistedThemeState {
   try {
     const raw =
-      typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+      rawOverride ??
+      (typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null);
     if (!raw && typeof localStorage !== 'undefined') {
       // One-time Spatial UI migration from v1: preserve user colors/fonts/glow/3D & customPresets,
       // while upgrading layout/surface to the new Spatial UI defaults.
@@ -80,6 +114,7 @@ function loadPersisted(): PersistedThemeState {
             favoritePresetIds: [],
             recentPresetIds: [],
             preserveLayoutOnPreset: true,
+            lastAutoSlot: null,
           };
         }
       }
@@ -93,6 +128,7 @@ function loadPersisted(): PersistedThemeState {
         favoritePresetIds: [],
         recentPresetIds: [],
         preserveLayoutOnPreset: true,
+        lastAutoSlot: null,
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedThemeState>;
@@ -116,20 +152,10 @@ function loadPersisted(): PersistedThemeState {
     const preserveLayoutOnPreset =
       typeof parsed.preserveLayoutOnPreset === 'boolean' ? parsed.preserveLayoutOnPreset : true;
     const autoTheme: AutoThemeConfig = parsed.autoTheme
-      ? {
-          enabled: Boolean(parsed.autoTheme.enabled),
-          dayPresetId: parsed.autoTheme.dayPresetId || DEFAULT_AUTO_THEME.dayPresetId,
-          nightPresetId: parsed.autoTheme.nightPresetId || DEFAULT_AUTO_THEME.nightPresetId,
-          dayStartHour:
-            typeof parsed.autoTheme.dayStartHour === 'number'
-              ? parsed.autoTheme.dayStartHour
-              : DEFAULT_AUTO_THEME.dayStartHour,
-          nightStartHour:
-            typeof parsed.autoTheme.nightStartHour === 'number'
-              ? parsed.autoTheme.nightStartHour
-              : DEFAULT_AUTO_THEME.nightStartHour,
-        }
+      ? sanitizeAutoTheme(parsed.autoTheme)
       : { ...DEFAULT_AUTO_THEME };
+    const lastAutoSlot: AutoThemeSlot | null =
+      parsed.lastAutoSlot === 'day' || parsed.lastAutoSlot === 'night' ? parsed.lastAutoSlot : null;
     return {
       theme,
       activePresetId: typeof parsed.activePresetId === 'string' ? parsed.activePresetId : null,
@@ -138,6 +164,7 @@ function loadPersisted(): PersistedThemeState {
       favoritePresetIds,
       recentPresetIds,
       preserveLayoutOnPreset,
+      lastAutoSlot,
     };
   } catch {
     return {
@@ -148,6 +175,7 @@ function loadPersisted(): PersistedThemeState {
       favoritePresetIds: [],
       recentPresetIds: [],
       preserveLayoutOnPreset: true,
+      lastAutoSlot: null,
     };
   }
 }
@@ -170,6 +198,7 @@ export interface ThemeStoreState {
   favoritePresetIds: string[];
   recentPresetIds: string[];
   preserveLayoutOnPreset: boolean;
+  lastAutoSlot: AutoThemeSlot | null;
   pastThemes: ThemeConfig[];
   futureThemes: ThemeConfig[];
   setDesign: (patch: Partial<DesignConfig>) => void;
@@ -190,7 +219,7 @@ export interface ThemeStoreState {
   resetThemeSection: (section: 'colors' | 'glow' | 'typography' | 'controls3D' | 'layout' | 'surface') => void;
   saveCustomPreset: (name: string) => ThemePreset;
   deleteCustomPreset: (presetId: string) => void;
-  importThemeJson: (raw: string) => { ok: boolean; error?: string };
+  importThemeJson: (raw: string) => { ok: boolean; error?: string; warning?: string };
   exportThemeJson: () => string;
   resetTheme: () => void;
 }
@@ -206,18 +235,28 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       pastThemes?: ThemeConfig[];
       futureThemes?: ThemeConfig[];
     },
-    recordHistory = false
+    recordHistory: boolean | 'force' = false
   ) => {
     const cur = get();
     let nextPast = partial.pastThemes ?? cur.pastThemes;
     let nextFuture = partial.futureThemes ?? cur.futureThemes;
 
-    if (recordHistory && partial.theme) {
+    const unchangedForce =
+      recordHistory === 'force' &&
+      !!partial.theme &&
+      JSON.stringify(partial.theme) === JSON.stringify(cur.theme);
+
+    if (recordHistory && partial.theme && !unchangedForce) {
       const now = Date.now();
-      if (now - lastHistoryPushAt > 350 || nextPast.length === 0) {
+      if (recordHistory === 'force') {
         nextPast = [...cur.pastThemes, structuredClone(cur.theme)].slice(-25);
+        lastHistoryPushAt = 0; // sonraki ayar değişikliği kendi kaydını açabilsin
+      } else {
+        if (now - lastHistoryPushAt > 350 || nextPast.length === 0) {
+          nextPast = [...cur.pastThemes, structuredClone(cur.theme)].slice(-25);
+        }
+        lastHistoryPushAt = now;
       }
-      lastHistoryPushAt = now;
       nextFuture = [];
     }
 
@@ -233,6 +272,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         partial.preserveLayoutOnPreset !== undefined
           ? partial.preserveLayoutOnPreset
           : cur.preserveLayoutOnPreset,
+      lastAutoSlot: partial.lastAutoSlot !== undefined ? partial.lastAutoSlot : cur.lastAutoSlot,
     };
     applyThemeToDocument(nextPersisted.theme);
     persistState(nextPersisted);
@@ -241,6 +281,39 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       pastThemes: nextPast,
       futureThemes: nextFuture,
     });
+  };
+
+  const applyPresetInternal = (presetId: string, recordHistory: boolean) => {
+    const { customPresets, theme: curTheme, preserveLayoutOnPreset, recentPresetIds } = get();
+    const preset = [...BUILT_IN_PRESETS, ...customPresets].find((p) => p.id === presetId);
+    if (!preset) return;
+    const nextTheme = structuredClone(preset.theme);
+    if (preserveLayoutOnPreset) {
+      nextTheme.layout = {
+        ...nextTheme.layout,
+        listDockPosition: curTheme.layout.listDockPosition,
+        sidebarPosition: curTheme.layout.sidebarPosition,
+        sidebarWidth: curTheme.layout.sidebarWidth,
+        floatingDock: curTheme.layout.floatingDock,
+        showTopBar: curTheme.layout.showTopBar,
+        showRowIndex: curTheme.layout.showRowIndex,
+        showArtist: curTheme.layout.showArtist,
+        showDuration: curTheme.layout.showDuration,
+        showFilterBar: curTheme.layout.showFilterBar,
+        showShortcutGuide: curTheme.layout.showShortcutGuide,
+        zenScale: curTheme.layout.zenScale,
+      };
+    }
+    const nextRecents = [preset.id, ...recentPresetIds.filter((id) => id !== preset.id)].slice(0, 6);
+    commit(
+      {
+        theme: nextTheme,
+        activePresetId: preset.id,
+        customPresets,
+        recentPresetIds: nextRecents,
+      },
+      recordHistory ? 'force' : false
+    );
   };
 
   return {
@@ -321,51 +394,58 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
     },
 
     setAutoTheme: (patch) => {
-      const nextAuto = { ...get().autoTheme, ...patch };
-      commit({ autoTheme: nextAuto });
-      if (nextAuto.enabled) {
-        get().applyAutoThemeForHour(new Date().getHours());
+      const prevAuto = get().autoTheme;
+      const nextAuto = sanitizeAutoTheme({ ...prevAuto, ...patch });
+      const changed = (Object.keys(nextAuto) as (keyof AutoThemeConfig)[]).some(
+        (k) => nextAuto[k] !== prevAuto[k]
+      );
+      if (!nextAuto.enabled) {
+        commit({ autoTheme: nextAuto, ...(changed ? { lastAutoSlot: null } : {}) });
+        return;
       }
+      if (!changed) {
+        commit({ autoTheme: nextAuto });
+        get().applyAutoThemeForHour(new Date().getHours());
+        return;
+      }
+      // Ayar değişti: preset'i yalnızca açılışta, dilim değiştiğinde ya da dilimin preset'i değiştiğinde uygula;
+      // aksi halde kullanıcının o dilimdeki elle ayarlarını ezme.
+      const hour = new Date().getHours();
+      const slot: AutoThemeSlot = isDayHour(hour, nextAuto.dayStartHour, nextAuto.nightStartHour)
+        ? 'day'
+        : 'night';
+      const prevSlot: AutoThemeSlot = isDayHour(hour, prevAuto.dayStartHour, prevAuto.nightStartHour)
+        ? 'day'
+        : 'night';
+      const targetId = slot === 'day' ? nextAuto.dayPresetId : nextAuto.nightPresetId;
+      const prevTargetId = slot === 'day' ? prevAuto.dayPresetId : prevAuto.nightPresetId;
+      // Zamanlayıcı henüz uygulamamışken sınır geçilmiş olabilir: kayıtlı dilim varsa onunla kıyasla.
+      const lastSlot = get().lastAutoSlot;
+      const slotChanged = lastSlot !== null ? lastSlot !== slot : prevSlot !== slot;
+      const shouldApply = !prevAuto.enabled || slotChanged || targetId !== prevTargetId;
+      // autoTheme + lastAutoSlot tek commit ile yazılır.
+      commit({ autoTheme: nextAuto, lastAutoSlot: slot });
+      if (shouldApply && targetId) applyPresetInternal(targetId, false);
     },
 
     applyAutoThemeForHour: (hour) => {
-      const { autoTheme, activePresetId } = get();
+      const { autoTheme, lastAutoSlot } = get();
       if (!autoTheme.enabled) return;
-      const isDay = hour >= autoTheme.dayStartHour && hour < autoTheme.nightStartHour;
-      const targetId = isDay ? autoTheme.dayPresetId : autoTheme.nightPresetId;
-      if (targetId && targetId !== activePresetId) {
-        get().applyPreset(targetId);
+      const slot = isDayHour(hour, autoTheme.dayStartHour, autoTheme.nightStartHour) ? 'day' : 'night';
+      if (slot === lastAutoSlot) return;
+      // Kayıt yok (eski kayıt / yükseltme / geri yükleme): mevcut temayı ezme, yalnızca dilimi kaydet.
+      if (lastAutoSlot === null) {
+        commit({ lastAutoSlot: slot });
+        return;
       }
+      // Dilim değişti: uygula.
+      const targetId = slot === 'day' ? autoTheme.dayPresetId : autoTheme.nightPresetId;
+      if (targetId) applyPresetInternal(targetId, false);
+      commit({ lastAutoSlot: slot });
     },
 
     applyPreset: (presetId) => {
-      const { customPresets, theme: curTheme, preserveLayoutOnPreset, recentPresetIds } = get();
-      const preset = [...BUILT_IN_PRESETS, ...customPresets].find((p) => p.id === presetId);
-      if (!preset) return;
-      const nextTheme = structuredClone(preset.theme);
-      if (preserveLayoutOnPreset) {
-        nextTheme.layout = {
-          ...nextTheme.layout,
-          listDockPosition: curTheme.layout.listDockPosition,
-          sidebarPosition: curTheme.layout.sidebarPosition,
-          sidebarWidth: curTheme.layout.sidebarWidth,
-          floatingDock: curTheme.layout.floatingDock,
-          showTopBar: curTheme.layout.showTopBar,
-          showRowIndex: curTheme.layout.showRowIndex,
-          showArtist: curTheme.layout.showArtist,
-          showDuration: curTheme.layout.showDuration,
-          showFilterBar: curTheme.layout.showFilterBar,
-          showShortcutGuide: curTheme.layout.showShortcutGuide,
-          zenScale: curTheme.layout.zenScale,
-        };
-      }
-      const nextRecents = [preset.id, ...recentPresetIds.filter((id) => id !== preset.id)].slice(0, 6);
-      commit({
-        theme: nextTheme,
-        activePresetId: preset.id,
-        customPresets,
-        recentPresetIds: nextRecents,
-      });
+      applyPresetInternal(presetId, true);
     },
 
     toggleFavoritePreset: (presetId) => {
@@ -447,8 +527,17 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         return { ok: false, error: 'Geçersiz tema JSON formatı.' };
       }
       const { customPresets } = get();
-      commit({ theme: parsed, activePresetId: null, customPresets });
-      return { ok: true };
+      commit({ theme: parsed, activePresetId: null, customPresets }, 'force');
+      let warning: string | undefined;
+      try {
+        const rawCss = (JSON.parse(raw) as { customCss?: unknown }).customCss;
+        if (typeof rawCss === 'string' && sanitizeCustomCss(rawCss).removed.length > 0) {
+          warning = 'Temadaki dış bağlantılar güvenlik için kaldırıldı';
+        }
+      } catch {
+        /* parseThemeJson already validated */
+      }
+      return warning ? { ok: true, warning } : { ok: true };
     },
 
     exportThemeJson: () => JSON.stringify(get().theme, null, 2),
@@ -459,7 +548,24 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         theme: structuredClone(DEFAULT_THEME),
         activePresetId: DEFAULT_PRESET_ID,
         customPresets,
-      });
+      }, 'force');
     },
   };
 });
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  // Başka pencere temayı değiştirdiğinde yeniden yükle (tekrar yazmadan, geçmişe kayıt olmadan).
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY || e.newValue === null) return;
+    let parsedRaw: unknown;
+    try {
+      parsedRaw = JSON.parse(e.newValue);
+    } catch {
+      return;
+    }
+    if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) return;
+    const next = loadPersisted(e.newValue);
+    applyThemeToDocument(next.theme);
+    useThemeStore.setState(next);
+  });
+}

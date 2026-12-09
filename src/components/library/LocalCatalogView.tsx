@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FileAudio, Folder, FolderPlus, GripHorizontal, ListPlus, Plus, Trash2, X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
 import { hasNativeFiles, useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore, type LocalSortBy } from '../../store/uiPreferencesStore';
 import type { Track } from '../../types/spotify';
 import { LocalCatalogSidebar } from './LocalCatalogSidebar';
 import { TrackList } from './TrackList';
+
+const trCollator = new Intl.Collator('tr', { sensitivity: 'base' });
 
 export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => void } = {}) {
   const localTracks = usePlayerStore((s) => s.localTracks);
@@ -21,6 +24,8 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   const clearLocalTracks = usePlayerStore((s) => s.clearLocalTracks);
   const connectLocalDirectory = usePlayerStore((s) => s.connectLocalDirectory);
   const connectNativeFolder = usePlayerStore((s) => s.connectNativeFolder);
+  const scanState = usePlayerStore((s) => s.scanState);
+  const scanning = scanState.active;
   const nativeFiles = hasNativeFiles(useShellInfo());
   const setLocalCatalogFilter = usePlayerStore((s) => s.setLocalCatalogFilter);
   const createLocalFolder = usePlayerStore((s) => s.createLocalFolder);
@@ -32,11 +37,18 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   const [filterText, setFilterText] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'name' | 'duration'>('default');
+  const sortBy = useUiPreferencesStore((s) => s.localSortBy);
+  const setSortBy = useUiPreferencesStore((s) => s.setLocalSortBy);
+  const deferredFilter = useDeferredValue(filterText);
   const [smartLongOnly, setSmartLongOnly] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [newItemMode, setNewItemMode] = useState<'folder' | 'playlist' | null>(null);
   const [newItemName, setNewItemName] = useState('');
+  const [confirmingClear, setConfirmingClear] = useState(false);
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [localCatalogFilter, selectedLocalPlaylistId, selectedLocalFolderId]);
 
   const activeLocalPlaylist = localCatalogFilter === 'playlist' ? localPlaylists.find((p) => p.id === selectedLocalPlaylistId) ?? null : null;
   const activeLocalFolder = localCatalogFilter === 'folder' ? localFolders.find((f) => f.id === selectedLocalFolderId) ?? null : null;
@@ -67,15 +79,16 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   }, [localTracks, localLikedIds, localCatalogFilter, activeLocalPlaylist, activeLocalFolder, localFolders]);
 
   const displayedTracks = useMemo(() => {
-    const q = filterText.trim().toLocaleLowerCase('tr');
+    const q = deferredFilter.trim().toLocaleLowerCase('tr');
     let list = q ? baseTracks.filter((t) => t.name.toLocaleLowerCase('tr').includes(q) || t.artist.toLocaleLowerCase('tr').includes(q)) : baseTracks;
     if (smartLongOnly) list = list.filter((t) => t.durationMs >= 300_000);
-    if (sortBy === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+    if (sortBy === 'name') return [...list].sort((a, b) => trCollator.compare(a.name, b.name));
     if (sortBy === 'duration') return [...list].sort((a, b) => a.durationMs - b.durationMs);
     return list;
-  }, [baseTracks, filterText, smartLongOnly, sortBy]);
+  }, [baseTracks, deferredFilter, smartLongOnly, sortBy]);
 
   const handleConnectFolder = async () => {
+    if (scanning) return;
     if (nativeFiles) {
       await connectNativeFolder();
       return;
@@ -105,7 +118,10 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
     setSelectedIds((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   };
 
-  const selectedTrackObjects = displayedTracks.filter((t) => selectedIds.has(t.id));
+  const selectedTrackObjects = useMemo(
+    () => (selectedIds.size === 0 ? [] : displayedTracks.filter((t) => selectedIds.has(t.id))),
+    [displayedTracks, selectedIds]
+  );
   const contextUri = activeLocalPlaylist ? `local:playlist:${activeLocalPlaylist.id}` : activeLocalFolder ? `local:folder:${activeLocalFolder.id}` : 'local:files';
 
   return (
@@ -123,7 +139,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <input type="text" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Yerelde filtrele..." aria-label="Yerel listede filtrele" className="uiverse-input w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-xs outline-none sm:w-44" />
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'default' | 'name' | 'duration')} aria-label="Yerel parçaları sırala" className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] outline-none">
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as LocalSortBy)} aria-label="Yerel parçaları sırala" className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] outline-none">
             <option value="default">Varsayılan</option>
             <option value="name">Parça Adı</option>
             <option value="duration">Süre</option>
@@ -135,7 +151,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             <Plus className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Yeni Liste</span>
           </button>
           {(isDirectoryPickerSupported() || nativeFiles) && (
-            <button type="button" onClick={() => void handleConnectFolder()} className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
+            <button type="button" disabled={scanning} onClick={() => void handleConnectFolder()} className="uiverse-btn flex items-center disabled:cursor-not-allowed disabled:opacity-50 gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
               <Folder className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Klasör Bağla</span>
             </button>
           )}
@@ -143,13 +159,25 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             <span>Dosya Seç</span>
             <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void addLocalFiles(e.target.files); }} />
           </label>
-          {localTracks.length > 0 && (
-            <button type="button" onClick={clearLocalTracks} title="Yerel kütüphaneyi temizle" aria-label="Yerel listeyi temizle" className="rounded-md border border-[var(--color-border)] p-1 text-[var(--color-muted)] hover:text-rose-400">
+          {localTracks.length > 0 && !confirmingClear && (
+            <button type="button" onClick={() => setConfirmingClear(true)} title="Yerel kütüphaneyi temizle" aria-label="Yerel listeyi temizle" className="rounded-md border border-[var(--color-border)] p-1 text-[var(--color-muted)] hover:text-rose-400">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
+          {localTracks.length > 0 && confirmingClear && (
+            <div className="flex items-center gap-1.5 rounded-md border border-rose-500/40 px-2 py-0.5" role="alertdialog" aria-label="Yerel kütüphane silme onayı">
+              <span className="text-[11px] text-[var(--color-text)]">Tüm yerel kütüphane silinsin mi? Çalma listeleri ve beğeniler de gider.</span>
+              <button type="button" onClick={() => setConfirmingClear(false)} className="rounded px-2 py-0.5 text-[11px] text-[var(--color-muted)]">Vazgeç</button>
+              <button type="button" onClick={() => { clearLocalTracks(); setConfirmingClear(false); setSelectedIds(new Set()); }} className="rounded bg-rose-500 px-2.5 py-0.5 text-[11px] font-medium text-white">Sil</button>
+            </div>
+          )}
         </div>
       </div>
+      {scanning && (
+        <div aria-live="polite" role="status" className="border-b border-[var(--color-border)] bg-[var(--color-bg)]/50 px-4 py-1.5 text-[11px] text-[var(--color-muted)]">
+          Klasör taranıyor… {scanState.found} parça bulundu
+        </div>
+      )}
       {newItemMode && (
         <div className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg)]/50 px-4 py-2 text-xs">
           <input type="text" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleCreateItem(); }} placeholder={newItemMode === 'folder' ? 'Klasör adı...' : 'Yerel çalma listesi adı...'} autoFocus className="w-56 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs outline-none focus:border-[var(--color-accent)]" />
@@ -158,17 +186,17 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
         </div>
       )}
 
-      {selectedIds.size > 0 && (
+      {selectedTrackObjects.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-elevated)]/70 px-4 py-1.5 text-xs">
-          <span className="font-medium text-[var(--color-accent)]">{selectedIds.size} parça seçili</span>
+          <span className="font-medium text-[var(--color-accent)]">{selectedTrackObjects.length} parça seçili</span>
           {localPlaylists.length > 0 && (
-            <select defaultValue="" onChange={(e) => { if (e.target.value) { addTracksToLocalPlaylist(e.target.value, Array.from(selectedIds)); e.target.value = ''; } }} className="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px]">
+            <select defaultValue="" onChange={(e) => { if (e.target.value) { addTracksToLocalPlaylist(e.target.value, selectedTrackObjects.map((t) => t.id)); e.target.value = ''; } }} className="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px]">
               <option value="" disabled>Listeye ekle...</option>
               {localPlaylists.map((lp) => <option key={lp.id} value={lp.id}>{lp.name}</option>)}
             </select>
           )}
           {activeLocalPlaylist && (
-            <button type="button" onClick={() => { removeTracksFromLocalPlaylist(activeLocalPlaylist.id, Array.from(selectedIds)); setSelectedIds(new Set()); }} className="rounded border border-rose-500/40 px-2 py-0.5 text-[11px] text-rose-400">Listeden çıkar</button>
+            <button type="button" onClick={() => { removeTracksFromLocalPlaylist(activeLocalPlaylist.id, selectedTrackObjects.map((t) => t.id)); setSelectedIds(new Set()); }} className="rounded border border-rose-500/40 px-2 py-0.5 text-[11px] text-rose-400">Listeden çıkar</button>
           )}
           <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="flex items-center gap-1 rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px]">
             <ListPlus className="h-3 w-3 text-[var(--color-accent)]" /><span>Sıraya ekle</span>
@@ -188,7 +216,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             onToggleSelect={toggleSelect}
             onSelectRange={(ids) => setSelectedIds((prev) => new Set([...prev, ...ids]))}
             onRemoveTrack={activeLocalPlaylist ? (t) => removeTracksFromLocalPlaylist(activeLocalPlaylist.id, [t.id]) : undefined}
-            onMoveTrack={activeLocalPlaylist && sortBy === 'default' && !filterText.trim() ? (from, to) => reorderLocalPlaylistTrack(activeLocalPlaylist.id, from, to) : undefined}
+            onMoveTrack={activeLocalPlaylist && sortBy === 'default' && !filterText.trim() ? (id, targetId) => reorderLocalPlaylistTrack(activeLocalPlaylist.id, id, targetId) : undefined}
             emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."
           />
         </div>

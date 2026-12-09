@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HISTORY_LIMIT, playFromHistory, useHistoryStore } from './historyStore';
+import { HISTORY_LIMIT, HISTORY_STORAGE_KEY, playFromHistory, useHistoryStore } from './historyStore';
 import { usePlayerStore } from './playerStore';
 import type { Track } from '../types/spotify';
 
@@ -52,6 +52,24 @@ describe('historyStore', () => {
     useHistoryStore.getState().record(mk('a'));
     useHistoryStore.getState().clear();
     expect(useHistoryStore.getState().entries).toEqual([]);
+  });
+
+  it('reloads entries from another window via storage event without rewriting', () => {
+    const entries = [{ track: mk('x'), playedAt: 42 }, { bad: true }];
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const raw = JSON.stringify(entries);
+    localStorage.setItem(HISTORY_STORAGE_KEY, raw);
+    setSpy.mockClear();
+    window.dispatchEvent(new StorageEvent('storage', { key: HISTORY_STORAGE_KEY, newValue: raw }));
+    expect(useHistoryStore.getState().entries.map((e) => e.track.id)).toEqual(['x']);
+    expect(setSpy).not.toHaveBeenCalled();
+    setSpy.mockRestore();
+  });
+
+  it('ignores storage events for other keys', () => {
+    useHistoryStore.getState().record(mk('a'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other', newValue: '[]' }));
+    expect(useHistoryStore.getState().entries).toHaveLength(1);
   });
 
   it('toasts when a local file is no longer in the library', () => {

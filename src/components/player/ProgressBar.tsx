@@ -47,6 +47,7 @@ export function ProgressBar() {
     let rafId = 0;
     let lastTimeText = '';
     let lastRightText = '';
+    let lastAriaSec = -1;
 
     const tick = () => {
       const { playback, mode, nextTrack } = usePlayerStore.getState();
@@ -65,6 +66,16 @@ export function ProgressBar() {
       if (formatted !== lastTimeText && currentTimeRef.current) {
         lastTimeText = formatted;
         currentTimeRef.current.textContent = formatted;
+      }
+
+      const posSec = Math.floor(Math.max(0, pos) / 1000);
+      if (posSec !== lastAriaSec && barRef.current) {
+        lastAriaSec = posSec;
+        barRef.current.setAttribute('aria-valuenow', String(posSec));
+        barRef.current.setAttribute(
+          'aria-valuetext',
+          `${formatDuration(posSec * 1000)} / ${formatDuration(playback.durationMs)}`
+        );
       }
 
       if (rightTimeRef.current) {
@@ -130,7 +141,7 @@ export function ProgressBar() {
         role="slider"
         aria-label="Parça Konumu"
         aria-valuemin={0}
-        aria-valuemax={durationMs}
+        aria-valuemax={Math.floor(durationMs / 1000)}
         tabIndex={0}
         onPointerMove={(e) => {
           if (durationMs <= 0) return;

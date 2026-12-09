@@ -1,12 +1,16 @@
 import { localAudioEngine } from '../../lib/localAudioEngine';
-import type { RepeatMode } from '../../types/spotify';
+import type { RepeatMode, Track } from '../../types/spotify';
 import { pickRadioTracks } from '../../lib/localRadio';
 import { useUiPreferencesStore } from '../uiPreferencesStore';
+import { useHistoryStore } from '../historyStore';
 import { runtime, markUserCommand } from './runtime';
 import type { StoreHelpers } from './context';
 import type { PlayerSet, PlayerGet, PlaybackSlice } from './types';
 
 const REPEAT_ORDER: RepeatMode[] = ['off', 'context', 'track'];
+const MAX_AUTO_FAILURES = 3;
+/** "İlk 100" bildirimi oturum başına bir kez. */
+let spotifyLimitToasted = false;
 
 export function createPlaybackSlice(
   set: PlayerSet,
@@ -15,7 +19,7 @@ export function createPlaybackSlice(
 ): PlaybackSlice {
   const { pushToast, handleApiError, persistLocalCatalog, getCurrentDemoPosition } = helpers;
   return {
-    playTrack: async (track, contextTracks, contextUri = null) => {
+    playTrack: async (track, contextTracks, contextUri = null, opts) => {
       markUserCommand();
       const actionId = ++runtime.playbackActionCounter;
       const { sessionMode, mode, apiClient, sdkController, deviceId, localDeviceId, playback } = get();
@@ -29,8 +33,11 @@ export function createPlaybackSlice(
           }
         }
         try {
-          const dur = await localAudioEngine.play(track, playback.muted ? 0 : playback.volume);
-          if (actionId !== runtime.playbackActionCounter) return;
+          const vol = playback.muted ? 0 : playback.volume;
+          const dur = opts?.crossfade
+            ? await localAudioEngine.play(track, vol, true)
+            : await localAudioEngine.play(track, vol);
+          if (actionId !== runtime.playbackActionCounter) return true;
           set((s) => ({
             mode: 'local',
             playbackSource: 'local',
@@ -48,10 +55,17 @@ export function createPlaybackSlice(
               contextUri: contextUri ?? 'local:files',
             },
           }));
+          return true;
         } catch {
+          // Kullanıcı araya başka parça başlattıysa (ör. AbortError) sessizce çık.
+          if (actionId !== runtime.playbackActionCounter) return false;
           pushToast('Yerel ses dosyası oynatılamadı (format desteklenmiyor olabilir).', 'error');
+          // Crossfade'de eski deste hâlâ çalıyorsa isPlaying korunur.
+          if (actionId === runtime.playbackActionCounter && !localAudioEngine.isPlaying?.()) {
+            set((s) => ({ connectionStatus: 'paused', playback: { ...s.playback, isPlaying: false } }));
+          }
+          return false;
         }
-        return;
       }
 
       if (!hasSpotifySession) {
@@ -72,10 +86,33 @@ export function createPlaybackSlice(
             contextUri: contextUri ?? s.playback.contextUri,
           },
         }));
-        return;
+        return true;
       }
 
-      if (!apiClient) return;
+      if (!apiClient) return false;
+      // uris dalı: süzme ve erken çıkış kontrolleri yerel motoru durdurmadan ve mod değiştirmeden önce yapılır.
+      let urisBody: { uris: string[]; offset: { uri: string } } | null = null;
+      const useUris = !(contextUri && contextUri.startsWith('spotify:playlist:')) && Boolean(contextTracks && contextTracks.length > 0);
+      if (useUris && contextTracks) {
+        const idx = contextTracks.findIndex((t) => t.id === track.id);
+        const ordered = idx >= 0 ? [...contextTracks.slice(idx), ...contextTracks.slice(0, idx)] : [track, ...contextTracks];
+        const playable = ordered.filter((t) => t.uri?.startsWith('spotify:'));
+        if (playable.length === 0) {
+          pushToast("Bu listede Spotify'da çalınabilecek parça yok.", 'info');
+          set({ connectionStatus: 'ready' });
+          return false;
+        }
+        if (!playable.some((t) => t.id === track.id)) {
+          set({ connectionStatus: 'ready' });
+          return false;
+        }
+        if (playable.length > 100 && !spotifyLimitToasted) {
+          spotifyLimitToasted = true;
+          pushToast('Spotify sırası ilk 100 parçayla sınırlı.', 'info');
+        }
+        const slice = playable.slice(0, 100);
+        urisBody = { uris: slice.map((t) => t.uri), offset: { uri: slice[0].uri } };
+      }
       localAudioEngine.pause();
       set({ mode: 'spotify', playbackSource: 'spotify', connectionStatus: 'starting' });
       try {
@@ -83,26 +120,26 @@ export function createPlaybackSlice(
         // Restore that level before starting Spotify again, without Web API rounding.
         if (sdkController && deviceId === localDeviceId) {
           await sdkController.setVolume(playback.muted ? 0 : playback.volume);
-          if (actionId !== runtime.playbackActionCounter) return;
+          if (actionId !== runtime.playbackActionCounter) return false;
         }
         if (contextUri && contextUri.startsWith('spotify:playlist:')) {
           await apiClient.play(deviceId, { context_uri: contextUri, offset: { uri: track.uri } });
-        } else if (contextTracks && contextTracks.length > 0) {
-          const idx = contextTracks.findIndex((t) => t.id === track.id);
-          const slice = idx >= 0 ? contextTracks.slice(idx, idx + 50) : [track, ...contextTracks.slice(0, 49)];
-          await apiClient.play(deviceId, { uris: slice.map((t) => t.uri), offset: { uri: track.uri } });
+        } else if (urisBody) {
+          await apiClient.play(deviceId, urisBody);
         } else {
           await apiClient.play(deviceId, { uris: [track.uri] });
         }
-        if (actionId !== runtime.playbackActionCounter) return;
+        if (actionId !== runtime.playbackActionCounter) return true;
         set((s) => ({
           connectionStatus: 'playing',
           sessionTracksPlayed: s.sessionTracksPlayed + 1,
           playback: { ...s.playback, currentTrack: track, isPlaying: true, positionMs: 0, positionUpdatedAt: Date.now(), durationMs: track.durationMs },
         }));
+        return true;
       } catch (err) {
         if (actionId === runtime.playbackActionCounter) set({ connectionStatus: 'ready' });
         handleApiError(err, 'Parça başlatılamadı.');
+        return false;
       }
     },
 
@@ -114,8 +151,16 @@ export function createPlaybackSlice(
           localAudioEngine.pause();
           set({ connectionStatus: 'paused', playback: { ...playback, isPlaying: false } });
         } else {
-          await localAudioEngine.resume().catch(() => {});
-          set({ connectionStatus: 'playing', playback: { ...playback, isPlaying: true, positionUpdatedAt: Date.now() } });
+          try {
+            await localAudioEngine.resume();
+          } catch {
+            pushToast('Yerel çalma başlatılamadı.', 'error');
+            return;
+          }
+          set((s) => ({
+            connectionStatus: 'playing',
+            playback: { ...s.playback, isPlaying: true, positionUpdatedAt: Date.now() },
+          }));
         }
         return;
       }
@@ -144,7 +189,7 @@ export function createPlaybackSlice(
       }
     },
 
-    nextTrack: async () => {
+    nextTrack: async (opts) => {
       markUserCommand();
       const {
         mode,
@@ -160,6 +205,42 @@ export function createPlaybackSlice(
         localDeviceId,
       } = get();
       const isLocal = playbackSource === 'local' || mode === 'local' || Boolean(playback.currentTrack?.localUrl);
+      const xfadeOpts = opts?.crossfade ? { crossfade: true } : undefined;
+      // Bozuk parçayı atlar (elle ve otomatik); ardışık MAX_AUTO_FAILURES başarısızlıkta durur.
+      // Otomatik ilerlemede repeat 'off' iken listenin sonunda başa sarmaz.
+      const stopPlayback = () => {
+        localAudioEngine.pause();
+        set((s) => ({ connectionStatus: 'paused', playback: { ...s.playback, isPlaying: false } }));
+      };
+      const playLocal = async (first: Track, pool: Track[], ctxUri: string | null) => {
+        let candidate = first;
+        for (let fails = 1; ; fails++) {
+          const myAction = runtime.playbackActionCounter + 1; // playTrack bir artırır
+          const ok = await get().playTrack(candidate, pool, ctxUri, xfadeOpts);
+          if (ok) return;
+          // Kullanıcı araya başka parça başlattıysa döngüyü bırak.
+          if (runtime.playbackActionCounter !== myAction) return;
+          if (fails >= MAX_AUTO_FAILURES) {
+            stopPlayback();
+            pushToast('Art arda 3 parça çalınamadı; çalma durduruldu.', 'error');
+            return;
+          }
+          if (pool.length < 2) return;
+          let at = pool.findIndex((t) => t.id === candidate.id);
+          // Aday havuzda değilse (ör. kuyruktan çalınmış) mevcut parçanın havuz konumu referans alınır;
+          // o da havuzda değilse bitir.
+          if (at < 0) {
+            const curId = get().playback.currentTrack?.id;
+            at = curId ? pool.findIndex((t) => t.id === curId) : -1;
+          }
+          if (at < 0) return;
+          if (opts?.auto === true && get().playback.repeatMode === 'off' && !get().playback.shuffle && at === pool.length - 1) {
+            stopPlayback();
+            return;
+          }
+          candidate = pool[(at + 1) % pool.length];
+        }
+      };
       if (isLocal) {
         const localQueuedIdx = queueTracks.findIndex((t) => Boolean(t.localUrl));
         if (localQueuedIdx >= 0) {
@@ -167,7 +248,7 @@ export function createPlaybackSlice(
           set((s) => ({
             queueTracks: s.queueTracks.filter((_, i) => i !== localQueuedIdx),
           }));
-          await get().playTrack(nextQ, localPlaybackTracks, playback.contextUri);
+          await playLocal(nextQ, localPlaybackTracks, playback.contextUri);
           return;
         }
         const pool = localPlaybackTracks.length > 0 ? localPlaybackTracks : localTracks;
@@ -180,8 +261,7 @@ export function createPlaybackSlice(
           playback.currentTrack &&
           idx === pool.length - 1
         ) {
-          // Dynamic import: historyStore imports playerStore, a static import here would be circular.
-          const { useHistoryStore } = await import('../historyStore');
+          // historyStore <-> playerStore cycle is safe: both only touch each other inside function bodies.
           const recentIds = useHistoryStore
             .getState()
             .entries.slice(0, 50)
@@ -194,15 +274,24 @@ export function createPlaybackSlice(
           });
           if (picks.length > 0) {
             pushToast('Radyo: benzer yerel parçalarla devam ediliyor.', 'info');
-            await get().playTrack(picks[0], picks, null);
+            await get().playTrack(picks[0], picks, null, xfadeOpts);
             return;
           }
+        }
+        if (opts?.auto === true && playback.repeatMode === 'off' && !playback.shuffle && idx === pool.length - 1) {
+          // Natural end of the last track with repeat off: stop instead of wrapping to the start.
+          localAudioEngine.pause();
+          set((s) => ({
+            connectionStatus: 'paused',
+            playback: { ...s.playback, isPlaying: false, positionMs: 0, positionUpdatedAt: Date.now() },
+          }));
+          return;
         }
         let nextIdx = (idx + 1) % pool.length;
         if (playback.shuffle && pool.length > 1) {
           nextIdx = (Math.max(0, idx) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
         }
-        await get().playTrack(pool[nextIdx], pool, playback.contextUri);
+        await playLocal(pool[nextIdx], pool, playback.contextUri);
         return;
       }
       if (playbackSource === 'demo' && mode !== 'spotify' && !apiClient) {

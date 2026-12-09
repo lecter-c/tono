@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'muzik-shell-v1';
+const SHELL_CACHE = 'muzik-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,12 +24,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
   if (url.origin !== self.location.origin) return;
+  // Local API responses must never be cached or served from cache.
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(event.request, copy)).catch(() => {});
+        }
         return res;
       })
       .catch(() => caches.match(event.request))

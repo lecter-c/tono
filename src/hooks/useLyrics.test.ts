@@ -50,4 +50,30 @@ describe('useLyrics', () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(result.current.status).toBe('ready'));
   });
+
+  it('refetches when tags are enriched for the same track id', async () => {
+    act(() => useZenPreferencesStore.getState().setLyricsEnabled(true));
+    const { result } = renderHook(() => useLyrics());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    act(() => setTrack({ ...baseTrack, name: 'Song (Real Title)', artist: 'Real Artist' }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+  });
+  it('does not fetch for local tracks whose tags are not read yet', async () => {
+    act(() => useZenPreferencesStore.getState().setLyricsEnabled(true));
+    act(() => setTrack({ ...baseTrack, id: 'local-1', localUrl: 'blob:x', artist: 'Yerel Ses Dosyası' } as never));
+    const { result } = renderHook(() => useLyrics());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(result.current.result).toEqual({ kind: 'none' });
+  });
+
+  it('fetches for local tracks once tags are resolved', async () => {
+    act(() => useZenPreferencesStore.getState().setLyricsEnabled(true));
+    act(() => setTrack({ ...baseTrack, id: 'local-2', localUrl: 'blob:y', album: 'Album', tagsResolved: true } as never));
+    renderHook(() => useLyrics());
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+  });
 });

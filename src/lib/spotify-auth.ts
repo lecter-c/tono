@@ -1,4 +1,5 @@
 import type { SpotifyTokenSet } from '../types/spotify';
+import { SpotifyAuthError, SpotifyTransientError } from './spotify-api';
 
 export const SPOTIFY_SCOPES = [
   'streaming',
@@ -16,7 +17,7 @@ export const SPOTIFY_SCOPES = [
 
 const PKCE_VERIFIER_KEY = 'deck.spotify.pkce_verifier';
 const PKCE_CLIENT_KEY = 'deck.spotify.client_id';
-const TOKENS_STORAGE_KEY = 'deck.spotify.tokens.v1';
+export const TOKENS_STORAGE_KEY = 'deck.spotify.tokens.v1';
 
 export function getRedirectUri(): string {
   return `${window.location.origin}/callback`;
@@ -146,14 +147,28 @@ export async function refreshAccessToken(
     refresh_token: refreshToken,
   });
 
-  const res = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  });
+  let res: Response;
+  try {
+    res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+  } catch {
+    throw new SpotifyTransientError('Spotify oturumu yenilenemedi (bağlantı yok). Biraz sonra tekrar denenecek.');
+  }
 
   if (!res.ok) {
-    throw new Error(`Spotify oturum yenileme başarısız (${res.status}).`);
+    let errorCode: string | undefined;
+    try {
+      errorCode = ((await res.json()) as { error?: string }).error;
+    } catch {
+      // gövde okunamadı
+    }
+    if (res.status === 400 || res.status === 401 || errorCode === 'invalid_grant') {
+      throw new SpotifyAuthError();
+    }
+    throw new SpotifyTransientError(`Spotify oturum yenileme geçici olarak başarısız (${res.status}).`);
   }
 
   const data = (await res.json()) as {

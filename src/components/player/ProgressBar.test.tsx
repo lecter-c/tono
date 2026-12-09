@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { usePlayerStore } from '../../store/playerStore';
@@ -32,5 +32,22 @@ describe('ProgressBar', () => {
     }));
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
     expect(seekSpy).not.toHaveBeenCalled();
+  });
+
+  it('aria-valuenow (saniye) ve aria-valuetext değerlerini günceller', async () => {
+    usePlayerStore.setState((s) => ({
+      playback: {
+        ...s.playback,
+        isPlaying: false,
+        positionMs: 83_400,
+        durationMs: 225_000,
+        positionUpdatedAt: Date.now(),
+      },
+    }));
+    render(<ProgressBar />);
+    const slider = screen.getByRole('slider', { name: 'Parça Konumu' });
+    await waitFor(() => expect(slider).toHaveAttribute('aria-valuenow', '83'));
+    expect(slider).toHaveAttribute('aria-valuetext', '1:23 / 3:45');
+    expect(slider).toHaveAttribute('aria-valuemax', '225');
   });
 });

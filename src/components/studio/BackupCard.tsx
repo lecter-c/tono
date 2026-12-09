@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Download, Upload } from 'lucide-react';
-import { backupFileName, createBackup, parseBackup, restoreBackup } from '../../lib/backup';
+import { backupFileName, createBackupWithWarnings, parseBackup, restoreBackup } from '../../lib/backup';
 import { usePlayerStore } from '../../store/playerStore';
 import { Button } from '../ui/kit';
 import { StudioCard } from './StudioPrimitives';
@@ -11,7 +11,7 @@ export function BackupCard({ searchQuery }: { searchQuery: string }) {
 
   const handleDownload = async () => {
     try {
-      const backup = await createBackup();
+      const { backup, warnings } = await createBackupWithWarnings();
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -22,6 +22,7 @@ export function BackupCard({ searchQuery }: { searchQuery: string }) {
       a.remove();
       URL.revokeObjectURL(url);
       toast('Yedek indirildi.');
+      if (warnings.length > 0) toast(warnings[0], 'error');
     } catch {
       toast('Yedek oluşturulamadı.', 'error');
     }
@@ -35,11 +36,12 @@ export function BackupCard({ searchQuery }: { searchQuery: string }) {
         toast(result.error, 'error');
         return;
       }
-      if (!window.confirm('Mevcut ayarların yedektekilerle değiştirilecek ve Tono yeniden yüklenecek. Devam edilsin mi?')) return;
+      if (!window.confirm('Yedekteki ayarlar ve yerel katalog mevcut olanların yerine geçecek; yedekte olmayan ayarlar korunur. Tono yeniden yüklenecek. Devam edilsin mi?')) return;
+      if (result.warnings.length > 0) toast(result.warnings[0], 'error');
       await restoreBackup(result.backup);
       window.location.reload();
-    } catch {
-      toast('Geri yükleme başarısız oldu.', 'error');
+    } catch (err) {
+      toast(err instanceof Error && err.message ? err.message : 'Geri yükleme başarısız oldu.', 'error');
     }
   };
 

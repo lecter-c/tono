@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import { LibraryView } from './LibraryView';
 import { TransportDock } from '../player/TransportDock';
 import { usePlayerStore } from '../../store/playerStore';
@@ -66,7 +67,7 @@ describe('Photo-free LibraryView & TransportDock', () => {
   it('sorts tracks visually via Radix Select while preserving original playback context, and handles jump-to-playing once per click', async () => {
     const user = userEvent.setup();
     const onOpenQueue = vi.fn();
-    const playSpy = vi.spyOn(usePlayerStore.getState(), 'playTrack').mockResolvedValue();
+    const playSpy = vi.spyOn(usePlayerStore.getState(), 'playTrack').mockResolvedValue(true);
     render(
       <>
         <LibraryView />
@@ -88,11 +89,11 @@ describe('Photo-free LibraryView & TransportDock', () => {
     await user.click(screen.getByRole('button', { name: 'Sıralama yönünü değiştir' }));
     expect(screen.getByRole('button', { name: 'Sıralama yönünü değiştir' })).toHaveTextContent('Z → A');
 
-    // Clicking a sorted row passes original unsorted baseTracks as playback context
+    // Clicking a sorted row passes the displayed (sorted) list as playback context
     await user.click(screen.getAllByRole('row')[0]);
     expect(playSpy).toHaveBeenCalled();
     const passedContext = playSpy.mock.calls[0][1];
-    expect(passedContext?.[0].name).toBe('Resonance');
+    expect(passedContext?.[0].name).toBe('Veridis Quo');
 
     // Filter clear button works
     const filterInput = screen.getByLabelText('Liste içinde filtrele');
@@ -111,6 +112,56 @@ describe('Photo-free LibraryView & TransportDock', () => {
     await user.click(screen.getByTestId('transport-queue-btn'));
     expect(onOpenQueue).toHaveBeenCalledTimes(1);
     playSpy.mockRestore();
+  });
+
+  describe('persistent sort scope and playback context', () => {
+    const setupPlaylist = () => {
+      const tracks = [...usePlayerStore.getState().likedTracks];
+      usePlayerStore.setState({
+        activeView: 'playlist',
+        selectedPlaylistId: 'pl-1',
+        playlists: [
+          { id: 'pl-1', uri: 'spotify:playlist:pl1', name: 'PL', trackCount: tracks.length, ownerId: 'me', isWritable: true },
+        ],
+        activePlaylistTracks: tracks,
+      });
+      return tracks;
+    };
+
+    afterEach(() => {
+      useUiPreferencesStore.setState({ librarySortBy: 'default', librarySortDir: 'asc' });
+    });
+
+    it('does not apply the persistent sort in the search view', () => {
+      const tracks = [...usePlayerStore.getState().likedTracks];
+      usePlayerStore.setState({ activeView: 'search', searchQuery: 'x', searchResults: tracks });
+      useUiPreferencesStore.setState({ librarySortBy: 'name', librarySortDir: 'asc' });
+      render(<LibraryView />);
+      expect(screen.getAllByRole('row')[0]).toHaveTextContent(tracks[0].name);
+    });
+
+    it('passes null contextUri to playTrack when the playlist is sorted', async () => {
+      const user = userEvent.setup();
+      setupPlaylist();
+      useUiPreferencesStore.setState({ librarySortBy: 'name', librarySortDir: 'asc' });
+      const playSpy = vi.spyOn(usePlayerStore.getState(), 'playTrack').mockResolvedValue(true);
+      render(<LibraryView />);
+      await user.click(screen.getAllByRole('row')[0]);
+      expect(playSpy).toHaveBeenCalled();
+      expect(playSpy.mock.calls[0][2]).toBeNull();
+      playSpy.mockRestore();
+    });
+
+    it('passes the playlist uri when sort is default and the filter is empty', async () => {
+      const user = userEvent.setup();
+      setupPlaylist();
+      const playSpy = vi.spyOn(usePlayerStore.getState(), 'playTrack').mockResolvedValue(true);
+      render(<LibraryView />);
+      await user.click(screen.getAllByRole('row')[0]);
+      expect(playSpy).toHaveBeenCalled();
+      expect(playSpy.mock.calls[0][2]).toBe('spotify:playlist:pl1');
+      playSpy.mockRestore();
+    });
   });
 
   it('shows playlist actions menu on an empty playlist and deletes it after confirmation', async () => {

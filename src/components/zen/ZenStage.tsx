@@ -117,6 +117,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={zenScale === opt.value}
                 onClick={() => setLayout({ zenScale: opt.value })}
                 className={`rounded-full px-2.5 py-0.5 transition-colors ${
                   zenScale === opt.value

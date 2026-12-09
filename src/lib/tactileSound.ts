@@ -27,7 +27,7 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
 
 export function playMechanicalClick(volume = 0.35): void {
   const ctx = getAudioContext();
-  if (!ctx || volume <= 0.01) return;
+  if (!ctx || !Number.isFinite(volume) || !(volume > 0.01)) return;
 
   const now = ctx.currentTime;
   const gain = ctx.createGain();
@@ -76,7 +76,7 @@ export function playButtonSound(
   }
 
   const ctx = getAudioContext();
-  if (!ctx || volume <= 0.01) return;
+  if (!ctx || !Number.isFinite(volume) || !(volume > 0.01)) return;
   const now = ctx.currentTime;
   const pitchMul = opts?.shapeVariant === 'alt1' ? 0.86 : opts?.shapeVariant === 'alt2' ? 1.12 : 1.0;
 
@@ -153,7 +153,7 @@ export function playButtonSound(
 
 export function playWheelTick(volume = 0.35): void {
   const ctx = getAudioContext();
-  if (!ctx || volume <= 0.01) return;
+  if (!ctx || !Number.isFinite(volume) || !(volume > 0.01)) return;
 
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();

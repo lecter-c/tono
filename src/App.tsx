@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar } from './components/layout/Sidebar';
 import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
@@ -6,10 +6,6 @@ import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { QueueDrawer } from './components/library/QueueDrawer';
 import { TransportDock } from './components/player/TransportDock';
-import { LocalEqDrawer } from './components/player/LocalEqDrawer';
-import { ZenStage } from './components/zen/ZenStage';
-import { CommandPalette } from './components/command/CommandPalette';
-import { CustomizationStudio } from './components/studio/CustomizationStudio';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { DiagnosticsModal } from './components/ui/DiagnosticsModal';
 import { ShortcutGuide } from './components/ui/ShortcutGuide';
@@ -22,6 +18,7 @@ import {
   exchangeCodeForToken,
   getSavedClientId,
   loadSavedTokens,
+  TOKENS_STORAGE_KEY,
 } from './lib/spotify-auth';
 import { useThemeStore } from './store/themeStore';
 import { usePlayerStore } from './store/playerStore';
@@ -38,8 +35,26 @@ import { SuccessorBanner } from './components/onboarding/SuccessorBanner';
 import { useElementSize } from './hooks/useElementSize';
 import { resolvePlaylistLayout } from './components/layout/playlistGeometry';
 
+const LocalEqDrawer = lazy(() =>
+  import('./components/player/LocalEqDrawer').then((m) => ({ default: m.LocalEqDrawer }))
+);
+const ZenStage = lazy(() => import('./components/zen/ZenStage').then((m) => ({ default: m.ZenStage })));
+const CommandPalette = lazy(() =>
+  import('./components/command/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const CustomizationStudio = lazy(() =>
+  import('./components/studio/CustomizationStudio').then((m) => ({ default: m.CustomizationStudio }))
+);
+
+let oauthHandled = false;
+let oauthExchange: Promise<Awaited<ReturnType<typeof exchangeCodeForToken>> | null> | null = null;
+let ownerNow = false;
 let spotifyBootstrapped = false;
+let localCatalogHydrated = false;
 let windowStartupChecked = false;
+let windowStartupMounts = 0;
+const windowStartupTimers = new Set<number>();
+let windowStartupCancelled = false;
 
 const DROP_LABELS: Record<ListDockPosition, string> = {
   top: 'Oynatıcı altta · liste üstte',
@@ -49,6 +64,7 @@ const DROP_LABELS: Record<ListDockPosition, string> = {
 };
 
 export default function App() {
+  const [isPlaybackOwner, setIsPlaybackOwner] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -84,6 +100,25 @@ export default function App() {
   const reducedMotion = useReducedMotion();
   usePerformanceGuard();
   useTrackNotifications();
+  useEffect(() => {
+    // Warm the lazy chunks after first paint so Ctrl+K / studio / EQ open without a load delay.
+    const preload = () => {
+      void import('./components/command/CommandPalette');
+      void import('./components/studio/CustomizationStudio');
+      void import('./components/player/LocalEqDrawer');
+      void import('./components/zen/ZenStage');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(preload, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(preload, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.reduceMotion = reducedMotion ? 'true' : 'false';
   }, [reducedMotion]);
@@ -146,6 +181,7 @@ export default function App() {
     });
     let stopBridge: () => void = () => {};
     const releaseTabLock = acquirePlaybackOwnerLock((isOwner) => {
+      setIsPlaybackOwner(isOwner);
       // Only the playback-owner window listens to tray/hotkey commands, so a
       // second Tono window cannot apply each command twice.
       if (isOwner) {
@@ -172,10 +208,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (spotifyBootstrapped) return;
-    spotifyBootstrapped = true;
+    if (!localCatalogHydrated) {
+      localCatalogHydrated = true;
+      void usePlayerStore.getState().hydrateLocalCatalog();
+    }
+  }, []);
 
-    void usePlayerStore.getState().hydrateLocalCatalog();
+  // OAuth dönüşü (?code= / error) sahiplikten bağımsız, tek sefer işlenir; yoksa kod
+  // sahip olmayan pencerede URL'de bekleyip bayatlar.
+  useEffect(() => {
+    if (oauthHandled) return;
+    oauthHandled = true;
 
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
@@ -194,12 +237,33 @@ export default function App() {
         usePlayerStore.getState().pushToast('Client ID bulunamadı. Lütfen tekrar bağlanın.', 'error');
         return;
       }
-      void exchangeCodeForToken(clientId, code)
-        .then((tokens) => usePlayerStore.getState().connectSpotifyWithTokens(tokens))
+      oauthExchange = exchangeCodeForToken(clientId, code)
+        .then((tokens) => {
+          if (!ownerNow) {
+            usePlayerStore.getState().pushToast('Spotify bağlandı; çalma diğer Tono penceresinde.', 'success');
+          }
+          return tokens;
+        })
         .catch((err) => {
           const msg = err instanceof Error ? err.message : 'Spotify bağlantısı kurulamadı.';
           usePlayerStore.getState().pushToast(msg, 'error');
+          return null;
         });
+    }
+  }, []);
+
+  // Spotify yalnızca sahip pencerede bağlanır; sahiplik sonradan gelirse tek sefer başlatılır.
+  useEffect(() => {
+    ownerNow = isPlaybackOwner;
+    if (!isPlaybackOwner) return;
+    if (spotifyBootstrapped) return;
+    spotifyBootstrapped = true;
+
+    if (oauthExchange) {
+      // Kod değişimi bittikten sonra bağlan.
+      void oauthExchange.then((tokens) => {
+        if (tokens) return usePlayerStore.getState().connectSpotifyWithTokens(tokens);
+      });
       return;
     }
 
@@ -207,14 +271,39 @@ export default function App() {
     if (saved) {
       void usePlayerStore.getState().connectSpotifyWithTokens(saved);
     }
-  }, []);
+  }, [isPlaybackOwner]);
+
+  // Başka sekmede tamamlanan OAuth: token anahtarı değişince sahip pencere bağlanır.
+  useEffect(() => {
+    if (!isPlaybackOwner) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== TOKENS_STORAGE_KEY) return;
+      if (usePlayerStore.getState().tokens) return;
+      const saved = loadSavedTokens();
+      if (saved) void usePlayerStore.getState().connectSpotifyWithTokens(saved);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isPlaybackOwner]);
 
   // Pencere geçişi: bir kerelik ayar taşıma + WebView2'de Spotify DRM kontrolü.
   useEffect(() => {
-    if (windowStartupChecked) return;
+    windowStartupMounts += 1;
+    windowStartupCancelled = false;
+    const cleanup = () => {
+      windowStartupMounts -= 1;
+      // StrictMode sahte unmount'u hemen yeniden bağlanır; gerçek unmount'ta zamanlayıcıları iptal et.
+      window.setTimeout(() => {
+        if (windowStartupMounts > 0) return;
+        windowStartupCancelled = true;
+        windowStartupTimers.forEach((t) => window.clearTimeout(t));
+        windowStartupTimers.clear();
+      }, 0);
+    };
+    if (windowStartupChecked) return cleanup;
     windowStartupChecked = true;
-    void (async () => {
-      if (!(await detectLauncher())) return;
+
+    const runStartup = async () => {
       if (await consumeMigration()) {
         usePlayerStore.getState().pushToast('Ayarların taşındı, yeniden yükleniyor…', 'info');
         window.setTimeout(() => window.location.reload(), 600);
@@ -230,7 +319,26 @@ export default function App() {
             'error',
           );
       }
-    })();
+    };
+
+    // detectLauncher geçici ağ hatasında false döner (önbelleksiz): 1 sn ve 3 sn sonra yeniden dene.
+    const retryDelays = [1000, 2000]; // ardışık bekleme: toplam 1 sn ve 3 sn
+    const attempt = async (index: number): Promise<void> => {
+      if (windowStartupCancelled) return;
+      if (await detectLauncher()) {
+        if (windowStartupCancelled) return;
+        await runStartup();
+        return;
+      }
+      if (index >= retryDelays.length || windowStartupCancelled) return;
+      const timer = window.setTimeout(() => {
+        windowStartupTimers.delete(timer);
+        void attempt(index + 1);
+      }, retryDelays[index]);
+      windowStartupTimers.add(timer);
+    };
+    void attempt(0);
+    return cleanup;
   }, []);
 
   // Non-overlapping magnetic drag-to-dock handler for the track list panel
@@ -355,7 +463,9 @@ export default function App() {
           className="flex min-h-0 flex-1 flex-col transition-[padding] duration-200"
           style={{ paddingRight: dockSideDockReserve }}
         >
-          <ZenStage onExitZen={exitZen} onOpenStudio={toggleStudio} />
+          <Suspense fallback={<div className="fixed inset-0 bg-black" aria-busy="true" />}>
+            <ZenStage onExitZen={exitZen} onOpenStudio={toggleStudio} />
+          </Suspense>
         </div>
       ) : (
       <div
@@ -421,15 +531,19 @@ export default function App() {
       )}
 
       <QueueDrawer open={queueOpen} onOpenChange={setQueueOpen} />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        onToggleZen={toggleZen}
-        onToggleStudio={toggleStudio}
-      />
-      <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
+      <Suspense fallback={null}>
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          onToggleZen={toggleZen}
+          onToggleStudio={toggleStudio}
+        />
+        <CustomizationStudio open={studioOpen} onOpenChange={setStudioOpen} />
+      </Suspense>
       <SpotifyConnectModal open={connectOpen} onOpenChange={setConnectOpen} />
-      <LocalEqDrawer open={eqOpen} onOpenChange={setEqOpen} />
+      <Suspense fallback={null}>
+        <LocalEqDrawer open={eqOpen} onOpenChange={setEqOpen} />
+      </Suspense>
       <DiagnosticsModal open={diagnosticsOpen} onOpenChange={setDiagnosticsOpen} />
       <ShortcutGuide
         expanded={shortcutGuideExpanded}

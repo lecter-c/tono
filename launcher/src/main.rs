@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod guard;
 mod migrate;
 mod remote;
 mod settings;
@@ -523,6 +524,7 @@ fn main() {
         if settings::load_mode() == settings::WindowMode::Webview {
             // Ask the running instance to show its own window instead of opening Chrome.
             let _ = ureq::post(&format!("{APP_URL}/api/window/show"))
+                .set("Origin", APP_URL)
                 .timeout(Duration::from_secs(2))
                 .send_string("");
         } else {
@@ -655,7 +657,22 @@ fn handle_window_api(mut request: tiny_http::Request) -> Option<tiny_http::Reque
 }
 
 fn serve(server: Server, bus: RemoteBus) {
+    let port = guard::bind_port(BIND_ADDR);
     for request in server.incoming_requests() {
+        let allowed = guard::request_allowed(
+            request.method().as_str(),
+            request.url(),
+            guard::header_value(&request, "Host").as_deref(),
+            guard::header_value(&request, "Origin").as_deref(),
+            guard::header_value(&request, "Sec-Fetch-Site").as_deref(),
+            guard::header_value(&request, "Sec-Fetch-Mode").as_deref(),
+            guard::header_value(&request, "Sec-Fetch-Dest").as_deref(),
+            port,
+        );
+        if !allowed {
+            let _ = request.respond(Response::from_string("forbidden").with_status_code(StatusCode(403)));
+            continue;
+        }
         let Some(mut request) = handle_window_api(request) else {
             continue;
         };

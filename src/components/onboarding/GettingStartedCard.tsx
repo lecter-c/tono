@@ -29,7 +29,8 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
         await usePlayerStore.getState().connectLocalDirectory(await picker());
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        // Other failures (permissions etc.) are ignored; the user can retry.
+        const reason = err instanceof Error && err.message ? err.message : 'bilinmeyen hata';
+        usePlayerStore.getState().pushToast(`Klasör eklenemedi: ${reason}`, 'error');
       }
       return;
     }
@@ -76,7 +77,7 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
           onClick={dismissOnboarding}
           className="px-2 py-1 text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]"
         >
-          Demo ile keşfet
+          Şimdilik atla
         </button>
       </div>
       <input

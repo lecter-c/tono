@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, Check, Heart, ListPlus, Play, Trash2 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
@@ -16,7 +16,7 @@ interface TrackListProps {
   onToggleSelect?: (trackId: string) => void;
   onSelectRange?: (trackIds: string[]) => void;
   onRemoveTrack?: (track: Track) => void;
-  onMoveTrack?: (fromIndex: number, toIndex: number) => void;
+  onMoveTrack?: (trackId: string, targetTrackId: string) => void;
 }
 
 export function formatDuration(ms: number): string {
@@ -54,6 +54,11 @@ export function TrackList({
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const lastHandledScrollSignalRef = useRef(0);
   const anchorRef = useRef<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number>(() => {
+    const idx = currentTrackId ? tracks.findIndex((t) => t.id === currentTrackId) : -1;
+    return idx >= 0 ? idx : 0;
+  });
+  const safeActiveIndex = Math.max(0, Math.min(activeIndex, tracks.length - 1));
 
   useEffect(() => {
     anchorRef.current = null;
@@ -99,6 +104,54 @@ export function TrackList({
     initialRect: { width: 800, height: 520 },
   });
 
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const tabbableIndex = virtualItems.some((v) => v.index === safeActiveIndex)
+    ? safeActiveIndex
+    : (virtualItems[0]?.index ?? safeActiveIndex);
+
+  const pendingFocusRef = useRef<number | null>(null);
+  const focusRafRef = useRef<number | null>(null);
+
+  const tryFocusPending = () => {
+    const target = pendingFocusRef.current;
+    if (target === null) return true;
+    const el = parentRef.current?.querySelector<HTMLElement>(`[data-row-index="${target}"]`);
+    if (!el) return false;
+    el.focus();
+    pendingFocusRef.current = null;
+    return true;
+  };
+
+  // Render sonrası: hedef satır DOM'daysa odakla.
+  useEffect(() => {
+    tryFocusPending();
+  });
+
+  useEffect(
+    () => () => {
+      if (focusRafRef.current !== null) cancelAnimationFrame(focusRafRef.current);
+    },
+    [],
+  );
+
+  const requestRowFocus = (index: number) => {
+    pendingFocusRef.current = index;
+    if (focusRafRef.current !== null) cancelAnimationFrame(focusRafRef.current);
+    let attempts = 0;
+    const step = () => {
+      focusRafRef.current = null;
+      if (pendingFocusRef.current !== index) return;
+      if (tryFocusPending()) return;
+      attempts += 1;
+      if (attempts >= 10) {
+        pendingFocusRef.current = null;
+        return;
+      }
+      focusRafRef.current = requestAnimationFrame(step);
+    };
+    focusRafRef.current = requestAnimationFrame(step);
+  };
+
   useEffect(() => {
     if (!scrollSignal || scrollSignal === lastHandledScrollSignalRef.current) return;
     lastHandledScrollSignalRef.current = scrollSignal;
@@ -112,16 +165,48 @@ export function TrackList({
     }
   }, [scrollSignal, currentTrackId, tracks, rowVirtualizer]);
 
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const closeCtxMenu = (restoreFocus: boolean) => {
+    const idx = ctxMenu?.index ?? null;
+    setCtxMenu(null);
+    if (restoreFocus && idx !== null) {
+      window.setTimeout(() => {
+        parentRef.current?.querySelector<HTMLElement>(`[data-row-index="${idx}"]`)?.focus();
+      }, 0);
+    }
+  };
+
   useEffect(() => {
     if (!ctxMenu) return;
     const close = () => setCtxMenu(null);
     window.addEventListener('click', close);
-    window.addEventListener('keydown', close);
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
       window.removeEventListener('click', close);
-      window.removeEventListener('keydown', close);
     };
   }, [ctxMenu]);
+
+  const onMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCtxMenu(true);
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    if (items.length === 0) return;
+    const cur = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === 'ArrowDown' ? (cur + 1) % items.length : (cur <= 0 ? items.length - 1 : cur - 1);
+    items[next].focus();
+  };
+
+  const openCtxMenuAtRow = (track: Track, index: number, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setCtxMenu({ track, index, x: r.left + 24, y: r.bottom });
+  };
 
   if (tracks.length === 0) {
     return (
@@ -149,7 +234,7 @@ export function TrackList({
         {showDuration && <span className="text-right">Süre</span>}
       </div>
 
-      <div ref={parentRef} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+      <div ref={parentRef} role="grid" aria-rowcount={tracks.length} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         <div
           style={{
             height: `${rowVirtualizer.getTotalSize()}px`,
@@ -157,7 +242,7 @@ export function TrackList({
             position: 'relative',
           }}
         >
-          {rowVirtualizer.getVirtualItems().map((vRow) => {
+          {virtualItems.map((vRow) => {
             const track = tracks[vRow.index];
             const active = track.id === currentTrackId;
             const isLocalTrack = Boolean(track.localUrl || track.isLocal);
@@ -168,7 +253,59 @@ export function TrackList({
               <div
                 key={`${track.id}-${vRow.index}`}
                 role="row"
+                aria-rowindex={vRow.index + 1}
+                data-row-index={vRow.index}
+                tabIndex={vRow.index === tabbableIndex ? 0 : -1}
+                onFocus={(e) => {
+                  if (e.target === e.currentTarget) setActiveIndex(vRow.index);
+                }}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  const hasMod = e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void playTrack(track, playbackTracks ?? tracks, contextUri);
+                  } else if (
+                    onToggleSelect &&
+                    ((e.key === 'x' && !hasMod) || (e.key === ' ' && e.ctrlKey))
+                  ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onToggleSelect(track.id);
+                    anchorRef.current = track.id;
+                  } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+                    e.preventDefault();
+                    openCtxMenuAtRow(track, vRow.index, e.currentTarget);
+                  } else if (
+                    e.key === 'ArrowUp' ||
+                    e.key === 'ArrowDown' ||
+                    e.key === 'PageUp' ||
+                    e.key === 'PageDown' ||
+                    e.key === 'Home' ||
+                    e.key === 'End'
+                  ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const last = tracks.length - 1;
+                    const pageSize = Math.max(
+                      1,
+                      Math.floor((parentRef.current?.clientHeight || rowHeight * 10) / rowHeight) - 1,
+                    );
+                    let next = vRow.index;
+                    if (e.key === 'ArrowUp') next -= 1;
+                    else if (e.key === 'ArrowDown') next += 1;
+                    else if (e.key === 'PageUp') next -= pageSize;
+                    else if (e.key === 'PageDown') next += pageSize;
+                    else if (e.key === 'Home') next = 0;
+                    else next = last;
+                    next = Math.max(0, Math.min(last, next));
+                    setActiveIndex(next);
+                    rowVirtualizer.scrollToIndex(next);
+                    requestRowFocus(next);
+                  }
+                }}
                 onClick={(e) => {
+                  setActiveIndex(vRow.index);
                   if (onToggleSelect && onSelectRange && e.shiftKey) {
                     e.preventDefault();
                     const anchorIdx = anchorRef.current
@@ -214,6 +351,7 @@ export function TrackList({
               >
                 {showRowIndex && (
                   <span
+                    role="gridcell"
                     onClick={(e) => {
                       if (!onToggleSelect) return;
                       e.stopPropagation();
@@ -241,7 +379,7 @@ export function TrackList({
                   </span>
                 )}
 
-                <div className="min-w-0">
+                <div className="min-w-0" role="gridcell">
                   <div
                     className={`truncate ${
                       active
@@ -259,10 +397,10 @@ export function TrackList({
                 </div>
 
                 {showArtist && (
-                  <span className="tono-col-artist truncate text-xs text-[var(--color-muted)]">{track.artist}</span>
+                  <span role="gridcell" className="tono-col-artist truncate text-xs text-[var(--color-muted)]">{track.artist}</span>
                 )}
 
-                <div className="flex items-center justify-end gap-1">
+                <div role="gridcell" className="flex items-center justify-end gap-1">
                   <button
                     type="button"
                     aria-label={saved ? 'Beğenmekten vazgeç' : 'Beğen'}
@@ -314,6 +452,7 @@ export function TrackList({
 
                 {showDuration && (
                   <span
+                    role="gridcell"
                     className={`text-right text-xs text-[var(--color-muted)] ${
                       tabular ? 'tabular-nums' : ''
                     }`}
@@ -329,7 +468,14 @@ export function TrackList({
 
       {ctxMenu && (
         <div
+          ref={menuRef}
           role="menu"
+          onKeyDown={onMenuKeyDown}
+          onBlur={(e) => {
+            const next = e.relatedTarget as Node | null;
+            if (next && e.currentTarget.contains(next)) return;
+            closeCtxMenu(false);
+          }}
           style={{ left: Math.min(ctxMenu.x, window.innerWidth - 190), top: Math.min(ctxMenu.y, window.innerHeight - 130) }}
           onClick={(e) => e.stopPropagation()}
           className="deck-panel tono-panel-pop fixed z-50 w-44 space-y-0.5 p-1.5 text-xs shadow-2xl"
@@ -339,7 +485,7 @@ export function TrackList({
             role="menuitem"
             onClick={() => {
               void playTrack(ctxMenu.track, playbackTracks ?? tracks, contextUri);
-              setCtxMenu(null);
+              closeCtxMenu(true);
             }}
             className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           >
@@ -351,7 +497,7 @@ export function TrackList({
             role="menuitem"
             onClick={() => {
               void addToQueue(ctxMenu.track);
-              setCtxMenu(null);
+              closeCtxMenu(true);
             }}
             className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           >
@@ -363,7 +509,7 @@ export function TrackList({
             role="menuitem"
             onClick={() => {
               void toggleLike(ctxMenu.track);
-              setCtxMenu(null);
+              closeCtxMenu(true);
             }}
             className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           >
@@ -381,8 +527,8 @@ export function TrackList({
               type="button"
               role="menuitem"
               onClick={() => {
-                onMoveTrack(ctxMenu.index, ctxMenu.index - 1);
-                setCtxMenu(null);
+                onMoveTrack(ctxMenu.track.id, tracks[ctxMenu.index - 1].id);
+                closeCtxMenu(true);
               }}
               className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
             >
@@ -395,8 +541,8 @@ export function TrackList({
               type="button"
               role="menuitem"
               onClick={() => {
-                onMoveTrack(ctxMenu.index, ctxMenu.index + 1);
-                setCtxMenu(null);
+                onMoveTrack(ctxMenu.track.id, tracks[ctxMenu.index + 1].id);
+                closeCtxMenu(true);
               }}
               className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
             >

@@ -71,12 +71,19 @@ export function OrganicFamilyControls({
         )}
         <button
           type="button"
-          onClick={() =>
-            playButtonSound(activeSoundProfile, Math.max(0.25, c.tactileVolume), {
-              shapeVariant: profile.shapeVariant,
-              surfaceVariant: profile.surfaceVariant,
-            })
-          }
+          onClick={() => {
+            try {
+              const result: unknown = playButtonSound(activeSoundProfile, Math.max(0.25, c.tactileVolume), {
+                shapeVariant: profile.shapeVariant,
+                surfaceVariant: profile.surfaceVariant,
+              });
+              if (result && typeof (result as Promise<unknown>).catch === 'function') {
+                (result as Promise<unknown>).catch(() => {});
+              }
+            } catch {
+              // Ses sentezi desteklenmiyorsa sessizce yoksay.
+            }
+          }}
           className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-elevated)] py-1.5 text-xs text-[var(--color-accent)] hover:border-[var(--color-accent)]"
         >
           <Volume2 className="h-3.5 w-3.5" />

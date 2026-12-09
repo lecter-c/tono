@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { usePlayerStore } from '../store/playerStore';
 import { useUiPreferencesStore } from '../store/uiPreferencesStore';
-import { useTrackNotifications } from './useTrackNotifications';
+import { useTrackNotifications, resetNotificationPermissionToast } from './useTrackNotifications';
 
 const ctor = vi.fn();
 const closeSpies: Array<ReturnType<typeof vi.fn>> = [];
@@ -24,6 +24,7 @@ function setVisibility(state: 'hidden' | 'visible') {
 
 describe('useTrackNotifications', () => {
   beforeEach(() => {
+    resetNotificationPermissionToast();
     ctor.mockClear();
     closeSpies.length = 0;
     localStorage.clear();
@@ -106,5 +107,21 @@ describe('useTrackNotifications', () => {
     renderHook(() => useTrackNotifications());
     setTrack('a');
     expect(ctor).not.toHaveBeenCalled();
+  });
+
+  it('shows a one-time info toast when permission is not granted', () => {
+    (Notification as unknown as { permission: string }).permission = 'denied';
+    const pushToast = vi.fn();
+    usePlayerStore.setState({ pushToast });
+    useUiPreferencesStore.getState().setTrackNotifications(true);
+    renderHook(() => useTrackNotifications());
+    setTrack('a');
+    setTrack('b');
+    expect(pushToast).toHaveBeenCalledTimes(1);
+    expect(pushToast).toHaveBeenCalledWith(
+      'Bildirim izni kapalı; tarayıcı/sistem ayarlarından izin ver.',
+      'info',
+    );
+    expect(useUiPreferencesStore.getState().trackNotifications).toBe(true);
   });
 });

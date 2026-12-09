@@ -1,8 +1,9 @@
 import {
-  getAllTrackMeta,
-  loadLocalCatalogState,
+  getAllTrackMetaStrict,
+  loadLocalCatalogStateStrict,
+  sanitizeLocalCatalog,
   saveLocalCatalogState,
-  saveTrackMeta,
+  saveTrackMetaBatch,
   type LocalTrackMeta,
   type PersistedLocalCatalogState,
 } from './localCatalogDb';
@@ -19,6 +20,9 @@ export const BACKUP_STORAGE_KEYS = [
   'tono.history.v1',
 ] as const;
 
+/** restoreBackup'ın yazdığı, hydrate'in bir kez okuyup sildiği işaret (yedeğe girmez). */
+export const RESTORE_MARKER_KEY = 'tono.restore.marker.v1';
+
 type BackupKey = (typeof BACKUP_STORAGE_KEYS)[number];
 
 export interface TonoBackup {
@@ -34,18 +38,27 @@ export interface TonoBackup {
 export interface BackupDeps {
   storage?: Storage;
   loadCatalog?: () => Promise<PersistedLocalCatalogState | null>;
-  saveCatalog?: (state: PersistedLocalCatalogState) => Promise<void>;
+  saveCatalog?: (state: PersistedLocalCatalogState) => Promise<boolean | void>;
   loadMeta?: () => Promise<Record<string, LocalTrackMeta>>;
-  saveMeta?: (meta: LocalTrackMeta) => Promise<void>;
+  saveMeta?: (meta: LocalTrackMeta) => Promise<boolean | void>;
+  saveMetaBatch?: (metas: LocalTrackMeta[]) => Promise<boolean | void>;
 }
 
+const LOCAL_WARNING = 'Bazı yerel veriler yedeğe alınamadı.';
 const isKey = (k: string): k is BackupKey => (BACKUP_STORAGE_KEYS as readonly string[]).includes(k);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export async function createBackup(deps: BackupDeps = {}): Promise<TonoBackup> {
+  return (await createBackupWithWarnings(deps)).backup;
+}
+
+export async function createBackupWithWarnings(
+  deps: BackupDeps = {}
+): Promise<{ backup: TonoBackup; warnings: string[] }> {
+  const warnings: string[] = [];
   const storage = deps.storage ?? localStorage;
-  const loadCatalog = deps.loadCatalog ?? loadLocalCatalogState;
-  const loadMeta = deps.loadMeta ?? getAllTrackMeta;
+  const loadCatalog = deps.loadCatalog ?? loadLocalCatalogStateStrict;
+  const loadMeta = deps.loadMeta ?? getAllTrackMetaStrict;
 
   const data: TonoBackup['storage'] = {};
   for (const key of BACKUP_STORAGE_KEYS) {
@@ -64,6 +77,7 @@ export async function createBackup(deps: BackupDeps = {}): Promise<TonoBackup> {
     if (c) localCatalog = { folders: c.folders, playlists: c.playlists, likedIds: c.likedIds };
   } catch {
     localCatalog = null;
+    warnings.push(LOCAL_WARNING);
   }
 
   let trackMeta: TonoBackup['trackMeta'] = null;
@@ -71,19 +85,23 @@ export async function createBackup(deps: BackupDeps = {}): Promise<TonoBackup> {
     trackMeta = (await loadMeta()) as Record<string, unknown>;
   } catch {
     trackMeta = null;
+    if (!warnings.includes(LOCAL_WARNING)) warnings.push(LOCAL_WARNING);
   }
 
   return {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    createdAt: new Date().toISOString(),
-    storage: data,
-    localCatalog,
-    trackMeta,
+    backup: {
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      createdAt: new Date().toISOString(),
+      storage: data,
+      localCatalog,
+      trackMeta,
+    },
+    warnings,
   };
 }
 
-export function parseBackup(raw: string): { ok: true; backup: TonoBackup } | { ok: false; error: string } {
+export function parseBackup(raw: string): { ok: true; backup: TonoBackup; warnings: string[] } | { ok: false; error: string } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -102,10 +120,13 @@ export function parseBackup(raw: string): { ok: true; backup: TonoBackup } | { o
     if (isKey(k)) storage[k] = v;
   }
 
+  const warnings: string[] = [];
   let localCatalog: TonoBackup['localCatalog'] = null;
   const c = parsed.localCatalog;
-  if (isRecord(c) && Array.isArray(c.folders) && Array.isArray(c.playlists) && Array.isArray(c.likedIds) && c.likedIds.every((x) => typeof x === 'string')) {
-    localCatalog = { folders: c.folders, playlists: c.playlists, likedIds: c.likedIds as string[] };
+  if (isRecord(c) && Array.isArray(c.folders) && Array.isArray(c.playlists) && Array.isArray(c.likedIds)) {
+    localCatalog = sanitizeLocalCatalog(c);
+  } else if (c != null) {
+    warnings.push('Yedekteki yerel katalog bölümü bozuk olduğu için atlandı.');
   }
 
   const trackMeta = isRecord(parsed.trackMeta) ? parsed.trackMeta : null;
@@ -121,13 +142,79 @@ export function parseBackup(raw: string): { ok: true; backup: TonoBackup } | { o
       localCatalog,
       trackMeta,
     },
+    warnings,
   };
 }
 
-export async function restoreBackup(backup: TonoBackup, deps: BackupDeps = {}): Promise<void> {
+const BACKUP_CHANNEL = 'tono-backup';
+const SENDER_ID: string = globalThis.crypto?.randomUUID?.() ?? String(Math.random());
+
+/** Geri yüklemeden sonra diğer Tono pencerelerine haber verir (eski state'i yazmasınlar). */
+export function broadcastRestored(): void {
+  try {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel(BACKUP_CHANNEL);
+    ch.postMessage({ type: 'restored', sender: SENDER_ID });
+    ch.close();
+  } catch {
+    /* sessizce geç */
+  }
+}
+
+let restoreChannel: BroadcastChannel | null = null;
+
+/**
+ * Başka pencerede geri yükleme olursa `onRestored` çağrılır (verilmezse sayfa yenilenir).
+ * Kendi yayınımız yok sayılır. Birden çok çağrı tek dinleyici kurar.
+ */
+export function listenForRestore(onRestored?: () => void): void {
+  try {
+    if (restoreChannel || typeof BroadcastChannel === 'undefined') return;
+    restoreChannel = new BroadcastChannel(BACKUP_CHANNEL);
+    restoreChannel.onmessage = (e: MessageEvent) => {
+      const d = e.data as { type?: unknown; sender?: unknown } | null;
+      if (!d || d.type !== 'restored' || d.sender === SENDER_ID) return;
+      if (onRestored) onRestored();
+      else if (typeof location !== 'undefined') location.reload();
+    };
+  } catch {
+    restoreChannel = null;
+  }
+}
+
+export async function restoreBackup(
+  backup: TonoBackup,
+  deps: BackupDeps = {},
+  opts: { broadcast?: boolean } = {}
+): Promise<void> {
   const storage = deps.storage ?? localStorage;
   const saveCatalog = deps.saveCatalog ?? saveLocalCatalogState;
-  const saveMeta = deps.saveMeta ?? saveTrackMeta;
+  const saveMetaBatch =
+    deps.saveMetaBatch ??
+    (deps.saveMeta
+      ? async (metas: LocalTrackMeta[]) => {
+          for (const m of metas) {
+            if ((await deps.saveMeta!(m)) === false) return false;
+          }
+          return true;
+        }
+      : saveTrackMetaBatch);
+
+  // Önce IDB (katalog + meta); başarısızsa localStorage'a hiç dokunulmaz.
+  if (backup.localCatalog) {
+    const ok = await saveCatalog(backup.localCatalog as PersistedLocalCatalogState);
+    if (ok === false) throw new Error('Yerel katalog geri yüklenemedi.');
+  }
+
+  if (backup.trackMeta) {
+    const metas = Object.values(backup.trackMeta).filter(
+      (m): m is Record<string, unknown> => isRecord(m) && typeof m.id === 'string'
+    ) as unknown as LocalTrackMeta[];
+    if (metas.length > 0) {
+      const ok = await saveMetaBatch(metas);
+      if (ok === false) throw new Error('Yerel katalog geri yüklenemedi.');
+    }
+  }
 
   for (const key of BACKUP_STORAGE_KEYS) {
     if (Object.prototype.hasOwnProperty.call(backup.storage, key) && backup.storage[key] !== undefined) {
@@ -135,16 +222,24 @@ export async function restoreBackup(backup: TonoBackup, deps: BackupDeps = {}): 
     }
   }
 
-  if (backup.localCatalog) {
-    await saveCatalog(backup.localCatalog as PersistedLocalCatalogState);
+  try {
+    storage.setItem(RESTORE_MARKER_KEY, String(Date.now()));
+  } catch {
+    /* işaret yazılamazsa yalnızca bilgi toast'ı atlanır */
   }
 
-  if (backup.trackMeta) {
-    for (const meta of Object.values(backup.trackMeta)) {
-      if (isRecord(meta) && typeof meta.id === 'string') {
-        await saveMeta(meta as unknown as LocalTrackMeta);
-      }
-    }
+  if (opts.broadcast !== false) broadcastRestored();
+}
+
+/** Geri yükleme sonrası ilk açılışta true döner ve işareti siler (tek seferlik). */
+export function consumeRestoreMarker(storage?: Storage): boolean {
+  try {
+    const s = storage ?? localStorage;
+    if (s.getItem(RESTORE_MARKER_KEY) == null) return false;
+    s.removeItem(RESTORE_MARKER_KEY);
+    return true;
+  } catch {
+    return false;
   }
 }
 

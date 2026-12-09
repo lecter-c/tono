@@ -79,6 +79,11 @@ function decodeId3Text(data: Uint8Array): string {
     text = decode('utf-8', body);
   } else {
     text = decode('windows-1252', body);
+    // Turkish tags are often stored as windows-1254; Ð Ý Þ ð ý þ are the telltale 1252 renderings.
+    if (/[ÐÝÞðýþ]/.test(text)) {
+      const tr = decode('windows-1254', body);
+      if (tr) text = tr;
+    }
   }
   const z = text.indexOf('\0');
   if (z >= 0) text = text.slice(0, z);
@@ -156,10 +161,10 @@ function parseVorbisComments(b: Uint8Array, start: number): AudioTagInfo {
   pos += 4;
   const kv: Record<string, string> = {};
   for (let i = 0; i < count; i++) {
-    if (pos + 4 > b.length) return {};
+    if (pos + 4 > b.length) break;
     const len = dv.getUint32(pos, true);
     pos += 4;
-    if (pos + len > b.length) return {};
+    if (pos + len > b.length) break;
     const entry = decode('utf-8', b.subarray(pos, pos + len));
     pos += len;
     const eq = entry.indexOf('=');
@@ -177,8 +182,8 @@ function parseVorbisComments(b: Uint8Array, start: number): AudioTagInfo {
   return out;
 }
 
-async function readFlac(blob: Blob): Promise<AudioTagInfo> {
-  let pos = 4;
+async function readFlac(blob: Blob, startPos = 0): Promise<AudioTagInfo> {
+  let pos = startPos + 4;
   for (let i = 0; i < MAX_FLAC_BLOCKS && pos < MAX_FLAC_BYTES; i++) {
     const h = await readBytes(blob, pos, pos + 4);
     if (h.length < 4) return {};
@@ -225,6 +230,12 @@ export async function readAudioTags(blob: Blob, _fileName: string): Promise<Audi
     if (!blob || blob.size < 4) return {};
     const head = await readBytes(blob, 0, 10);
     if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33 && head.length >= 10) {
+      // An ID3v2 tag in front of a FLAC stream: skip it and use the FLAC parser.
+      const id3End = 10 + syncsafe(head, 6) + (head[5] & 0x10 ? 10 : 0);
+      const sig = await readBytes(blob, id3End, id3End + 4);
+      if (sig.length === 4 && sig[0] === 0x66 && sig[1] === 0x4c && sig[2] === 0x61 && sig[3] === 0x43) {
+        return await readFlac(blob, id3End);
+      }
       return await readId3v2(blob, head);
     }
     if (head[0] === 0x66 && head[1] === 0x4c && head[2] === 0x61 && head[3] === 0x43) {

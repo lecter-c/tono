@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { FolderPlus, Plus } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
@@ -9,9 +9,14 @@ interface AddToPlaylistPopoverProps {
   revealOnRowHover?: boolean;
 }
 
+const EMPTY_TRACKS: Track[] = [];
+
 export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToPlaylistPopoverProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const createdIdRef = useRef<string | null>(null);
   const playlists = usePlayerStore((s) => s.playlists);
   const localPlaylists = usePlayerStore((s) => s.localPlaylists);
   const addTrackToPlaylist = usePlayerStore((s) => s.addTrackToPlaylist);
@@ -20,28 +25,69 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
   const addTracksToLocalPlaylist = usePlayerStore((s) => s.addTracksToLocalPlaylist);
 
   const isLocalTrack = Boolean(track.localUrl || track.isLocal);
-  const writable = isLocalTrack
-    ? localPlaylists.map((lp) => ({ id: lp.id, name: lp.name, trackCount: lp.trackIds.length }))
-    : playlists.filter((p) => p.isWritable);
+  // Only subscribe to / compute over localTracks while the popover is open.
+  const localTracks = usePlayerStore((s) => (open && isLocalTrack ? s.localTracks : EMPTY_TRACKS));
+  const localIdSet = useMemo(
+    () => (open && isLocalTrack ? new Set(localTracks.map((t) => t.id)) : null),
+    [open, isLocalTrack, localTracks]
+  );
+
+  const writable = !open
+    ? []
+    : isLocalTrack
+      ? localPlaylists.map((lp) => ({
+          id: lp.id,
+          name: lp.name,
+          trackCount: localIdSet ? lp.trackIds.filter((id) => localIdSet.has(id)).length : 0,
+        }))
+      : playlists.filter((p) => p.isWritable);
 
   const handleCreateAndAdd = async () => {
+    if (busyRef.current) return;
     if (!newName.trim()) return;
-    if (isLocalTrack) {
-      const created = createLocalPlaylist(newName.trim(), null, [track.id]);
+    busyRef.current = true;
+    setBusy(true);
+    let keepLocked = false;
+    try {
+      if (isLocalTrack) {
+        const created = createLocalPlaylist(newName.trim(), null, [track.id]);
+        if (created) {
+          // Senkron yol: yeniden render olmadan gelen ikinci Enter'ı engellemek için
+          // kilit, popover yeniden açılana kadar tutulur.
+          keepLocked = true;
+          setNewName('');
+          setOpen(false);
+        }
+        return;
+      }
+      let id = createdIdRef.current;
+      if (!id) {
+        const created = await createPlaylist(newName.trim());
+        if (!created) return;
+        id = created.id;
+        createdIdRef.current = id;
+      }
+      const ok = await addTrackToPlaylist(id, track);
+      if (ok === false) return;
+      createdIdRef.current = null;
       setNewName('');
-      if (created) setOpen(false);
-      return;
-    }
-    const created = await createPlaylist(newName.trim());
-    setNewName('');
-    if (created) {
-      await addTrackToPlaylist(created.id, track);
       setOpen(false);
+    } catch {
+      usePlayerStore.getState().pushToast('Listeye eklenemedi.', 'error');
+    } finally {
+      if (!keepLocked) busyRef.current = false;
+      setBusy(false);
     }
   };
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) busyRef.current = false;
+        setOpen(next);
+      }}
+    >
       <Popover.Trigger asChild>
         <button
           type="button"
@@ -76,7 +122,10 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
             <input
               type="text"
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={(e) => {
+                createdIdRef.current = null;
+                setNewName(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -90,8 +139,9 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
               type="button"
               aria-label="Yeni liste oluştur"
               title="Oluştur ve ekle"
+              disabled={busy}
               onClick={() => void handleCreateAndAdd()}
-              className="rounded border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+              className="rounded border disabled:opacity-50 border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
             >
               <FolderPlus className="h-3.5 w-3.5" />
             </button>
@@ -110,10 +160,23 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
                   onClick={() => {
                     if (isLocalTrack) {
                       addTracksToLocalPlaylist(pl.id, [track.id]);
-                    } else {
-                      void addTrackToPlaylist(pl.id, track);
+                      setOpen(false);
+                      return;
                     }
-                    setOpen(false);
+                    if (busyRef.current) return;
+                    busyRef.current = true;
+                    setBusy(true);
+                    void (async () => {
+                      try {
+                        const ok = await addTrackToPlaylist(pl.id, track);
+                        if (ok !== false) setOpen(false);
+                      } catch {
+                        usePlayerStore.getState().pushToast('Listeye eklenemedi.', 'error');
+                      } finally {
+                        busyRef.current = false;
+                        setBusy(false);
+                      }
+                    })();
                   }}
                   className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)]"
                 >

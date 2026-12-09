@@ -29,6 +29,7 @@ function tagToMs(min: string, sec: string, frac?: string): number {
   return ms;
 }
 
+/** `[offset:+N]` (LRC spec): positive offset shows lyrics earlier, so it is subtracted from stamps. */
 export function parseLrc(raw: string): LyricLine[] {
   if (!raw) return [];
   let offset = 0;
@@ -51,7 +52,7 @@ export function parseLrc(raw: string): LyricLine[] {
     }
     if (times.length === 0) continue; // meta tag or garbage
     const text = row.slice(lastEnd).trim();
-    for (const t of times) lines.push({ timeMs: Math.max(0, t + offset), text });
+    for (const t of times) lines.push({ timeMs: Math.max(0, t - offset), text });
   }
   // Array.prototype.sort is stable, so equal timestamps keep source order
   return lines.sort((a, b) => a.timeMs - b.timeMs);

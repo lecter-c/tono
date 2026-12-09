@@ -1,4 +1,4 @@
-import { localAudioEngine } from '../../lib/localAudioEngine';
+import { localAudioEngine, localTrackIdFor } from '../../lib/localAudioEngine';
 import {
   buildNativeTrack,
   diffNativeTracks,
@@ -11,18 +11,41 @@ import {
   type NativeScanEntry,
 } from '../../lib/nativeLibrary';
 import { getShellInfo, hasNativeFiles } from '../../lib/nativeShell';
-import { clearLocalTrackRecords, getSavedDirectoryHandleEntries, loadLocalCatalogState, loadLocalTrackRecords, removeDirectoryHandle, saveDirectoryHandle, saveLocalTrackRecords, scanDirectoryAudioFiles, type StoredLocalTrackRecord } from '../../lib/localCatalogDb';
+import { clearLocalTrackRecords, getSavedDirectoryHandleEntries, loadLocalCatalogStateStrict, loadLocalTrackRecords, removeDirectoryHandle, saveDirectoryHandle, saveLocalTrackRecords, scanDirectoryAudioFiles, type StoredLocalTrackRecord } from '../../lib/localCatalogDb';
 import type { LocalFolder, LocalPlaylist, Track } from '../../types/spotify';
-import { ensureDiskFolderTree } from './runtime';
+import { consumeRestoreMarker, listenForRestore } from '../../lib/backup';
+import { usePlayerStore } from '../playerStore';
+import { ensureDiskFolderTree, mergeCatalogIntoState, runtime } from './runtime';
 import type { StoreHelpers } from './context';
 import type { PlayerSet, PlayerGet, LocalCatalogSlice } from './types';
+
+// Legacy records have no tagsResolved field: assume resolved when artist/duration already exist,
+// so thousands of old records are not all re-read on first launch (their album stays empty).
+function legacyTagsResolved(rec: StoredLocalTrackRecord): boolean {
+  if (rec.tagsResolved !== undefined) return rec.tagsResolved === true;
+  return rec.durationMs > 0 && rec.artist !== 'Yerel Ses Dosyası';
+}
 
 export function createLocalCatalogSlice(
   set: PlayerSet,
   get: PlayerGet,
   helpers: StoreHelpers
 ): LocalCatalogSlice {
-  const { pushToast, persistLocalCatalog, enrichLocalTracksInBackground } = helpers;
+  const { pushToast, persistLocalCatalog, markCatalogLoadFailed, enrichLocalTracksInBackground } = helpers;
+
+  const errorReason = (err: unknown): string =>
+    err instanceof Error && err.message ? err.message : typeof err === 'string' && err ? err : 'bilinmeyen hata';
+
+  /** Marks a scan as running; returns false (with a toast) when one is already in progress. */
+  const beginScan = (label: string | null): boolean => {
+    if (get().scanState.active) {
+      pushToast('Tarama sürüyor…', 'info');
+      return false;
+    }
+    set({ scanState: { active: true, found: 0, label } });
+    return true;
+  };
+  const endScan = () => set({ scanState: { active: false, found: 0, label: null } });
 
   /** Applies a native scan to the catalog; existing tracks keep their (stable) ids and enriched tags. */
   const applyNativeScan = (libId: string, name: string, entries: NativeScanEntry[]) => {
@@ -63,17 +86,28 @@ export function createLocalCatalogSlice(
       const { tracks, skipped } = await localAudioEngine.createTracksFromFiles(fileList);
       if (tracks.length > 0) {
         const existingIds = new Set(get().localTracks.map((t) => t.id));
-        const uniqueNew = tracks.filter((t) => !existingIds.has(t.id));
+        const uniqueNew: Track[] = [];
+        const duplicates: Track[] = [];
+        for (const t of tracks) {
+          if (existingIds.has(t.id)) {
+            duplicates.push(t);
+          } else {
+            existingIds.add(t.id);
+            uniqueNew.push(t);
+          }
+        }
+        // Duplicates never enter the catalog, so their object URLs would leak otherwise.
+        if (duplicates.length > 0) localAudioEngine.revokeTracks(duplicates);
         if (uniqueNew.length > 0) {
           set((s) => ({
             localTracks: [...s.localTracks, ...uniqueNew],
             activeView: 'local',
           }));
+          const filesById = new Map<string, File>();
+          for (const f of fileList) filesById.set(localTrackIdFor(f), f);
           const recordsToSave = uniqueNew
             .map((t) => {
-              const matchedFile = fileList.find(
-                (f) => `local-${f.webkitRelativePath || f.name}-${f.size}-${f.lastModified}` === t.id
-              );
+              const matchedFile = filesById.get(t.id);
               return matchedFile
                 ? {
                     id: t.id,
@@ -106,7 +140,11 @@ export function createLocalCatalogSlice(
     },
 
     clearLocalTracks: () => {
-      const { localTracks, playbackSource, mode } = get();
+      if (runtime.catalogLoadFailed) {
+        pushToast('Yerel katalog şu an okunamıyor; temizleme güvenli değil. Uygulamayı yeniden başlatıp tekrar dene.', 'error');
+        return;
+      }
+      const { localTracks, playbackSource, mode, queueTracks } = get();
       for (const f of get().localFolders) {
         if (isNativeFolderKey(f.id) && f.parentId === null) void removeNativeFolder(f.id.slice(7));
       }
@@ -116,6 +154,7 @@ export function createLocalCatalogSlice(
       set({
         localTracks: [],
         localPlaybackTracks: [],
+        queueTracks: queueTracks.filter((t) => !t.localUrl),
         localFolders: [],
         localPlaylists: [],
         localLikedIds: new Set<string>(),
@@ -127,19 +166,59 @@ export function createLocalCatalogSlice(
     },
 
     hydrateLocalCatalog: async () => {
+      listenForRestore(() => {
+        if (get().playback.isPlaying) {
+          pushToast('Ayarlar başka pencerede yedekten geri yüklendi. Çalma durunca pencere yenilenecek.', 'info');
+          if (runtime.restorePending) return;
+          runtime.restorePending = true;
+          let settleTimer: ReturnType<typeof setTimeout> | null = null;
+          const unsub = usePlayerStore.subscribe((state) => {
+            if (state.playback.isPlaying) {
+              // Playback resumed (e.g. track change gap): cancel the pending reload.
+              if (settleTimer !== null) {
+                clearTimeout(settleTimer);
+                settleTimer = null;
+              }
+              return;
+            }
+            if (settleTimer !== null) return;
+            settleTimer = setTimeout(() => {
+              settleTimer = null;
+              if (usePlayerStore.getState().playback.isPlaying) return;
+              unsub();
+              runtime.restorePending = false;
+              if (typeof location !== 'undefined') location.reload();
+            }, 2000);
+          });
+        } else if (typeof location !== 'undefined') {
+          location.reload();
+        }
+      });
       const [catalog, storedRecords, dirEntries] = await Promise.all([
-        loadLocalCatalogState(),
+        loadLocalCatalogStateStrict().then(
+          (c) => {
+            runtime.catalogLoadFailed = false;
+            return c;
+          },
+          (err) => {
+            markCatalogLoadFailed(err);
+            return null;
+          }
+        ),
         loadLocalTrackRecords(),
         getSavedDirectoryHandleEntries(),
       ]);
 
       const restoredTracks: Track[] = [];
+      const restoredIds = new Set<string>();
       const nativeRecords = new Map<string, StoredLocalTrackRecord>();
       for (const rec of storedRecords) {
         if (!rec.file) {
           if (isNativeFolderKey(rec.folderId)) nativeRecords.set(rec.id, rec);
           continue;
         }
+        if (restoredIds.has(rec.id)) continue;
+        restoredIds.add(rec.id);
         const url = URL.createObjectURL(rec.file);
         restoredTracks.push({
           id: rec.id,
@@ -151,7 +230,8 @@ export function createLocalCatalogSlice(
           isLocal: true,
           folderId: rec.folderId ?? null,
           relativePath: rec.relativePath,
-          tagsResolved: rec.artist !== 'Yerel Ses Dosyası' && rec.durationMs > 0,
+          album: rec.album,
+          tagsResolved: legacyTagsResolved(rec),
         });
       }
 
@@ -198,9 +278,17 @@ export function createLocalCatalogSlice(
             if (!existingTrackIds.has(t.id)) {
               existingTrackIds.add(t.id);
               scannedTracks.push(t);
+            } else {
+              localAudioEngine.revokeTracks([t]);
             }
           }
         }
+      }
+
+      // Folders that reference a directory handle which is not stored on this device (e.g. restored backup).
+      const handleKeys = new Set(dirEntries.map((e) => e.key));
+      for (const f of updatedFolders) {
+        if (f.kind === 'disk' && f.dirHandleKey && !handleKeys.has(f.dirHandleKey)) f.needsReconnect = true;
       }
 
       // Tauri shell: rebuild native folders from the app's own library list (no permission prompts).
@@ -236,7 +324,8 @@ export function createLocalCatalogSlice(
                 t.name = rec.name;
                 t.artist = rec.artist;
                 t.durationMs = rec.durationMs;
-                t.tagsResolved = rec.artist !== 'Yerel Ses Dosyası' && rec.durationMs > 0;
+                t.album = rec.album;
+                t.tagsResolved = legacyTagsResolved(rec);
               }
               nativeTracks.push(t);
             }
@@ -247,112 +336,160 @@ export function createLocalCatalogSlice(
       }
 
       const mergedTracks = [...restoredTracks, ...scannedTracks, ...nativeTracks];
-      set((s) => ({
-        localTracks: mergedTracks.length > 0 ? mergedTracks : s.localTracks,
-        localFolders: updatedFolders,
-        localPlaylists: catalog?.playlists ?? s.localPlaylists,
-        localLikedIds: catalog?.likedIds ? new Set(catalog.likedIds) : s.localLikedIds,
-      }));
+      // Merge by id so tracks/playlists added while hydration was running are not overwritten.
+      set((s) => {
+        const hydratedTrackIds = new Set(mergedTracks.map((t) => t.id));
+        const addedMeanwhile = s.localTracks.filter((t) => !hydratedTrackIds.has(t.id));
+        const m = mergeCatalogIntoState(s, catalog);
+        const hydratedFolderIds = new Set(updatedFolders.map((f) => f.id));
+        const foldersAddedMeanwhile = s.localFolders.filter((f) => !hydratedFolderIds.has(f.id));
+        return {
+          localTracks: mergedTracks.length > 0 ? [...mergedTracks, ...addedMeanwhile] : s.localTracks,
+          localFolders: [...updatedFolders, ...foldersAddedMeanwhile],
+          localPlaylists: m.localPlaylists,
+          localLikedIds: m.localLikedIds,
+        };
+      });
+      if (consumeRestoreMarker() && catalog) {
+        const present = new Set(get().localTracks.map((t) => t.id));
+        const referenced = new Set<string>();
+        for (const pl of get().localPlaylists) for (const id of pl.trackIds) referenced.add(id);
+        for (const id of get().localLikedIds) referenced.add(id);
+        let missing = 0;
+        for (const id of referenced) if (!present.has(id)) missing++;
+        if (missing > 0) {
+          pushToast(`Yedekteki ${missing} parça bu cihazda bulunamadı; klasörlerini yeniden bağladığında eşleşecek.`, 'info');
+        }
+      }
       void enrichLocalTracksInBackground(restoredTracks, { persistRecords: true });
       void enrichLocalTracksInBackground(scannedTracks);
       void enrichLocalTracksInBackground(nativeTracks, { persistRecords: true });
     },
 
     connectNativeFolder: async () => {
-      let picked: { id: string; name: string } | null;
+      if (!beginScan(null)) return;
       try {
-        picked = await pickNativeFolder();
-      } catch {
-        pushToast('Klasör seçilemedi.', 'error');
-        return;
+        let picked: { id: string; name: string } | null;
+        try {
+          picked = await pickNativeFolder();
+        } catch (err) {
+          pushToast(`Klasör seçilemedi: ${errorReason(err)}`, 'error');
+          return;
+        }
+        if (!picked) return;
+        set({ scanState: { active: true, found: 0, label: picked.name } });
+        let entries: NativeScanEntry[];
+        try {
+          entries = await scanNativeFolder(picked.id);
+        } catch (err) {
+          pushToast(`Klasör taranamadı: ${errorReason(err)}`, 'error');
+          return;
+        }
+        set((s) => ({ scanState: { ...s.scanState, found: entries.length } }));
+        const { added } = applyNativeScan(picked.id, picked.name, entries);
+        set({ activeView: 'local' });
+        pushToast(
+          added.length > 0
+            ? `"${picked.name}" klasöründen ${added.length} parça eklendi.`
+            : `"${picked.name}" tarandı; yeni parça bulunamadı.`,
+          'success'
+        );
+      } finally {
+        endScan();
       }
-      if (!picked) return;
-      let entries: NativeScanEntry[];
-      try {
-        entries = await scanNativeFolder(picked.id);
-      } catch {
-        pushToast('Klasör taranamadı.', 'error');
-        return;
-      }
-      const { added } = applyNativeScan(picked.id, picked.name, entries);
-      set({ activeView: 'local' });
-      pushToast(
-        added.length > 0
-          ? `"${picked.name}" klasöründen ${added.length} parça eklendi.`
-          : `"${picked.name}" tarandı; yeni parça bulunamadı.`,
-        'success'
-      );
     },
 
     syncNativeFolder: async (libId, opts) => {
       const folder = get().localFolders.find((f) => f.id === nativeFolderKey(libId));
       if (!folder) return;
-      let entries: NativeScanEntry[];
+      if (!beginScan(folder.name)) return;
       try {
-        entries = await scanNativeFolder(libId);
-      } catch {
-        return;
-      }
-      const { added, removed } = applyNativeScan(libId, folder.name, entries);
-      if (opts?.announce && (added.length > 0 || removed.length > 0)) {
-        pushToast(`Kütüphane güncellendi: +${added.length} / −${removed.length}`, 'info');
+        let entries: NativeScanEntry[];
+        try {
+          entries = await scanNativeFolder(libId);
+        } catch (err) {
+          pushToast(`Klasör eşitlenemedi: ${errorReason(err)}`, 'error');
+          return;
+        }
+        set((s) => ({ scanState: { ...s.scanState, found: entries.length } }));
+        const { added, removed } = applyNativeScan(libId, folder.name, entries);
+        if (opts?.announce && (added.length > 0 || removed.length > 0)) {
+          pushToast(`Kütüphane güncellendi: +${added.length} / −${removed.length}`, 'info');
+        }
+      } finally {
+        endScan();
       }
     },
 
     connectLocalDirectory: async (dirHandle, existingKey) => {
-      const key = existingKey ?? (await saveDirectoryHandle(dirHandle));
-      const res = await scanDirectoryAudioFiles(dirHandle, { requestPermission: true });
-      if (!res.permissionGranted) {
-        pushToast('Klasör okuma izni verilmedi.', 'error');
-        return;
-      }
+      if (!beginScan(dirHandle.name)) return;
+      try {
+        const key = existingKey ?? (await saveDirectoryHandle(dirHandle));
+        const res = await scanDirectoryAudioFiles(dirHandle, { requestPermission: true });
+        if (!res.permissionGranted) {
+          pushToast('Klasör okuma izni verilmedi.', 'error');
+          return;
+        }
 
-      const nextFolders = [...get().localFolders];
-      const folderIdMap = new Map<string, string>();
-      const existingRoot = nextFolders.find((f) => f.dirHandleKey === key && f.parentId === null);
-      if (existingRoot) {
-        existingRoot.needsReconnect = false;
-        folderIdMap.set(dirHandle.name, existingRoot.id);
-      }
+        const nextFolders = [...get().localFolders];
+        const folderIdMap = new Map<string, string>();
+        const existingRoot = nextFolders.find((f) => f.dirHandleKey === key && f.parentId === null);
+        if (existingRoot) {
+          existingRoot.needsReconnect = false;
+          folderIdMap.set(dirHandle.name, existingRoot.id);
+        }
 
-      const existingIds = new Set(get().localTracks.map((t) => t.id));
-      const newTracks: Track[] = [];
-      for (const item of res.entries) {
-        const targetFolderId = await ensureDiskFolderTree(
-          nextFolders,
-          folderIdMap,
-          item.folderSegments,
-          key
-        );
-        const { tracks } = await localAudioEngine.createTracksFromFiles([item.file], {
-          folderId: targetFolderId,
-          relativePaths: [item.relativePath],
-        });
-        for (const t of tracks) {
-          if (!existingIds.has(t.id)) {
-            existingIds.add(t.id);
-            newTracks.push(t);
+        const existingIds = new Set(get().localTracks.map((t) => t.id));
+        const newTracks: Track[] = [];
+        let processed = 0;
+        for (const item of res.entries) {
+          const targetFolderId = await ensureDiskFolderTree(
+            nextFolders,
+            folderIdMap,
+            item.folderSegments,
+            key
+          );
+          const { tracks } = await localAudioEngine.createTracksFromFiles([item.file], {
+            folderId: targetFolderId,
+            relativePaths: [item.relativePath],
+          });
+          for (const t of tracks) {
+            if (!existingIds.has(t.id)) {
+              existingIds.add(t.id);
+              newTracks.push(t);
+            }
+          }
+          processed++;
+          if (processed % 50 === 0) {
+            set((s) => ({ scanState: { ...s.scanState, found: processed } }));
           }
         }
-      }
 
-      set((s) => ({
-        localFolders: nextFolders,
-        localTracks: [...s.localTracks, ...newTracks],
-        activeView: 'local',
-      }));
-      persistLocalCatalog();
-      void enrichLocalTracksInBackground(newTracks);
-      pushToast(
-        newTracks.length > 0
-          ? `"${dirHandle.name}" klasöründen ${newTracks.length} parça eklendi.`
-          : `"${dirHandle.name}" tarandı; yeni parça bulunamadı.`,
-        'success'
-      );
+        set((s) => ({
+          localFolders: nextFolders,
+          localTracks: [...s.localTracks, ...newTracks],
+          activeView: 'local',
+        }));
+        persistLocalCatalog();
+        void enrichLocalTracksInBackground(newTracks);
+        pushToast(
+          newTracks.length > 0
+            ? `"${dirHandle.name}" klasöründen ${newTracks.length} parça eklendi.`
+            : `"${dirHandle.name}" tarandı; yeni parça bulunamadı.`,
+          'success'
+        );
+      } finally {
+        endScan();
+      }
     },
 
     reconnectLocalFolder: async (folderId) => {
       if (isNativeFolderKey(folderId)) {
+        const nf = (await listNativeFolders().catch(() => [])).find((f) => nativeFolderKey(f.id) === folderId);
+        if (nf && nf.exists === false) {
+          pushToast('Klasör bu yolda bulunamadı. Klasörü kaldırıp yeniden ekleyebilirsin.', 'error');
+          return;
+        }
         await get().syncNativeFolder(folderId.slice(7));
         return;
       }
@@ -361,7 +498,23 @@ export function createLocalCatalogSlice(
       const entries = await getSavedDirectoryHandleEntries();
       const matched = entries.find((e) => e.key === folder.dirHandleKey);
       if (!matched) {
-        pushToast('Kayıtlı klasör referansı bulunamadı, lütfen klasörü yeniden bağlayın.', 'error');
+        // No stored handle (e.g. backup restored on another machine): re-pick and bind to the same folder record.
+        const picker =
+          typeof window !== 'undefined'
+            ? (window as unknown as { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker
+            : undefined;
+        if (!picker) {
+          pushToast('Bu tarayıcı klasör seçmeyi desteklemiyor.', 'error');
+          return;
+        }
+        let picked: FileSystemDirectoryHandle;
+        try {
+          picked = await picker.call(window);
+        } catch {
+          return; // user cancelled
+        }
+        await saveDirectoryHandle(picked, folder.dirHandleKey);
+        await get().connectLocalDirectory(picked, folder.dirHandleKey);
         return;
       }
       await get().connectLocalDirectory(matched.handle, matched.key);
@@ -533,22 +686,18 @@ export function createLocalCatalogSlice(
       pushToast(`"${target.name}" listesinden çıkarıldı.`, 'info');
     },
 
-    reorderLocalPlaylistTrack: (playlistId, fromIndex, toIndex) => {
+    reorderLocalPlaylistTrack: (playlistId, trackId, targetTrackId) => {
       set((s) => ({
         localPlaylists: s.localPlaylists.map((p) => {
           if (p.id !== playlistId) return p;
-          if (
-            fromIndex < 0 ||
-            toIndex < 0 ||
-            fromIndex >= p.trackIds.length ||
-            toIndex >= p.trackIds.length ||
-            fromIndex === toIndex
-          ) {
-            return p;
-          }
+          const fromIndex = p.trackIds.indexOf(trackId);
+          const toIndex = p.trackIds.indexOf(targetTrackId);
+          if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return p;
           const next = [...p.trackIds];
           const [moved] = next.splice(fromIndex, 1);
-          next.splice(toIndex, 0, moved);
+          const targetIdx = next.indexOf(targetTrackId);
+          // Yukarı taşıma: hedefin önüne; aşağı taşıma: hedefin arkasına.
+          next.splice(fromIndex > toIndex ? targetIdx : targetIdx + 1, 0, moved);
           return { ...p, trackIds: next, updatedAt: Date.now() };
         }),
       }));

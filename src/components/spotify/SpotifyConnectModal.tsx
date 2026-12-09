@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Copy, ExternalLink, LogOut, X } from 'lucide-react';
 import { buildAuthorizeUrl, getRedirectUri, getSavedClientId } from '../../lib/spotify-auth';
@@ -29,11 +29,20 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
   const trimmedId = clientId.trim();
   const clientIdInvalid = trimmedId.length > 0 && !isValidClientId(trimmedId);
 
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(redirectUri);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied(false);
+      }, 1800);
     } catch {
       pushToast('Kopyalanamadı, manuel kopyalayabilirsin.', 'error');
     }
@@ -62,7 +71,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/65" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-2xl">
+        <Dialog.Content aria-modal="true" className="fixed top-1/2 left-1/2 z-50 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <Dialog.Title className="text-base font-semibold text-[var(--color-text)]">
               Spotify Hesabını Bağla
@@ -135,6 +144,7 @@ export function SpotifyConnectModal({ open, onOpenChange }: SpotifyConnectModalP
               <button
                 type="button"
                 onClick={() => {
+                  if (!window.confirm('Spotify bağlantısı kesilsin mi?')) return;
                   disconnectSpotify();
                   onOpenChange(false);
                 }}

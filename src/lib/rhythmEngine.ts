@@ -23,7 +23,8 @@ export function sampleRhythmFrame(
   isPlaying: boolean,
   trackId: string | null
 ): RhythmFrame {
-  if (isPlaying && trackId?.startsWith('local-')) {
+  // 'local-' = tarayıcıdan eklenen dosyalar, 'native:' = Tauri yerel klasör parçaları; ikisi de localAudioEngine'den çalar.
+  if (isPlaying && (trackId?.startsWith('local-') || trackId?.startsWith('native:'))) {
     const realFft = localAudioEngine.sampleFftFrame();
     if (realFft) return realFft;
   }

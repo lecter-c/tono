@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   Command,
@@ -37,8 +37,8 @@ interface PaletteItem {
   label: string;
   sub?: string;
   icon: 'track' | 'playlist' | 'theme' | 'action' | 'timer' | 'layout';
-  run: () => void;
-  alt?: () => void;
+  run: () => void | Promise<void>;
+  alt?: () => void | Promise<void>;
 }
 
 export function CommandPalette({
@@ -52,6 +52,11 @@ export function CommandPalette({
   const [remoteResults, setRemoteResults] = useState<Track[]>([]);
   const [remoteSearching, setRemoteSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeItemRef = useRef<HTMLButtonElement>(null);
+  const activatedByKeyboard = useRef(false);
+  const uid = useId();
+  const listId = `${uid}-list`;
+  const optionId = (idx: number) => `${uid}-opt-${idx}`;
 
   const playlists = usePlayerStore((s) => s.playlists);
   const likedTracks = usePlayerStore((s) => s.likedTracks);
@@ -212,15 +217,36 @@ export function CommandPalette({
         group: 'Kişisel İş Akışları',
         label: `İş Akışı: ${macro.name}`,
         icon: 'action',
-        run: () => {
-          if (macro.zenScale) setLayout({ zenScale: macro.zenScale });
-          if (typeof macro.volume === 'number') void usePlayerStore.getState().setVolume(macro.volume);
-          if (typeof macro.sleepMinutes === 'number') setSleepTimer(macro.sleepMinutes);
-          if (macro.startFocusTimer) {
-            const st = usePlayerStore.getState();
-            if (!st.focusTimer.running) st.toggleFocusTimer();
+        run: async () => {
+          let failed = false;
+          const step = async (fn: () => unknown) => {
+            try {
+              await fn();
+            } catch {
+              failed = true;
+            }
+          };
+          if (macro.zenScale) {
+            const zenScale = macro.zenScale;
+            await step(() => setLayout({ zenScale }));
           }
-          usePlayerStore.getState().pushToast(`"${macro.name}" iş akışı uygulandı.`, 'success');
+          if (typeof macro.volume === 'number') {
+            const volume = macro.volume;
+            await step(() => usePlayerStore.getState().setVolume(volume));
+          }
+          if (typeof macro.sleepMinutes === 'number') {
+            const minutes = macro.sleepMinutes;
+            await step(() => setSleepTimer(minutes));
+          }
+          if (macro.startFocusTimer) {
+            await step(() => {
+              const st = usePlayerStore.getState();
+              if (!st.focusTimer.running) st.toggleFocusTimer();
+            });
+          }
+          const toast = usePlayerStore.getState().pushToast;
+          if (failed) toast('İş akışı kısmen uygulandı.', 'info');
+          else toast(`"${macro.name}" iş akışı uygulandı.`, 'success');
         },
       });
     }
@@ -299,20 +325,25 @@ export function CommandPalette({
 
     const base = baseItems.filter(matches).slice(0, 8);
 
+    const trackMatches = (t: Track, group: string) =>
+      t.name.toLocaleLowerCase('tr').includes(q) ||
+      Boolean(t.artist && t.artist.toLocaleLowerCase('tr').includes(q)) ||
+      group.toLocaleLowerCase('tr').includes(q);
+
     const seen = new Set<string>();
     const libraryAll: PaletteItem[] = [];
     for (const t of [...activePlaylistTracks, ...likedTracks]) {
       if (seen.has(t.id)) continue;
       seen.add(t.id);
-      const item = makeTrackItem(t, 'tr', 'Parçalar');
-      if (matches(item)) libraryAll.push(item);
+      if (trackMatches(t, 'Parçalar')) libraryAll.push(makeTrackItem(t, 'tr', 'Parçalar'));
     }
     const localAll: PaletteItem[] = [];
     for (const t of localTracks) {
       if (seen.has(t.id)) continue;
       seen.add(t.id);
-      const item = makeTrackItem(t, 'lt', 'Yerel Parçalar');
-      if (matches(item)) localAll.push(item);
+      if (trackMatches(t, 'Yerel Parçalar')) {
+        localAll.push(makeTrackItem(t, 'lt', 'Yerel Parçalar'));
+      }
     }
     const shownIds = new Set([...libraryAll, ...localAll].map((i) => i.id.slice(3)));
     const remote: PaletteItem[] = [];
@@ -345,11 +376,37 @@ export function CommandPalette({
     setActiveIdx(0);
   }, [query]);
 
+  useEffect(() => {
+    setActiveIdx((i) => Math.min(i, Math.max(0, filtered.length - 1)));
+  }, [filtered.length]);
+
+  const safeActiveIdx = Math.min(activeIdx, Math.max(0, filtered.length - 1));
+
+  useEffect(() => {
+    if (!activatedByKeyboard.current) return;
+    activeItemRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [safeActiveIdx, filtered]);
+
+  const groups = useMemo(() => {
+    const out: { name: string; entries: { item: PaletteItem; idx: number }[] }[] = [];
+    filtered.forEach((item, idx) => {
+      const last = out[out.length - 1];
+      if (last && last.name === item.group) last.entries.push({ item, idx });
+      else out.push({ name: item.group, entries: [{ item, idx }] });
+    });
+    return out;
+  }, [filtered]);
+
   const execute = (item: PaletteItem | undefined, useAlt = false) => {
     if (!item) return;
     onOpenChange(false);
-    if (useAlt && item.alt) item.alt();
-    else item.run();
+    const fn = useAlt && item.alt ? item.alt : item.run;
+    const onFail = () => usePlayerStore.getState().pushToast('Komut çalıştırılamadı.', 'error');
+    try {
+      void Promise.resolve(fn()).catch(onFail);
+    } catch {
+      onFail();
+    }
   };
 
   const renderIcon = (icon: PaletteItem['icon']) => {
@@ -374,6 +431,7 @@ export function CommandPalette({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs" />
         <Dialog.Content
+          aria-modal="true"
           aria-label="Hızlı Komut Paleti"
           className="deck-panel deck-glow-border fixed top-[14%] left-1/2 z-50 w-[92vw] max-w-xl -translate-x-1/2 overflow-hidden shadow-2xl outline-none"
         >
@@ -387,20 +445,30 @@ export function CommandPalette({
             <input
               ref={inputRef}
               type="text"
+              role="combobox"
+              aria-expanded={filtered.length > 0}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={filtered.length > 0 ? optionId(safeActiveIdx) : undefined}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                activatedByKeyboard.current = true;
+                setQuery(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
+                  activatedByKeyboard.current = true;
                   setActiveIdx((i) => (filtered.length > 0 ? (i + 1) % filtered.length : 0));
                 } else if (e.key === 'ArrowUp') {
                   e.preventDefault();
+                  activatedByKeyboard.current = true;
                   setActiveIdx((i) =>
                     filtered.length > 0 ? (i - 1 + filtered.length) % filtered.length : 0
                   );
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
-                  execute(filtered[activeIdx], e.shiftKey);
+                  execute(filtered[safeActiveIdx], e.shiftKey);
                 }
               }}
               placeholder="Parça, liste, tema veya komut ara…"
@@ -428,44 +496,57 @@ export function CommandPalette({
                 Eşleşen komut veya içerik bulunamadı.
               </div>
             ) : (
-              <ul className="flex flex-col gap-0.5">
-                {filtered.map((item, idx) => {
-                  const prevGroup = idx > 0 ? filtered[idx - 1].group : null;
-                  const showGroupHeader = item.group !== prevGroup;
+              <div id={listId} role="listbox" aria-label="Sonuçlar" className="flex flex-col gap-0.5">
+                {groups.map((group, gIdx) => {
+                  const headerId = `${uid}-grp-${gIdx}`;
                   return (
-                    <li key={item.id}>
-                      {showGroupHeader && (
-                        <div className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]">
-                          {item.group}
-                          {item.group === 'Spotify Arama' && remoteSearching && (
-                            <span className="ml-2 normal-case tracking-normal">aranıyor…</span>
-                          )}
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onMouseEnter={() => setActiveIdx(idx)}
-                        onClick={(e) => execute(item, e.shiftKey)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-xs transition-colors ${
-                          idx === activeIdx
-                            ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
-                            : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                        }`}
+                    <div key={`${group.name}-${gIdx}`} role="group" aria-labelledby={headerId}>
+                      <div
+                        id={headerId}
+                        className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted)]"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          {renderIcon(item.icon)}
-                          <span className="truncate font-medium">{item.label}</span>
-                        </span>
-                        {item.sub && (
-                          <span className="shrink-0 font-mono text-[10px] text-[var(--color-muted)]">
-                            {item.sub}
-                          </span>
+                        {group.name}
+                        {group.name === 'Spotify Arama' && remoteSearching && (
+                          <span className="ml-2 normal-case tracking-normal">aranıyor…</span>
                         )}
-                      </button>
-                    </li>
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        {group.entries.map(({ item, idx }) => (
+                          <button
+                            key={item.id}
+                            ref={idx === safeActiveIdx ? activeItemRef : undefined}
+                            type="button"
+                            id={optionId(idx)}
+                            role="option"
+                            tabIndex={-1}
+                            aria-selected={idx === safeActiveIdx}
+                            onMouseEnter={() => {
+                              activatedByKeyboard.current = false;
+                              setActiveIdx(idx);
+                            }}
+                            onClick={(e) => execute(item, e.shiftKey)}
+                            className={`flex w-full items-center justify-between gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-xs transition-colors ${
+                              idx === safeActiveIdx
+                                ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]'
+                                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              {renderIcon(item.icon)}
+                              <span className="truncate font-medium">{item.label}</span>
+                            </span>
+                            {item.sub && (
+                              <span className="shrink-0 font-mono text-[10px] text-[var(--color-muted)]">
+                                {item.sub}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             )}
           </div>
 

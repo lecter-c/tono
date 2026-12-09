@@ -109,6 +109,24 @@ describe('windowMode', () => {
     expect(localStorage.getItem('baska')).toBeNull();
   });
 
+  it('migration yayını Spotify anahtarları yazıldıktan sonra yapılır', async () => {
+    let atBroadcast: string | null = 'unset';
+    vi.stubGlobal('BroadcastChannel', class {
+      postMessage() { atBroadcast = localStorage.getItem('deck.spotify.client_id'); }
+      close() {}
+    });
+    const payload = {
+      format: 'tono-migrate',
+      version: 1,
+      backup: { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, localCatalog: null, trackMeta: null },
+      spotify: { 'deck.spotify.client_id': 'C' },
+    };
+    expect(await consumeMigration((async () => res(200, payload)) as unknown as typeof fetch)).toBe(true);
+    expect(restoreBackup).toHaveBeenCalledWith(expect.anything(), {}, { broadcast: false });
+    expect(atBroadcast).toBe('C');
+    vi.unstubAllGlobals();
+  });
+
   it('consumeMigration 204 → false', async () => {
     expect(await consumeMigration((async () => res(204)) as unknown as typeof fetch)).toBe(false);
   });

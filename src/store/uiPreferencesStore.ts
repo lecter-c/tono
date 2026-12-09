@@ -16,6 +16,9 @@ export const PLAYLIST_LAYOUT_OPTIONS: Array<{ value: PlaylistBarMode; label: str
 export type MotionPreference = 'system' | 'reduced' | 'full';
 export type StudioMode = 'simple' | 'advanced';
 export type PerformanceGuardReason = 'fps' | 'battery';
+export type LocalSortBy = 'default' | 'name' | 'duration';
+export type LibrarySortBy = 'default' | 'name' | 'artist' | 'duration';
+export type SortDir = 'asc' | 'desc';
 export type PlaylistGlyphId = 'none' | 'disc' | 'wave' | 'diamond' | 'spark';
 
 export interface PlaylistBadge {
@@ -32,6 +35,38 @@ function sanitizeOrder(raw: unknown): PlaylistOrderMap {
   for (const key of ['local', 'spotify'] as const) {
     const v = (raw as Record<string, unknown>)[key];
     if (Array.isArray(v)) out[key] = Array.from(new Set(v.filter((id): id is string => typeof id === 'string')));
+  }
+  return out;
+}
+
+// Record keyed by the type keeps this list in sync with PlaylistGlyphId at compile time.
+const GLYPH_IDS: Record<PlaylistGlyphId, true> = {
+  none: true,
+  disc: true,
+  wave: true,
+  diamond: true,
+  spark: true,
+};
+const ACCENT_RE = /^#[0-9a-f]{6}$/i;
+
+function sanitizeBadge(raw: unknown): PlaylistBadge | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { glyph, accent } = raw as { glyph?: unknown; accent?: unknown };
+  if (typeof glyph !== 'string' || !Object.prototype.hasOwnProperty.call(GLYPH_IDS, glyph)) return null;
+  const out: PlaylistBadge = { glyph: glyph as PlaylistGlyphId };
+  if (accent !== undefined) {
+    if (typeof accent !== 'string' || !ACCENT_RE.test(accent)) return null;
+    out.accent = accent;
+  }
+  return out;
+}
+
+function sanitizeBadges(raw: unknown): Record<string, PlaylistBadge> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, PlaylistBadge> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const badge = sanitizeBadge(value);
+    if (badge) out[id] = badge;
   }
   return out;
 }
@@ -53,6 +88,9 @@ export interface UiPreferencesData {
   onboardingDismissed: boolean;
   trackNotifications: boolean;
   localRadio: boolean;
+  localSortBy: LocalSortBy;
+  librarySortBy: LibrarySortBy;
+  librarySortDir: SortDir;
 }
 
 function defaultData(): UiPreferencesData {
@@ -73,6 +111,9 @@ function defaultData(): UiPreferencesData {
     onboardingDismissed: false,
     trackNotifications: false,
     localRadio: false,
+    localSortBy: 'default',
+    librarySortBy: 'default',
+    librarySortDir: 'asc',
   };
 }
 
@@ -119,10 +160,7 @@ function loadPersisted(): UiPreferencesData {
       pinnedPlaylistIds: Array.isArray(parsed.pinnedPlaylistIds)
         ? parsed.pinnedPlaylistIds.filter((id): id is string => typeof id === 'string')
         : [],
-      playlistBadges:
-        parsed.playlistBadges && typeof parsed.playlistBadges === 'object'
-          ? (parsed.playlistBadges as Record<string, PlaylistBadge>)
-          : {},
+      playlistBadges: sanitizeBadges(parsed.playlistBadges),
       playlistOrder: sanitizeOrder(parsed.playlistOrder),
       pinnedQueuePanel: Boolean(parsed.pinnedQueuePanel),
       showRemainingTime: Boolean(parsed.showRemainingTime),
@@ -143,6 +181,15 @@ function loadPersisted(): UiPreferencesData {
         typeof parsed.onboardingDismissed === 'boolean' ? parsed.onboardingDismissed : true,
       trackNotifications: parsed.trackNotifications === true,
       localRadio: parsed.localRadio === true,
+      localSortBy:
+        parsed.localSortBy === 'name' || parsed.localSortBy === 'duration' ? parsed.localSortBy : 'default',
+      librarySortBy:
+        parsed.librarySortBy === 'name' ||
+        parsed.librarySortBy === 'artist' ||
+        parsed.librarySortBy === 'duration'
+          ? parsed.librarySortBy
+          : 'default',
+      librarySortDir: parsed.librarySortDir === 'desc' ? 'desc' : 'asc',
     };
   } catch {
     return defaultData();
@@ -178,6 +225,8 @@ export interface UiPreferencesStore extends UiPreferencesData {
   setPerformanceGuardEnabled: (enabled: boolean) => void;
   setTrackNotifications: (enabled: boolean) => void;
   setLocalRadio: (enabled: boolean) => void;
+  setLocalSortBy: (sortBy: LocalSortBy) => void;
+  setLibrarySort: (sortBy: LibrarySortBy, dir?: SortDir) => void;
   activatePerformanceGuard: (reason: PerformanceGuardReason) => void;
   clearPerformanceGuard: () => void;
   resetUiPreferences: () => void;
@@ -222,6 +271,9 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       trackNotifications:
         patch.trackNotifications !== undefined ? patch.trackNotifications : cur.trackNotifications,
       localRadio: patch.localRadio !== undefined ? patch.localRadio : cur.localRadio,
+      localSortBy: patch.localSortBy ?? cur.localSortBy,
+      librarySortBy: patch.librarySortBy ?? cur.librarySortBy,
+      librarySortDir: patch.librarySortDir ?? cur.librarySortDir,
     };
     set(next);
     if (save) persist(next);
@@ -244,10 +296,12 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       });
     },
     setPlaylistBadge: (playlistId, badge) => {
+      const clean = sanitizeBadge(badge);
+      if (!clean) return;
       commit({
         playlistBadges: {
           ...get().playlistBadges,
-          [playlistId]: badge,
+          [playlistId]: clean,
         },
       });
     },
@@ -271,6 +325,9 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
     setPerformanceGuardEnabled: (performanceGuardEnabled) => commit({ performanceGuardEnabled }),
     setTrackNotifications: (trackNotifications) => commit({ trackNotifications }),
     setLocalRadio: (localRadio) => commit({ localRadio }),
+    setLocalSortBy: (localSortBy) => commit({ localSortBy }),
+    setLibrarySort: (librarySortBy, librarySortDir) =>
+      commit(librarySortDir ? { librarySortBy, librarySortDir } : { librarySortBy }),
     activatePerformanceGuard: (reason) =>
       set({ performanceGuardActive: true, performanceGuardReason: reason }),
     clearPerformanceGuard: () =>
@@ -286,3 +343,12 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
     },
   };
 });
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  // Başka pencere tercihleri değiştirdiğinde yeniden yükle (tekrar yazmadan);
+  // böylece bu pencerenin eski durumu diğerinin değişikliğini ezmez.
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key !== UI_PREFS_STORAGE_KEY || e.newValue === null) return;
+    useUiPreferencesStore.setState(loadPersisted());
+  });
+}

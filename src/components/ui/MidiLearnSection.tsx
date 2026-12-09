@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Usb } from 'lucide-react';
 import {
   isWebMidiSupported,
@@ -23,47 +23,88 @@ export function MidiLearnSection({ active }: { active: boolean }) {
   const [learningFor, setLearningFor] = useState<MidiTargetAction | null>(null);
   const [midiStatus, setMidiStatus] = useState('Bağlı değil');
 
+  const mappingsRef = useRef(mappings);
+  const learningRef = useRef(learningFor);
+  const lastValueRef = useRef<Map<string, number>>(new Map());
+  mappingsRef.current = mappings;
+  learningRef.current = learningFor;
+
   useEffect(() => {
     if (!active || !isWebMidiSupported()) return;
     let mounted = true;
+    let access: MIDIAccess | null = null;
+
+    const handleMessage = (ev: MIDIMessageEvent) => {
+      if (!mounted || !ev.data) return;
+      const parsed = parseMidiMessage(ev.data);
+      if (!parsed) return;
+      const prev = lastValueRef.current.get(parsed.codeKey);
+      const rawValue = Math.round(parsed.value * 127);
+      lastValueRef.current.set(parsed.codeKey, rawValue);
+      const isRelease = parsed.codeKey.startsWith('note:') && !parsed.isTrigger;
+      const rising = parsed.isTrigger && (prev === undefined || prev < 64);
+      const learning = learningRef.current;
+      const current = mappingsRef.current;
+      if (learning) {
+        if (isRelease) return;
+        const next = current.filter((m) => m.action !== learning);
+        next.push({ codeKey: parsed.codeKey, action: learning });
+        mappingsRef.current = next;
+        learningRef.current = null;
+        setMappings(next);
+        saveMidiMappings(next);
+        setLearningFor(null);
+        return;
+      }
+      const match = current.find((m) => m.codeKey === parsed.codeKey);
+      if (!match || isRelease) return;
+      const st = usePlayerStore.getState();
+      if (match.action === 'togglePlay' && rising) void st.togglePlay();
+      if (match.action === 'nextTrack' && rising) void st.nextTrack();
+      if (match.action === 'prevTrack' && rising) void st.prevTrack();
+      if (match.action === 'volume') void st.setVolume(parsed.value);
+      if (match.action === 'seek' && st.playback.durationMs > 0) {
+        void st.seekTo(parsed.value * st.playback.durationMs);
+      }
+    };
+
+    const attach = (acc: MIDIAccess) => {
+      acc.inputs.forEach((input) => {
+        input.onmidimessage = handleMessage;
+      });
+      setMidiStatus(`${acc.inputs.size} MIDI girişi`);
+    };
+
     void navigator
       .requestMIDIAccess()
-      .then((access) => {
+      .then((acc) => {
         if (!mounted) return;
-        setMidiStatus(`${access.inputs.size} MIDI girişi`);
-        access.inputs.forEach((input) => {
-          input.onmidimessage = (ev) => {
-            if (!ev.data) return;
-            const parsed = parseMidiMessage(ev.data);
-            if (!parsed) return;
-            if (learningFor) {
-              const next = mappings.filter((m) => m.action !== learningFor);
-              next.push({ codeKey: parsed.codeKey, action: learningFor });
-              setMappings(next);
-              saveMidiMappings(next);
-              setLearningFor(null);
-              return;
-            }
-            const match = mappings.find((m) => m.codeKey === parsed.codeKey);
-            if (!match) return;
-            const st = usePlayerStore.getState();
-            if (match.action === 'togglePlay' && parsed.isTrigger) void st.togglePlay();
-            if (match.action === 'nextTrack' && parsed.isTrigger) void st.nextTrack();
-            if (match.action === 'prevTrack' && parsed.isTrigger) void st.prevTrack();
-            if (match.action === 'volume') void st.setVolume(parsed.value);
-            if (match.action === 'seek' && st.playback.durationMs > 0) {
-              void st.seekTo(parsed.value * st.playback.durationMs);
-            }
-          };
-        });
+        access = acc;
+        attach(acc);
+        acc.onstatechange = () => {
+          if (mounted) attach(acc);
+        };
       })
-      .catch(() => {
-        if (mounted) setMidiStatus('MIDI izni reddedildi');
+      .catch((err: unknown) => {
+        if (!mounted) return;
+        const name = (err as { name?: string } | null)?.name;
+        setMidiStatus(
+          name === 'SecurityError' || name === 'NotAllowedError'
+            ? 'MIDI izni reddedildi'
+            : 'MIDI kullanılamıyor'
+        );
       });
+
     return () => {
       mounted = false;
+      if (access) {
+        access.onstatechange = null;
+        access.inputs.forEach((input) => {
+          input.onmidimessage = null;
+        });
+      }
     };
-  }, [active, learningFor, mappings]);
+  }, [active]);
 
   return (
     <div className="mb-4 space-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]/50 p-3 text-xs">

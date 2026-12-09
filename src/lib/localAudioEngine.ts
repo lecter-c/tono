@@ -1,10 +1,17 @@
 import { EQ_FREQUENCIES } from './eqPresets';
 import { volumeToGain } from './volume';
 import { parseFileNameFallback } from './audioTags';
+import { AUDIO_EXT_RE } from './localCatalogDb';
 import type { RhythmFrame } from './rhythmEngine';
 import type { Track } from '../types/spotify';
 
-class LocalAudioEngine {
+/** Stable track id for a local file; shared by track creation and persistence matching. */
+export function localTrackIdFor(file: File, relativePath?: string): string {
+  const rel = relativePath || file.webkitRelativePath || file.name;
+  return `local-${rel}-${file.size}-${file.lastModified}`;
+}
+
+export class LocalAudioEngine {
   private decks: [HTMLAudioElement | null, HTMLAudioElement | null] = [null, null];
   private deckGains: [GainNode | null, GainNode | null] = [null, null];
   private deckSources: [MediaElementAudioSourceNode | null, MediaElementAudioSourceNode | null] = [null, null];
@@ -22,6 +29,8 @@ class LocalAudioEngine {
   private eqGains = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   private crossfadeSec = 0;
   private crossfadeStartedForTrack = false;
+  private playSeq = 0;
+  private fadeTimer: ReturnType<typeof setTimeout> | undefined;
   private abLoop: { startMs: number | null; endMs: number | null; enabled: boolean } = {
     startMs: null,
     endMs: null,
@@ -170,15 +179,15 @@ class LocalAudioEngine {
 
     for (let i = 0; i < list.length; i++) {
       const file = list[i];
-      if (!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|flac|m4a|aac|webm)$/i.test(file.name)) {
+      if (!file.type.startsWith('audio/') && !AUDIO_EXT_RE.test(file.name)) {
         skipped++;
         continue;
       }
       const url = URL.createObjectURL(file);
       const fallback = parseFileNameFallback(file.name.replace(/\.[^.]+$/, ''));
-      const rel = opts?.relativePaths?.[i] ?? file.webkitRelativePath ?? file.name;
+      const rel = opts?.relativePaths?.[i] || file.webkitRelativePath || file.name;
       tracks.push({
-        id: `local-${rel}-${file.size}-${file.lastModified}`,
+        id: localTrackIdFor(file, opts?.relativePaths?.[i]),
         uri: `local:track:${rel}`,
         name: fallback.title,
         artist: fallback.artist ?? 'Yerel Ses Dosyası',
@@ -194,6 +203,7 @@ class LocalAudioEngine {
 
   async play(track: Track, volume = 0.72, useCrossfade = false): Promise<number> {
     if (!track.localUrl) throw new Error('Yerel ses adresi bulunamadı.');
+    const seq = ++this.playSeq;
     const prevIdx = this.activeDeck;
     const nextIdx: 0 | 1 = useCrossfade && this.crossfadeSec > 0 ? (prevIdx === 0 ? 1 : 0) : prevIdx;
 
@@ -201,10 +211,15 @@ class LocalAudioEngine {
     if (!audio) throw new Error('Tarayıcı ses motoru başlatılamadı.');
     if (this.ctx?.state === 'suspended') await this.ctx.resume().catch(() => {});
 
+    const prevCrossfadeStarted = this.crossfadeStartedForTrack;
     this.crossfadeStartedForTrack = false;
+    clearTimeout(this.fadeTimer);
+    this.fadeTimer = undefined;
     if (this.activeUrls[nextIdx] !== track.localUrl) {
       audio.src = track.localUrl;
       this.activeUrls[nextIdx] = track.localUrl;
+    } else {
+      audio.currentTime = 0;
     }
     audio.volume = volumeToGain(volume);
     this.activeDeck = nextIdx;
@@ -212,6 +227,20 @@ class LocalAudioEngine {
     const prevAudio = this.decks[prevIdx];
     const prevGain = this.deckGains[prevIdx];
     const nextGain = this.deckGains[nextIdx];
+
+    // Drop any in-flight crossfade curve so new gain automation cannot throw NotSupportedError.
+    if (this.ctx) {
+      const t = this.ctx.currentTime;
+      for (const g of [prevGain, nextGain]) {
+        if (!g) continue;
+        if (typeof g.gain.cancelAndHoldAtTime === 'function') {
+          g.gain.cancelAndHoldAtTime(t);
+        } else {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(g.gain.value, t);
+        }
+      }
+    }
 
     if (useCrossfade && this.crossfadeSec > 0 && prevIdx !== nextIdx && this.ctx && prevGain && nextGain) {
       const now = this.ctx.currentTime;
@@ -228,14 +257,46 @@ class LocalAudioEngine {
       nextGain.gain.cancelScheduledValues(now);
       prevGain.gain.setValueCurveAtTime(curveOut, now, dur);
       nextGain.gain.setValueCurveAtTime(curveIn, now, dur);
-      await audio.play();
-      window.setTimeout(() => { if (this.activeDeck !== prevIdx) prevAudio?.pause(); }, dur * 1000 + 80);
+      try {
+        await audio.play();
+      } catch (err) {
+        // Araya yeni play() girdiyse geri alma yapma.
+        if (seq !== this.playSeq) throw err;
+        // Crossfade iptali: eski deste dön, kazançları eski haline getir.
+        this.crossfadeStartedForTrack = prevCrossfadeStarted;
+        this.activeDeck = prevIdx;
+        audio.pause();
+        const t = this.ctx.currentTime;
+        prevGain.gain.cancelScheduledValues(t);
+        nextGain.gain.cancelScheduledValues(t);
+        prevGain.gain.setValueAtTime(1, t);
+        nextGain.gain.setValueAtTime(0, t);
+        throw err;
+      }
+      this.fadeTimer = window.setTimeout(() => {
+        this.fadeTimer = undefined;
+        if (this.activeDeck !== prevIdx) prevAudio?.pause();
+      }, dur * 1000 + 80);
     } else {
       if (prevIdx !== nextIdx) prevAudio?.pause();
+      // A cleared fade timer must not leave the other deck playing.
+      this.decks[nextIdx === 0 ? 1 : 0]?.pause();
       if (this.ctx && nextGain) nextGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.015);
-      await audio.play();
+      try {
+        await audio.play();
+      } catch (err) {
+        if (seq !== this.playSeq) throw err;
+        this.crossfadeStartedForTrack = prevCrossfadeStarted;
+        this.activeDeck = prevIdx;
+        throw err;
+      }
     }
     return Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : track.durationMs;
+  }
+
+  /** Herhangi bir deste şu an çalıyor mu (crossfade iptalinde eski deste için). */
+  isPlaying(): boolean {
+    return this.decks.some((d) => Boolean(d) && !d!.paused);
   }
 
   pause(): void {

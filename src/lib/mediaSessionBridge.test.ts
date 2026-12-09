@@ -46,6 +46,21 @@ describe('syncMediaSessionState artwork', () => {
     expect(sets[2].artwork).toHaveLength(1);
   });
 
+  it('applies artwork to the newest track when the track changes while loading', async () => {
+    let resolve!: (v: string | null) => void;
+    const loader = vi.fn().mockReturnValue(new Promise<string | null>((r) => (resolve = r)));
+    syncMediaSessionState(track('1'), true, 0, 1000, loader);
+    syncMediaSessionState(track('2'), true, 0, 1000, loader);
+    expect(sets).toHaveLength(2);
+    resolve('data:image/png;base64,BBB');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sets).toHaveLength(3);
+    const last = sets[2] as MediaMetadataInit;
+    expect(last.title).toBe('n-2');
+    expect(last.artwork).toHaveLength(1);
+  });
+
   it('stays artwork-free when loader returns null', async () => {
     syncMediaSessionState(track('1'), true, 0, 1000, () => Promise.resolve(null));
     await Promise.resolve();

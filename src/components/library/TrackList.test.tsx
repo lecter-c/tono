@@ -1,21 +1,23 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TrackList } from './TrackList';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import type { Track } from '../../types/spotify';
 
+const virtualWindow = vi.hoisted(() => ({ range: null as [number, number] | null }));
+
 vi.mock('@tanstack/react-virtual', () => ({
   useVirtualizer: ({ count, estimateSize }: { count: number; estimateSize: () => number }) => ({
     getTotalSize: () => count * estimateSize(),
     scrollToIndex: vi.fn(),
-    getVirtualItems: () =>
-      Array.from({ length: Math.min(count, 5) }, (_, index) => ({
-        index,
-        start: index * estimateSize(),
-        size: estimateSize(),
-        key: index,
-      })),
+    getVirtualItems: () => {
+      const [from, to] = virtualWindow.range ?? [0, Math.min(count, 5) - 1];
+      return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => {
+        const index = from + i;
+        return { index, start: index * estimateSize(), size: estimateSize(), key: index };
+      });
+    },
   }),
 }));
 
@@ -73,5 +75,128 @@ describe('TrackList range selection', () => {
     expect(onSelectRange).not.toHaveBeenCalled();
     fireEvent.click(row('Parça 4'), { shiftKey: true });
     expect(onSelectRange).toHaveBeenCalledWith(['t2', 't3', 't4']);
+  });
+});
+
+describe('TrackList keyboard access', () => {
+  beforeEach(() => {
+    usePlayerStore.getState().resetToDemo();
+    useThemeStore.getState().resetTheme();
+  });
+
+  it('plays on Enter, ignores Space (global shortcut), toggles selection with x and Ctrl+Space', () => {
+    const playTrack = vi.fn();
+    usePlayerStore.setState({ playTrack: playTrack as never });
+    const onToggleSelect = vi.fn();
+    render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" selectedIds={new Set()} onToggleSelect={onToggleSelect} />);
+    const row = screen.getByText('Parça 2').closest('[role="row"]') as HTMLElement;
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(playTrack).toHaveBeenCalledTimes(1);
+    expect(playTrack).toHaveBeenCalledWith(tracks[2], tracks, null);
+    const spaceNotCancelled = fireEvent.keyDown(row, { key: ' ' });
+    expect(spaceNotCancelled).toBe(true);
+    expect(playTrack).toHaveBeenCalledTimes(1);
+    expect(onToggleSelect).not.toHaveBeenCalled();
+    fireEvent.keyDown(row, { key: 'x' });
+    expect(onToggleSelect).toHaveBeenCalledWith('t2');
+    fireEvent.keyDown(row, { key: ' ', ctrlKey: true });
+    expect(onToggleSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses roving tabindex and owns ArrowDown/ArrowUp', () => {
+    render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" />);
+    const rowAt = (i: number) => screen.getByText(`Parça ${i}`).closest('[role="row"]') as HTMLElement;
+    expect(rowAt(0).tabIndex).toBe(0);
+    expect(rowAt(1).tabIndex).toBe(-1);
+    rowAt(0).focus();
+    const notCancelled = fireEvent.keyDown(rowAt(0), { key: 'ArrowDown' });
+    expect(notCancelled).toBe(false);
+    expect(rowAt(1).tabIndex).toBe(0);
+    expect(rowAt(0).tabIndex).toBe(-1);
+    fireEvent.keyDown(rowAt(1), { key: 'End' });
+    expect(rowAt(4).tabIndex).toBe(0);
+  });
+
+  it('opens the context menu with the ContextMenu key and closes it on Escape, restoring focus', async () => {
+    render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" />);
+    const row = screen.getByText('Parça 1').closest('[role="row"]') as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: 'ContextMenu' });
+    const menu = await screen.findByRole('menu');
+    const items = screen.getAllByRole('menuitem');
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(menu, { key: 'a' });
+    expect(screen.queryByRole('menu')).not.toBeNull();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('returns focus to the row after a menu item action', async () => {
+    render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" />);
+    const row = screen.getByText('Parça 1').closest('[role="row"]') as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: 'ContextMenu' });
+    await screen.findByRole('menu');
+    fireEvent.click(screen.getAllByRole('menuitem')[1]);
+    expect(screen.queryByRole('menu')).toBeNull();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('closes the context menu when focus leaves it', async () => {
+    render(
+      <>
+        <TrackList tracks={tracks} contextUri={null} emptyText="boş" />
+        <button type="button">dış</button>
+      </>,
+    );
+    const row = screen.getByText('Parça 1').closest('[role="row"]') as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: 'ContextMenu' });
+    await screen.findByRole('menu');
+    const items = screen.getAllByRole('menuitem');
+    fireEvent.focusOut(items[0], { relatedTarget: items[1] });
+    expect(screen.queryByRole('menu')).not.toBeNull();
+    fireEvent.focusOut(items[1], { relatedTarget: screen.getByText('dış') });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
+
+describe('TrackList virtual window', () => {
+  const many: Track[] = Array.from({ length: 50 }, (_, i) => ({
+    id: `m${i}`,
+    uri: `spotify:track:m${i}`,
+    name: `Uzun ${i}`,
+    artist: 'Sanatçı',
+    durationMs: 1000,
+  }));
+  const rowAt = (i: number) => screen.queryByText(`Uzun ${i}`)?.closest('[role="row"]') as HTMLElement | null;
+
+  beforeEach(() => {
+    usePlayerStore.getState().resetToDemo();
+    useThemeStore.getState().resetTheme();
+    virtualWindow.range = null;
+  });
+
+  it('keeps a rendered row tabbable when the active index is outside the window', () => {
+    virtualWindow.range = [20, 24];
+    render(<TrackList tracks={many} contextUri={null} emptyText="boş" />);
+    expect(rowAt(20)!.tabIndex).toBe(0);
+    expect(rowAt(21)!.tabIndex).toBe(-1);
+  });
+
+  it('focuses the last row after End once it gets rendered', async () => {
+    virtualWindow.range = [0, 4];
+    const { rerender } = render(<TrackList tracks={many} contextUri={null} emptyText="boş" />);
+    rowAt(0)!.focus();
+    fireEvent.keyDown(rowAt(0)!, { key: 'End' });
+    expect(screen.queryByText('Uzun 49')).toBeNull();
+    virtualWindow.range = [45, 49];
+    rerender(<TrackList tracks={many} contextUri={null} emptyText="boş" />);
+    await waitFor(() => expect(document.activeElement).toBe(rowAt(49)));
   });
 });

@@ -93,4 +93,33 @@ describe('updater', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, text: async () => 'düz metin' }));
     expect(await applyUpdate()).toEqual({ ok: false, error: 'düz metin' });
   });
+
+  it('applyUpdate yanıt vermezse 10 dk sonra zaman aşımı hatası döner', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          })
+        )
+      );
+      const p = applyUpdate();
+      await vi.advanceTimersByTimeAsync(30_001);
+      // 30 sn sonra meşru (yavaş) indirme iptal edilmemiş olmalı.
+      let settled = false;
+      void p.then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      const res = await p;
+      expect(res.ok).toBe(false);
+      expect(res.error).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

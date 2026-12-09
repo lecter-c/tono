@@ -128,7 +128,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             <span className="text-[11px] text-[var(--color-muted)]">
               Kısayol: <kbd className="rounded border border-[var(--color-border)] px-1 font-mono text-[10px]">C</kbd>
             </span>
-            <Button size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={resetTheme}>
+            <Button size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => {
+                if (window.confirm('Tema varsayılana sıfırlansın mı? Geri Al ile geri dönebilirsin.')) {
+                  resetTheme();
+                }
+              }}>
               Varsayılana Sıfırla
             </Button>
           </div>

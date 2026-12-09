@@ -57,6 +57,8 @@ export interface PlayerStoreState {
   selectedLocalPlaylistId: string | null;
   selectedLocalFolderId: string | null;
   localCatalogFilter: 'all' | 'liked' | 'playlist' | 'folder';
+  /** Folder scan progress; `active` blocks a second concurrent scan. */
+  scanState: { active: boolean; found: number; label: string | null };
   sessionTracksPlayed: number;
   sessionStartedAt: number;
   apiClient: SpotifyApiClient | null;
@@ -68,9 +70,14 @@ export interface PlayerStoreState {
   selectPlaylist: (playlistId: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
   runSearchNow: (query: string) => Promise<void>;
-  playTrack: (track: Track, contextTracks?: Track[], contextUri?: string | null) => Promise<void>;
+  playTrack: (
+    track: Track,
+    contextTracks?: Track[],
+    contextUri?: string | null,
+    opts?: { crossfade?: boolean }
+  ) => Promise<boolean>;
   togglePlay: () => Promise<void>;
-  nextTrack: () => Promise<void>;
+  nextTrack: (opts?: { auto?: boolean; crossfade?: boolean }) => Promise<void>;
   prevTrack: () => Promise<void>;
   seekTo: (positionMs: number) => Promise<void>;
   setVolume: (volume: number) => Promise<void>;
@@ -78,7 +85,7 @@ export interface PlayerStoreState {
   toggleShuffle: () => Promise<void>;
   cycleRepeat: () => Promise<void>;
   toggleLike: (track: Track) => Promise<void>;
-  addTrackToPlaylist: (playlistId: string, track: Track) => Promise<void>;
+  addTrackToPlaylist: (playlistId: string, track: Track) => Promise<boolean>;
   addTracksToPlaylist: (playlistId: string, tracks: Track[]) => Promise<void>;
   removeTrackFromPlaylist: (playlistId: string, track: Track) => Promise<void>;
   createPlaylist: (name: string) => Promise<Playlist | null>;
@@ -119,7 +126,7 @@ export interface PlayerStoreState {
   moveLocalPlaylistToFolder: (playlistId: string, folderId: string | null) => void;
   addTracksToLocalPlaylist: (playlistId: string, trackIds: string[]) => void;
   removeTracksFromLocalPlaylist: (playlistId: string, trackIds: string[]) => void;
-  reorderLocalPlaylistTrack: (playlistId: string, fromIndex: number, toIndex: number) => void;
+  reorderLocalPlaylistTrack: (playlistId: string, trackId: string, targetTrackId: string) => void;
   createPlaylistFromFolder: (folderId: string) => LocalPlaylist | null;
   addTracksToQueueBatch: (tracks: Track[]) => Promise<void>;
   toggleFocusTimer: () => void;

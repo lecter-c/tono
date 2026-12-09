@@ -1,9 +1,9 @@
 import { DEMO_ALL_TRACKS } from '../../data/demoData';
-import { SpotifyApiClient } from '../../lib/spotify-api';
-import { clearSavedTokens, refreshAccessToken, saveTokens } from '../../lib/spotify-auth';
+import { SpotifyApiClient, SpotifyAuthError, SpotifyTransientError } from '../../lib/spotify-api';
+import { clearSavedTokens, loadSavedTokens, refreshAccessToken, saveTokens } from '../../lib/spotify-auth';
 import { SpotifyWebPlayerController } from '../../lib/spotify-sdk';
 import type { Playlist, Track } from '../../types/spotify';
-import { runtime, markUserCommand, startRemotePolling, stopRemotePolling, createDemoState, COMMAND_GRACE_MS } from './runtime';
+import { runtime, RECONNECT_DELAYS_MS, cancelSpotifyReconnect, clearReconnectTimer, scheduleSpotifyReconnect, markUserCommand, startRemotePolling, stopRemotePolling, createDemoState, COMMAND_GRACE_MS, REMOTE_POLL_FAIL_LIMIT } from './runtime';
 import type { StoreHelpers } from './context';
 import type { PlayerSet, PlayerGet, SpotifySlice } from './types';
 
@@ -144,12 +144,15 @@ export function createSpotifySlice(
     addTrackToPlaylist: async (playlistId, track) => {
       if (playlistId.startsWith('local-pl-') || track.localUrl || track.isLocal) {
         get().addTracksToLocalPlaylist(playlistId, [track.id]);
-        return;
+        return true;
       }
       const { sessionMode, mode, playlists, apiClient } = get();
       const isDemo = sessionMode === 'demo' && mode !== 'spotify' && !apiClient;
       const target = playlists.find((p) => p.id === playlistId);
-      if (!target) return;
+      if (!target) {
+        pushToast('Liste bulunamadı.', 'error');
+        return false;
+      }
 
       if (isDemo) {
         set((s) => {
@@ -166,10 +169,13 @@ export function createSpotifySlice(
           };
         });
         pushToast(`"${target.name}" listesine eklendi.`, 'success');
-        return;
+        return true;
       }
 
-      if (!apiClient) return;
+      if (!apiClient) {
+        pushToast('Spotify bağlı değil.', 'error');
+        return false;
+      }
       set((s) => ({
         playlists: s.playlists.map((p) =>
           p.id === playlistId ? { ...p, trackCount: p.trackCount + 1 } : p
@@ -182,6 +188,7 @@ export function createSpotifySlice(
       try {
         await apiClient.addTrackToPlaylist(playlistId, track.uri);
         pushToast(`"${target.name}" listesine eklendi.`, 'success');
+        return true;
       } catch (err) {
         set((s) => {
           let removed = false;
@@ -203,6 +210,7 @@ export function createSpotifySlice(
           };
         });
         handleApiError(err, 'Listeye eklenemedi.');
+        return false;
       }
     },
 
@@ -483,6 +491,14 @@ export function createSpotifySlice(
 
     connectSpotifyWithTokens: async (initialTokens) => {
       const attemptId = ++runtime.connectionAttemptCounter;
+      // Otomatik yeniden deneme sayacı yalnızca elle bağlanmada sıfırlanır.
+      const isAutoRetry = runtime.reconnectInFlight;
+      if (runtime.reconnectInFlight) {
+        runtime.reconnectInFlight = false;
+        clearReconnectTimer();
+      } else {
+        cancelSpotifyReconnect();
+      }
       get().sdkController?.disconnect();
 
       let activeTokens = initialTokens;
@@ -499,7 +515,11 @@ export function createSpotifySlice(
               }
               return next.accessToken;
             })
-            .catch(() => null)
+            .catch((err: unknown) => {
+              // Geçici ağ/sunucu hatası oturum geçersiz demek değildir; çağıran ayırt edebilsin.
+              if (err instanceof SpotifyTransientError) throw err;
+              return null;
+            })
             .finally(() => {
               inFlightRefresh = null;
             });
@@ -512,8 +532,27 @@ export function createSpotifySlice(
         return runSharedRefresh();
       };
 
-      const apiClient = new SpotifyApiClient(() => activeTokens.accessToken, runSharedRefresh);
+      const apiClient = new SpotifyApiClient(
+        () => activeTokens.accessToken,
+        runSharedRefresh,
+        (untilMs) => {
+          runtime.rateLimitedUntil = Math.max(runtime.rateLimitedUntil, untilMs);
+        }
+      );
       const sdkController = new SpotifyWebPlayerController();
+      let sdkFirstReadyDone = false;
+
+      // Otomatik yeniden denemede kütüphane zaten yüklüyse baştan çekme.
+      const libraryLoaded = isAutoRetry && (get().likedTracks.length > 0 || get().playlists.length > 0);
+      // Önceki arka plan sayfalaması yarıda kaldıysa eksik sayfalar kaldığı yerden tamamlanır.
+      const resumeLikedOffset =
+        libraryLoaded && get().likedTracks.length > 0 && get().likedTracks.length < get().likedTotal
+          ? get().likedTracks.length
+          : null;
+      const resumePlaylistOffset =
+        libraryLoaded && get().playlists.length > 0 && get().playlists.length < runtime.playlistsTotal
+          ? get().playlists.length
+          : null;
 
       set((s) => ({
         mode: 'spotify',
@@ -523,15 +562,19 @@ export function createSpotifySlice(
         tokens: activeTokens,
         apiClient,
         sdkController,
-        isLoadingLibrary: true,
+        isLoadingLibrary: !libraryLoaded,
         sdkReady: false,
         searchQuery: '',
         searchResults: [],
-        likedTracks: [],
-        likedTotal: 0,
-        playlists: [],
-        activePlaylistTracks: [],
-        savedTrackIds: new Set<string>(),
+        ...(libraryLoaded
+          ? {}
+          : {
+              likedTracks: [],
+              likedTotal: 0,
+              playlists: [],
+              activePlaylistTracks: [],
+              savedTrackIds: new Set<string>(),
+            }),
         playback: {
           ...s.playback,
           currentTrack: null,
@@ -545,24 +588,35 @@ export function createSpotifySlice(
         await apiClient.getCurrentUserId();
         if (attemptId !== runtime.connectionAttemptCounter) return;
 
+        if (libraryLoaded) {
+          cancelSpotifyReconnect();
+          set({ isLoadingLibrary: false });
+        }
+
         // Fetch first pages immediately, then paginate remaining items
-        const [firstLiked, firstPlaylists] = await Promise.all([
-          apiClient.getLikedTracks(0, 50),
-          apiClient.getUserPlaylists(0, 50),
-        ]);
+        const [firstLiked, firstPlaylists] = libraryLoaded
+          ? [{ items: [] as never[], total: 0 }, { items: [] as never[], total: 0 }]
+          : await Promise.all([
+              apiClient.getLikedTracks(0, 50),
+              apiClient.getUserPlaylists(0, 50),
+            ]);
         if (attemptId !== runtime.connectionAttemptCounter) return;
+        cancelSpotifyReconnect();
 
         const likedAll = [...firstLiked.items];
         const playlistsAll = [...firstPlaylists.items];
 
-        set({
-          likedTracks: likedAll,
-          likedTotal: firstLiked.total,
-          savedTrackIds: new Set(likedAll.map((t) => t.id)),
-          playlists: playlistsAll,
-          selectedPlaylistId: playlistsAll[0]?.id ?? null,
-          isLoadingLibrary: false,
-        });
+        if (!libraryLoaded) {
+          runtime.playlistsTotal = firstPlaylists.total;
+          set({
+            likedTracks: [...likedAll],
+            likedTotal: firstLiked.total,
+            savedTrackIds: new Set(likedAll.map((t) => t.id)),
+            playlists: [...playlistsAll],
+            selectedPlaylistId: playlistsAll[0]?.id ?? null,
+            isLoadingLibrary: false,
+          });
+        }
 
         startRemotePolling(get, attemptId);
         void get().syncRemotePlayback();
@@ -570,23 +624,31 @@ export function createSpotifySlice(
         // Background-paginate remaining playlists and liked songs
         void (async () => {
           try {
-            let pOff = 50;
-            while (pOff < firstPlaylists.total && attemptId === runtime.connectionAttemptCounter) {
+            let pOff = resumePlaylistOffset ?? 50;
+            const playlistsLimit = resumePlaylistOffset !== null ? runtime.playlistsTotal : firstPlaylists.total;
+            while (pOff < playlistsLimit && attemptId === runtime.connectionAttemptCounter) {
               const page = await apiClient.getUserPlaylists(pOff, 50);
               if (attemptId !== runtime.connectionAttemptCounter || page.items.length === 0) break;
-              playlistsAll.push(...page.items);
-              set({ playlists: [...playlistsAll] });
+              set((st) => {
+                const have = new Set(st.playlists.map((p) => p.id));
+                const fresh = page.items.filter((p) => !have.has(p.id));
+                return { playlists: [...st.playlists, ...fresh] };
+              });
               pOff += 50;
             }
-            let lOff = 50;
-            while (lOff < firstLiked.total && attemptId === runtime.connectionAttemptCounter) {
+            let lOff = resumeLikedOffset ?? 50;
+            const likedLimit = resumeLikedOffset !== null ? get().likedTotal : firstLiked.total;
+            while (lOff < likedLimit && attemptId === runtime.connectionAttemptCounter) {
               const page = await apiClient.getLikedTracks(lOff, 50);
               if (attemptId !== runtime.connectionAttemptCounter || page.items.length === 0) break;
-              likedAll.push(...page.items);
               set((st) => {
                 const nextSaved = new Set(st.savedTrackIds);
                 page.items.forEach((t) => nextSaved.add(t.id));
-                return { likedTracks: [...likedAll], savedTrackIds: nextSaved };
+                // Sayfalama sırasında toggleLike ile eklenen/kaldırılan beğenileri ezmemek için
+                // mevcut listeye id'ye göre tekilleştirerek eklenir.
+                const have = new Set(st.likedTracks.map((t) => t.id));
+                const fresh = page.items.filter((t) => !have.has(t.id));
+                return { likedTracks: [...st.likedTracks, ...fresh], savedTrackIds: nextSaved };
               });
               lOff += 50;
             }
@@ -595,53 +657,85 @@ export function createSpotifySlice(
           }
         })();
 
-        await sdkController.init({
-          getAccessToken: async () => (await ensureFreshToken()) ?? '',
-          getVolume: () => get().playback.muted ? 0 : get().playback.volume,
-          onReady: (deviceId) => {
-            if (attemptId !== runtime.connectionAttemptCounter) return;
-            set({ deviceId, localDeviceId: deviceId, sdkReady: true, connectionStatus: 'ready' });
-            void apiClient.transferPlayback(deviceId).catch(() => {});
-            void get().refreshDevices();
-            pushToast('Spotify oynatıcı bağlandı.', 'success');
-          },
-          onStateChange: (update) => {
-            if (attemptId !== runtime.connectionAttemptCounter) return;
-            if (get().playbackSource === 'local' || get().mode === 'local') return;
-            set((s) => ({
-              connectionStatus: update.isPlaying ? 'playing' : 'paused',
-              playback: {
-                ...s.playback,
-                ...update,
-                positionUpdatedAt: Date.now(),
-              },
-            }));
-          },
-          onError: (msg) => {
-            if (attemptId !== runtime.connectionAttemptCounter) return;
-            if (/auth|token|expired/i.test(msg)) {
-              get().disconnectSpotify(
-                { message: 'Spotify oturumu sona erdi. Lütfen tekrar bağlanın.', tone: 'error' },
-                true
-              );
-            } else {
+        try {
+          await sdkController.init({
+            getAccessToken: async () => (await ensureFreshToken()) ?? '',
+            getVolume: () => get().playback.muted ? 0 : get().playback.volume,
+            onReady: (deviceId) => {
+              if (attemptId !== runtime.connectionAttemptCounter) return;
+              const firstReady = !sdkFirstReadyDone;
+              sdkFirstReadyDone = true;
+              set({ deviceId, localDeviceId: deviceId, sdkReady: true, connectionStatus: 'ready' });
+              // Yalnız bu bağlantı denemesindeki ilk ready'de aktar; SDK'nın kendi yeniden bağlanmasında
+              // kullanıcı başka cihazda çalıyor olabilir.
+              if (firstReady && !isAutoRetry) void apiClient.transferPlayback(deviceId).catch(() => {});
+              void get().refreshDevices();
+              if (firstReady && !isAutoRetry) pushToast('Spotify oynatıcı bağlandı.', 'success');
+            },
+            onStateChange: (update) => {
+              if (attemptId !== runtime.connectionAttemptCounter) return;
+              if (get().playbackSource === 'local' || get().mode === 'local') return;
+              set((s) => ({
+                connectionStatus: update.isPlaying ? 'playing' : 'paused',
+                playback: {
+                  ...s.playback,
+                  ...update,
+                  positionUpdatedAt: Date.now(),
+                },
+              }));
+            },
+            onError: (msg) => {
+              if (attemptId !== runtime.connectionAttemptCounter) return;
+              // SDK hataları (auth dahil) oturumu silmez; gerçek oturum kaybı API 401 / invalid_grant ile anlaşılır.
               pushToast(msg, 'error');
-            }
-          },
-        });
+            },
+            onNotReady: () => {
+              if (attemptId !== runtime.connectionAttemptCounter) return;
+              set({ sdkReady: false });
+              pushToast('Spotify oynatıcı cihazı çevrimdışı oldu.', 'error');
+            },
+          });
+        } catch (sdkErr) {
+          // SDK yüklenemedi/başlatılamadı: API-only (uzak kumanda) modda devam et, oturumu silme.
+          if (attemptId !== runtime.connectionAttemptCounter) return;
+          const sdkMsg =
+            sdkErr instanceof Error && sdkErr.message
+              ? sdkErr.message
+              : 'Spotify oynatıcı başlatılamadı.';
+          pushToast(`${sdkMsg} Uzak kumanda modunda devam ediliyor.`, 'error');
+        }
       } catch (err) {
         if (attemptId !== runtime.connectionAttemptCounter) return;
+        if (err instanceof SpotifyAuthError) {
+          get().disconnectSpotify({ message: err.message, tone: 'error' }, true);
+          return;
+        }
         const msg =
           err instanceof Error && err.message ? err.message : 'Spotify bağlantısı kurulamadı.';
-        get().disconnectSpotify({ message: msg, tone: 'error' }, true);
+        set({ isLoadingLibrary: false, connectionStatus: 'disconnected' });
+        if (!isAutoRetry) {
+          pushToast(`${msg} Oturumun korundu; biraz sonra tekrar dene.`, 'error');
+        } else if (runtime.reconnectAttempts >= RECONNECT_DELAYS_MS.length) {
+          pushToast("Spotify'a yeniden bağlanılamadı. Bağlan düğmesiyle tekrar deneyebilirsin.", 'error');
+        }
+        scheduleSpotifyReconnect(() => {
+          const saved = loadSavedTokens();
+          if (!saved || get().mode === 'local') {
+            cancelSpotifyReconnect();
+            return;
+          }
+          void get().connectSpotifyWithTokens(saved);
+        });
       }
     },
 
     disconnectSpotify: (reasonToast, markReconnect = false) => {
+      cancelSpotifyReconnect();
       stopRemotePolling();
       runtime.connectionAttemptCounter++;
       get().sdkController?.disconnect();
       clearSavedTokens();
+      runtime.playlistsTotal = 0;
       set({
         ...createDemoState(),
         needsReconnect: markReconnect,
@@ -654,12 +748,14 @@ export function createSpotifySlice(
     },
 
     resetToDemo: () => {
+      cancelSpotifyReconnect();
       stopRemotePolling();
       if (runtime.sleepTimerHandle) {
         clearTimeout(runtime.sleepTimerHandle);
         runtime.sleepTimerHandle = null;
       }
       get().sdkController?.disconnect();
+      runtime.playlistsTotal = 0;
       set(createDemoState());
     },
 
@@ -668,10 +764,12 @@ export function createSpotifySlice(
       const { apiClient, mode, playbackSource } = st;
       if (!apiClient || mode !== 'spotify' || playbackSource === 'local') return;
       if (runtime.remotePollInFlight) return;
+      if (Date.now() < runtime.rateLimitedUntil) return;
       if (Date.now() - runtime.lastUserCommandAt < COMMAND_GRACE_MS) return;
       runtime.remotePollInFlight = true;
       try {
         const snap = await apiClient.getPlaybackState();
+        runtime.remotePollFailures = 0;
         const cur = get();
         if (cur.apiClient !== apiClient || cur.mode !== 'spotify' || cur.playbackSource === 'local') return;
         if (Date.now() - runtime.lastUserCommandAt < COMMAND_GRACE_MS) return;
@@ -707,8 +805,31 @@ export function createSpotifySlice(
           },
         }));
         if (prevDeviceId !== snap.deviceId) void get().refreshDevices();
-      } catch {
-        // Non-fatal polling error
+      } catch (err) {
+        if (get().apiClient !== apiClient) return;
+        if (err instanceof SpotifyAuthError) {
+          get().disconnectSpotify(
+            { message: 'Spotify oturumu sona erdi. Lütfen tekrar bağlan.', tone: 'error' },
+            true
+          );
+        } else if (err instanceof SpotifyTransientError) {
+          runtime.remotePollFailures++;
+          if (runtime.remotePollFailures >= REMOTE_POLL_FAIL_LIMIT) {
+            runtime.remotePollFailures = 0;
+            set({ connectionStatus: 'disconnected' });
+            if (!runtime.reconnectTimer && !runtime.reconnectInFlight) {
+              scheduleSpotifyReconnect(() => {
+                const saved = loadSavedTokens();
+                if (!saved || get().mode === 'local') {
+                  cancelSpotifyReconnect();
+                  return;
+                }
+                void get().connectSpotifyWithTokens(saved);
+              });
+            }
+          }
+        }
+        // Diğer hatalar yoklamada sessiz kalır.
       } finally {
         runtime.remotePollInFlight = false;
       }

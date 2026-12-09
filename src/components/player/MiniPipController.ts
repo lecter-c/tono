@@ -12,7 +12,18 @@ export function isDocumentPipSupported(): boolean {
 
 const VOLUME_STEP = 0.05;
 
-export async function openMiniPipDeck(): Promise<boolean> {
+let pendingOpen: Promise<boolean> | null = null;
+
+export function openMiniPipDeck(): Promise<boolean> {
+  if (pendingOpen) return pendingOpen;
+  const p = openMiniPipDeckInner().finally(() => {
+    if (pendingOpen === p) pendingOpen = null;
+  });
+  pendingOpen = p;
+  return p;
+}
+
+async function openMiniPipDeckInner(): Promise<boolean> {
   if (!isDocumentPipSupported()) return false;
   const api = (window as unknown as { documentPictureInPicture: DocumentPictureInPictureApi })
     .documentPictureInPicture;

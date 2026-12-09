@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getAutostart, setAutostart, useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
 import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
@@ -21,6 +21,8 @@ export function DisplayComfortControls() {
   const shellInfo = useShellInfo();
   const autostartAvailable = shellInfo?.shell === 'tauri' && shellInfo.features.includes('autostart');
   const [autostart, setAutostartState] = useState(false);
+  const [autostartPending, setAutostartPending] = useState(false);
+  const autostartBusyRef = useRef(false);
 
   useEffect(() => {
     if (!autostartAvailable) return;
@@ -34,17 +36,30 @@ export function DisplayComfortControls() {
   }, [autostartAvailable]);
 
   const onToggleAutostart = async (next: boolean) => {
-    const ok = await setAutostart(next);
-    if (ok) {
-      setAutostartState(next);
-    } else {
-      usePlayerStore.getState().pushToast('Başlangıç ayarı değiştirilemedi.', 'error');
+    if (autostartBusyRef.current) return;
+    autostartBusyRef.current = true;
+    setAutostartPending(true);
+    try {
+      const ok = await setAutostart(next);
+      if (ok) {
+        setAutostartState(next);
+      } else {
+        usePlayerStore.getState().pushToast('Başlangıç ayarı değiştirilemedi.', 'error');
+      }
+    } finally {
+      autostartBusyRef.current = false;
+      setAutostartPending(false);
     }
   };
 
   const onToggleNotifications = async (next: boolean) => {
     if (!next) {
       setTrackNotifications(false);
+      return;
+    }
+    if (typeof Notification === 'undefined') {
+      setTrackNotifications(false);
+      usePlayerStore.getState().pushToast('Bu ortamda bildirimler desteklenmiyor.', 'error');
       return;
     }
     let permission = Notification.permission;
@@ -83,7 +98,7 @@ export function DisplayComfortControls() {
       )}
       {autostartAvailable && (
         <div className="mt-3">
-          <ToggleRow label="Windows ile başlat" checked={autostart} onChange={onToggleAutostart} />
+          <ToggleRow label="Windows ile başlat" checked={autostart} onChange={onToggleAutostart} busy={autostartPending} />
           <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono oturum açınca tepside sessizce başlar.</p>
         </div>
       )}

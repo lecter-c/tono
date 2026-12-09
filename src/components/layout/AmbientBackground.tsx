@@ -2,13 +2,71 @@ import { useThemeStore } from '../../store/themeStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import { useStaticBackground } from '../../hooks/useMotion';
-import { SHOWCASE_3D_MODES } from '../zen/Showcase3DCanvas';
-import { Ambient3DCanvas } from './Ambient3DCanvas';
-import { ShaderBackground, type ShaderBgMode } from './ShaderBackground';
-import {
-  InteractiveCanvasBackground,
-  type InteractiveBgMode,
-} from './InteractiveCanvasBackground';
+import { Component, createElement, lazy, Suspense, type ComponentProps, type ComponentType, type ErrorInfo, type LazyExoticComponent, type ReactNode } from 'react';
+import { SHOWCASE_3D_MODES } from '../zen/showcase3DModes';
+import type { ShaderBgMode } from './ShaderBackground';
+import type { InteractiveBgMode } from './InteractiveCanvasBackground';
+
+/** Delay before a failed background is retried (boundary state reset -> remount -> fresh import). */
+export const BACKGROUND_RETRY_MS = 30_000;
+
+/**
+ * React.lazy caches a rejected import forever. This wrapper drops the cached lazy instance when the
+ * import rejects, so the next mount re-runs the factory.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyWithRetry<C extends ComponentType<any>>(factory: () => Promise<{ default: C }>): C {
+  let inst: LazyExoticComponent<C> | null = null;
+  const Wrapper = (props: ComponentProps<C>) => {
+    if (!inst) {
+      inst = lazy(() =>
+        factory().catch((err: unknown): never => {
+          inst = null;
+          throw err;
+        })
+      );
+    }
+    return createElement(inst as ComponentType<any>, props);
+  };
+  return Wrapper as unknown as C;
+}
+
+/** Swallows lazy-chunk/render failures of decorative backgrounds: renders nothing, warns, retries later. */
+export class BackgroundErrorBoundary extends Component<{ children?: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.warn('[AmbientBackground] background failed to load', error, info.componentStack);
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.setState({ failed: false });
+    }, BACKGROUND_RETRY_MS);
+  }
+
+  componentWillUnmount() {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+const Ambient3DCanvas = lazyWithRetry(() =>
+  import('./Ambient3DCanvas').then((m) => ({ default: m.Ambient3DCanvas }))
+);
+const ShaderBackground = lazyWithRetry(() =>
+  import('./ShaderBackground').then((m) => ({ default: m.ShaderBackground }))
+);
+const InteractiveCanvasBackground = lazyWithRetry(() =>
+  import('./InteractiveCanvasBackground').then((m) => ({ default: m.InteractiveCanvasBackground }))
+);
 
 const INTERACTIVE_MODES = new Set<InteractiveBgMode>([
   'threads',
@@ -61,9 +119,13 @@ export function AmbientBackground({ zenMode = false }: { zenMode?: boolean }) {
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-300"
           style={{ opacity: effectiveIntensity }}
         >
-          {isShader && <ShaderBackground mode={mode as ShaderBgMode} paused={staticBg} />}
-          {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} paused={staticBg} />}
-          {is3D && <Ambient3DCanvas mode={mode} paused={staticBg} />}
+          <BackgroundErrorBoundary key={mode}>
+            <Suspense fallback={null}>
+              {isShader && <ShaderBackground mode={mode as ShaderBgMode} paused={staticBg} />}
+              {isInteractive && <InteractiveCanvasBackground mode={mode as InteractiveBgMode} paused={staticBg} />}
+              {is3D && <Ambient3DCanvas mode={mode} paused={staticBg} />}
+            </Suspense>
+          </BackgroundErrorBoundary>
       {mode === 'aurora' && (
         <>
           <div

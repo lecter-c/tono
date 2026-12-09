@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowDown, ArrowUp, ListOrdered, ListPlus, Pin, PinOff, RefreshCw, Trash2, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
@@ -34,6 +34,10 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
   const clearHistory = useHistoryStore((s) => s.clear);
   const [tab, setTab] = useState<'queue' | 'history'>('queue');
 
+  const moveBtnRefs = useRef(new Map<string, HTMLButtonElement | null>());
+  const [pendingFocus, setPendingFocus] = useState<{ index: number; dir: 'up' | 'down' } | null>(null);
+  const tabRefs = useRef(new Map<string, HTMLButtonElement | null>());
+
   const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
 
   useEffect(() => {
@@ -41,6 +45,32 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
       void refreshSpotifyQueue();
     }
   }, [open, hasSpotify, currentTrack?.id, refreshSpotifyQueue]);
+
+  useEffect(() => {
+    if (!pendingFocus) return;
+    const { index, dir } = pendingFocus;
+    const map = moveBtnRefs.current;
+    // Aynı yöndeki düğme kenarda yoksa karşı yöndekine düş.
+    const target = map.get(`${index}-${dir}`) ?? map.get(`${index}-${dir === 'down' ? 'up' : 'down'}`);
+    target?.focus();
+    setPendingFocus(null);
+  }, [pendingFocus, queueTracks]);
+
+  const moveTrack = (from: number, dir: 'up' | 'down') => {
+    const to = dir === 'up' ? from - 1 : from + 1;
+    reorderQueue(from, to);
+    setPendingFocus({ index: to, dir });
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, current: 'queue' | 'history') => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const order = ['queue', 'history'] as const;
+    const i = order.indexOf(current);
+    const next = order[(i + (e.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length];
+    setTab(next);
+    tabRefs.current.get(next)?.focus();
+  };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -124,7 +154,14 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
                 key={value}
                 type="button"
                 role="tab"
+                id={`queue-tab-${value}`}
+                aria-controls={`queue-panel-${value}`}
                 aria-selected={tab === value}
+                tabIndex={tab === value ? 0 : -1}
+                ref={(el) => {
+                  tabRefs.current.set(value, el);
+                }}
+                onKeyDown={(e) => handleTabKeyDown(e, value)}
                 onClick={() => setTab(value)}
                 className={`rounded-md px-2.5 py-1 transition-colors ${
                   tab === value
@@ -142,7 +179,12 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
           </Dialog.Description>
 
           {tab === 'history' ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div
+              role="tabpanel"
+              id="queue-panel-history"
+              aria-labelledby="queue-tab-history"
+              className="min-h-0 flex-1 overflow-y-auto p-3"
+            >
               {historyEntries.length === 0 ? (
                 <p className="py-4 text-center text-xs text-[var(--color-muted)]">
                   Henüz çalınan parça yok.
@@ -179,7 +221,12 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
               )}
             </div>
           ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div
+            role="tabpanel"
+            id="queue-panel-queue"
+            aria-labelledby="queue-tab-queue"
+            className="min-h-0 flex-1 overflow-y-auto p-3"
+          >
             {hasLocalTracks && (
               <label className="mb-3 flex cursor-pointer items-start gap-2 rounded-lg border border-[var(--color-border)] px-3 py-2 text-xs">
                 <input
@@ -254,7 +301,23 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
                   >
                     <button
                       type="button"
-                      onClick={() => void playTrack(t)}
+                      onClick={() => {
+                        // Yerel parça: başarıyla çalınca kuyruktan çıkar ki iki kez çalmasın. Spotify parçası kuyrukta kalır.
+                        if (!t.localUrl) {
+                          void playTrack(t);
+                          return;
+                        }
+                        const before = usePlayerStore.getState().sessionTracksPlayed;
+                        void (async () => {
+                          await playTrack(t);
+                          const s = usePlayerStore.getState();
+                          if (s.sessionTracksPlayed > before && s.playback.currentTrack?.id === t.id) {
+                            // Çalma sırasında kuyruk değişmiş olabilir; güncel indeksi bul.
+                            const cur = s.queueTracks.findIndex((q) => q.id === t.id);
+                            if (cur >= 0) removeFromQueue(cur);
+                          }
+                        })();
+                      }}
                       className="min-w-0 flex-1 text-left text-xs"
                     >
                       <div className="truncate text-[var(--color-text)]">{t.name}</div>
@@ -267,7 +330,10 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
                         <button
                           type="button"
                           aria-label="Yukarı taşı"
-                          onClick={() => reorderQueue(idx, idx - 1)}
+                          ref={(el) => {
+                            moveBtnRefs.current.set(`${idx}-up`, el);
+                          }}
+                          onClick={() => moveTrack(idx, 'up')}
                           className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
                         >
                           <ArrowUp className="h-3 w-3" />
@@ -277,7 +343,10 @@ export function QueueDrawer({ open, onOpenChange }: QueueDrawerProps) {
                         <button
                           type="button"
                           aria-label="Aşağı taşı"
-                          onClick={() => reorderQueue(idx, idx + 1)}
+                          ref={(el) => {
+                            moveBtnRefs.current.set(`${idx}-down`, el);
+                          }}
+                          onClick={() => moveTrack(idx, 'down')}
                           className="rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
                         >
                           <ArrowDown className="h-3 w-3" />

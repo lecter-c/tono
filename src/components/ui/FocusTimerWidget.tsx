@@ -9,22 +9,15 @@ export function FocusTimerWidget() {
   const toggleFocusTimer = usePlayerStore((s) => s.toggleFocusTimer);
   const cycleFocusPreset = usePlayerStore((s) => s.cycleFocusPreset);
   const resetFocusTimer = usePlayerStore((s) => s.resetFocusTimer);
-  const pushToast = usePlayerStore((s) => s.pushToast);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const id = setInterval(() => {
-      const now = Date.now();
-      setNowMs(now);
-      const ft = usePlayerStore.getState().focusTimer;
-      if (ft.running && ft.endsAt && now >= ft.endsAt) {
-        usePlayerStore.getState().resetFocusTimer();
-        pushToast(`Odak seansı tamamlandı (${ft.presetMin} dk)!`, 'success');
-      }
+      setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(id);
-  }, [pushToast]);
+  }, []);
 
   const sessionMinutes = Math.max(0, Math.floor((nowMs - sessionStartedAt) / 60_000));
   const displaySec =

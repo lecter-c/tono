@@ -539,14 +539,22 @@ struct WatchState {
     roots: Roots,
 }
 
-/// Maps an event path to the registered folder containing it.
-pub fn folder_for_path(roots: &[(PathBuf, String)], p: &Path) -> Option<String> {
-    roots.iter().find(|(root, _)| p.starts_with(root)).map(|(_, id)| id.clone())
+/// Maps an event path to every registered folder containing it (roots may be nested).
+pub fn folders_for_path(roots: &[(PathBuf, String)], p: &Path) -> Vec<String> {
+    roots.iter().filter(|(root, _)| p.starts_with(root)).map(|(_, id)| id.clone()).collect()
 }
 
-/// Audio files and extension-less paths (likely directories) are interesting.
+/// Audio files and directories are interesting. A path that no longer exists (deleted or
+/// moved) with a non-audio extension may have been a directory ("Vol. 2"), so it counts too;
+/// an extra rescan is harmless. Existing non-audio files are ignored.
 pub fn is_relevant_path(p: &Path) -> bool {
-    is_audio_ext(p) || p.extension().is_none()
+    if is_audio_ext(p) {
+        return true;
+    }
+    if p.is_dir() {
+        return true;
+    }
+    !p.exists()
 }
 
 /// Starts the watcher + debounce thread and watches all registered folders.
@@ -565,7 +573,7 @@ pub fn init(bus: RemoteBus) {
             if !is_relevant_path(p) {
                 continue;
             }
-            if let Some(id) = folder_for_path(&roots, p) {
+            for id in folders_for_path(&roots, p) {
                 let _ = handler_tx.send(id);
             }
         }
@@ -614,6 +622,8 @@ pub fn watch_add(path: &Path, id: &str) {
     let Ok(mut guard) = WATCH.lock() else { return };
     let Some(state) = guard.as_mut() else { return };
     if !path.is_dir() {
+        // No retry mechanism exists; the folder is picked up on the next app start / re-add.
+        crate::log_line(&format!("library watch skipped (path missing): {} [{id}]", path.display()));
         return;
     }
     if let Ok(mut roots) = state.roots.lock() {
@@ -859,11 +869,35 @@ mod tests {
     #[test]
     fn watcher_helpers() {
         let roots = vec![(PathBuf::from("/m/a"), "A".to_string()), (PathBuf::from("/m/b"), "B".to_string())];
-        assert_eq!(folder_for_path(&roots, Path::new("/m/b/x/y.mp3")).as_deref(), Some("B"));
-        assert_eq!(folder_for_path(&roots, Path::new("/m/c/y.mp3")), None);
+        assert_eq!(folders_for_path(&roots, Path::new("/m/b/x/y.mp3")), vec!["B".to_string()]);
+        assert!(folders_for_path(&roots, Path::new("/m/c/y.mp3")).is_empty());
         assert!(is_relevant_path(Path::new("/m/a/x.mp3")));
         assert!(is_relevant_path(Path::new("/m/a/newdir")));
-        assert!(!is_relevant_path(Path::new("/m/a/cover.jpg")));
+        // Missing path with non-audio extension: may be a deleted dotted folder.
+        assert!(is_relevant_path(Path::new("/m/a/x.txt")));
+    }
+
+    #[test]
+    fn nested_roots_return_both() {
+        let roots = vec![(PathBuf::from("/m"), "OUTER".to_string()), (PathBuf::from("/m/a"), "INNER".to_string())];
+        let ids = folders_for_path(&roots, Path::new("/m/a/x.mp3"));
+        assert_eq!(ids, vec!["OUTER".to_string(), "INNER".to_string()]);
+    }
+
+    #[test]
+    fn relevant_path_handles_dotted_dirs_and_files() {
+        let root = temp_dir("rel");
+        let dotted = root.join("Vol. 2");
+        fs::create_dir_all(&dotted).unwrap();
+        let txt = root.join("notes.txt");
+        fs::write(&txt, b"x").unwrap();
+        let mp3 = root.join("a.mp3");
+        fs::write(&mp3, b"x").unwrap();
+        assert!(is_relevant_path(&dotted));
+        assert!(is_relevant_path(&mp3));
+        assert!(!is_relevant_path(&txt));
+        assert!(is_relevant_path(&root.join("Album v1.0")));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

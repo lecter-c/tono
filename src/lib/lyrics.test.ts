@@ -21,10 +21,11 @@ describe('parseLrc', () => {
   it('skips meta tags and applies offset', () => {
     const lines = parseLrc('[ar:X]\n[ti:Y]\n[offset:+500]\n[00:01.00]hi\n[00:02.00]yo');
     expect(lines).toEqual([
-      { timeMs: 1500, text: 'hi' },
-      { timeMs: 2500, text: 'yo' },
+      { timeMs: 500, text: 'hi' },
+      { timeMs: 1500, text: 'yo' },
     ]);
-    expect(parseLrc('[offset:-2000]\n[00:01.00]hi')[0].timeMs).toBe(0);
+    expect(parseLrc('[offset:+2000]\n[00:01.00]hi')[0].timeMs).toBe(0);
+    expect(parseLrc('[offset:-2000]\n[00:01.00]hi')[0].timeMs).toBe(3000);
   });
 
   it('supports mm:ss, mm:ss.x, mm:ss.xx, mm:ss.xxx', () => {

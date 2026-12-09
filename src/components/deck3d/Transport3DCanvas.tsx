@@ -315,11 +315,34 @@ export function Transport3DCanvas() {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
+  const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const prevTrack = usePlayerStore((s) => s.prevTrack);
+  const nextTrack = usePlayerStore((s) => s.nextTrack);
+  const a11yBtnClass =
+    'sr-only focus-visible:not-sr-only rounded-md border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-2 py-1 text-[11px] text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]';
+
   return (
     <div
       className="relative h-[116px] min-w-0 w-full max-w-[740px] select-none"
+      role="group"
       aria-label="3D Oynatma Kontrolleri"
     >
+      <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center gap-2">
+        <button type="button" className={a11yBtnClass} onClick={() => void prevTrack()}>
+          Önceki
+        </button>
+        <button
+          type="button"
+          className={a11yBtnClass}
+          onClick={() => void togglePlay()}
+        >
+          {isPlaying ? 'Duraklat' : 'Oynat'}
+        </button>
+        <button type="button" className={a11yBtnClass} onClick={() => void nextTrack()}>
+          Sonraki
+        </button>
+      </div>
       {scrubPreviewMs !== null && (
         <div className="pointer-events-none absolute -top-6 left-4 z-20 rounded-md border border-[var(--color-accent)] bg-[var(--color-surface)]/95 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--color-accent)] shadow-lg">
           {formatScrubMs(scrubPreviewMs)}

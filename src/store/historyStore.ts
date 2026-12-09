@@ -68,6 +68,14 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 }));
 
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  // Başka pencere geçmişi değiştirdiğinde yeniden yükle (tekrar yazmadan).
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key !== HISTORY_STORAGE_KEY || e.newValue === null) return;
+    useHistoryStore.setState({ entries: loadPersisted() });
+  });
+}
+
 export function startHistoryRecording(): () => void {
   return usePlayerStore.subscribe((state, prev) => {
     const id = state.playback.currentTrack?.id ?? null;

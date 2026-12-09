@@ -44,7 +44,7 @@ export function DiagnosticsModal({ open, onOpenChange }: { open: boolean; onOpen
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
-        <Dialog.Content className="deck-panel fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 shadow-2xl outline-none">
+        <Dialog.Content aria-modal="true" className="deck-panel fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 shadow-2xl outline-none">
           <div className="mb-3 flex items-center justify-between border-b border-[var(--color-border)] pb-2.5">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[var(--color-accent)]" />

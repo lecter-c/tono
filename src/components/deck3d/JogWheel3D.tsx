@@ -1,10 +1,11 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { getKnurlTexture } from './proceduralTextures';
 import type { ButtonMaterial } from '../../types/theme';
+import { createDragController, type DragController } from './dragController';
 
 interface JogWheel3DProps {
   position: [number, number, number];
@@ -15,6 +16,7 @@ interface JogWheel3DProps {
 const tmpColor = new THREE.Color();
 const tmpAccent = new THREE.Color();
 const tmpHousing = new THREE.Color('#1d2433');
+const DISC_TINT = new THREE.Color('#475569');
 
 export function JogWheel3D({
   position,
@@ -32,8 +34,18 @@ export function JogWheel3D({
   const previewMsRef = useRef<number | null>(null);
   const spinAngleRef = useRef(0);
   const hoveredRef = useRef(false);
+  const dragRef = useRef<DragController | null>(null);
 
   const knurlTex = useMemo(() => getKnurlTexture(), []);
+
+  useEffect(
+    () => () => {
+      dragRef.current?.cancel();
+      dragRef.current = null;
+      document.body.style.cursor = 'auto';
+    },
+    [],
+  );
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -58,7 +70,7 @@ export function JogWheel3D({
 
     if (discMatRef.current) {
       tmpColor.set(colors.buttonBase);
-      tmpColor.lerp(new THREE.Color('#475569'), materialPreset === 'gold' ? 0.15 : 0.35);
+      tmpColor.lerp(DISC_TINT, materialPreset === 'gold' ? 0.15 : 0.35);
       discMatRef.current.color.lerp(tmpColor, lerp);
     }
 
@@ -84,6 +96,8 @@ export function JogWheel3D({
     const pb = usePlayerStore.getState().playback;
     if (pb.durationMs <= 0) return;
 
+    dragRef.current?.cancel();
+    const dragTrackId = pb.currentTrack?.id ?? null;
     draggingRef.current = true;
     startXRef.current = e.clientX;
     const elapsed = pb.isPlaying ? Date.now() - pb.positionUpdatedAt : 0;
@@ -91,28 +105,31 @@ export function JogWheel3D({
     previewMsRef.current = startPosMsRef.current;
     onScrubPreview?.(startPosMsRef.current);
 
-    const onMove = (ev: PointerEvent) => {
-      if (!draggingRef.current) return;
-      const dx = ev.clientX - startXRef.current;
-      // 180px horizontal drag = +-45 seconds scrub preview (single seek on release)
-      const next = Math.max(0, Math.min(pb.durationMs, startPosMsRef.current + (dx / 180) * 45_000));
-      previewMsRef.current = next;
-      onScrubPreview?.(next);
-    };
-
-    const onUp = () => {
-      if (draggingRef.current && previewMsRef.current !== null) {
-        void usePlayerStore.getState().seekTo(previewMsRef.current);
-      }
+    const finish = () => {
       draggingRef.current = false;
       previewMsRef.current = null;
+      dragRef.current = null;
       onScrubPreview?.(null);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
     };
 
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    dragRef.current = createDragController(window, e.pointerId, {
+      onMove: (ev) => {
+        const dx = ev.clientX - startXRef.current;
+        // 180px horizontal drag = +-45 seconds scrub preview (single seek on release)
+        const next = Math.max(0, Math.min(pb.durationMs, startPosMsRef.current + (dx / 180) * 45_000));
+        previewMsRef.current = next;
+        onScrubPreview?.(next);
+      },
+      onUp: () => {
+        const target = previewMsRef.current;
+        const currentId = usePlayerStore.getState().playback.currentTrack?.id ?? null;
+        if (target !== null && currentId === dragTrackId) {
+          void usePlayerStore.getState().seekTo(target);
+        }
+        finish();
+      },
+      onCancel: finish,
+    });
   };
 
   return (

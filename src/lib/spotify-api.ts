@@ -9,6 +9,14 @@ export class SpotifyAuthError extends Error {
   }
 }
 
+/** Geçici ağ/sunucu hatası: oturum geçerli, tekrar denenebilir. Oturumu silmemeli. */
+export class SpotifyTransientError extends Error {
+  constructor(message = 'Spotify şu an erişilemiyor. Biraz sonra tekrar denenecek.') {
+    super(message);
+    this.name = 'SpotifyTransientError';
+  }
+}
+
 interface RawTrack {
   id: string;
   uri: string;
@@ -53,13 +61,17 @@ export class SpotifyApiClient {
   private currentUserId: string | null = null;
   private getToken: () => string;
   private onRefreshToken: () => Promise<string | null>;
+  private onRateLimited?: (untilMs: number) => void;
+  rateLimitedUntil = 0;
 
   constructor(
     getToken: () => string,
-    onRefreshToken: () => Promise<string | null>
+    onRefreshToken: () => Promise<string | null>,
+    onRateLimited?: (untilMs: number) => void
   ) {
     this.getToken = getToken;
     this.onRefreshToken = onRefreshToken;
+    this.onRateLimited = onRateLimited;
   }
 
   private async request<T>(
@@ -87,6 +99,9 @@ export class SpotifyApiClient {
         await new Promise((r) => setTimeout(r, 600));
         return this.request<T>(path, init, allowRetry, overrideToken, allowRateRetry, false);
       }
+      if (err instanceof TypeError) {
+        throw new SpotifyTransientError('İnternet bağlantısı yok ya da Spotify\'a ulaşılamıyor.');
+      }
       throw err;
     }
 
@@ -108,18 +123,39 @@ export class SpotifyApiClient {
     }
 
     if (res.status === 429) {
-      const rawAfter = Number(res.headers.get('Retry-After') ?? '2');
-      const waitSec = Number.isFinite(rawAfter) ? Math.max(1, Math.min(rawAfter, 4)) : 2;
-      if (allowRateRetry) {
-        await new Promise((r) => setTimeout(r, waitSec * 1000));
+      const parsed = Number(res.headers.get('Retry-After') ?? '2');
+      const rawAfter = Number.isFinite(parsed) && parsed > 0 ? parsed : 2;
+      if (rawAfter <= 5 && allowRateRetry) {
+        await new Promise((r) => setTimeout(r, rawAfter * 1000));
         return this.request<T>(path, init, allowRetry, overrideToken, false, allowTransientRetry);
       }
-      throw new Error(`Spotify hız sınırı aşıldı (${rawAfter || waitSec} sn sonra tekrar deneyin).`);
+      this.rateLimitedUntil = Date.now() + rawAfter * 1000;
+      this.onRateLimited?.(this.rateLimitedUntil);
+      throw new Error(`Spotify hız sınırı aşıldı (${Math.ceil(rawAfter)} sn sonra tekrar deneyin).`);
     }
 
     if (res.status === 403) {
+      if (path.includes('/playlists/')) {
+        if (isGet) {
+          throw new Error(
+            'Spotify API hatası (403): Geliştirici Modunda yalnızca kendi oluşturduğun veya ortak olduğun listelerin içeriği okunabilir.'
+          );
+        }
+        throw new Error('Bu listeyi değiştirme iznin yok.');
+      }
+      let detail = '';
+      try {
+        const body = (await res.json()) as { error?: { message?: string; reason?: string } | string };
+        if (body && typeof body.error === 'object' && body.error) {
+          detail = body.error.message || body.error.reason || '';
+        }
+      } catch {
+        // gövde okunamadı
+      }
       throw new Error(
-        'Spotify API hatası (403): Geliştirici Modunda yalnızca kendi oluşturduğun veya ortak olduğun listelerin içeriği okunabilir.'
+        detail
+          ? `Spotify API hatası (403): ${detail}`
+          : 'Spotify bu işleme izin vermedi (Premium gerekebilir).'
       );
     }
 

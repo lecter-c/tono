@@ -6,6 +6,33 @@ const callbacks = (getVolume: () => number): SdkCallbacks => ({
   onReady: vi.fn(), onStateChange: vi.fn(), onError: vi.fn(),
 });
 
+describe('Spotify SDK script loading', () => {
+  afterEach(() => {
+    delete window.Spotify;
+    document.querySelectorAll('script[src="https://sdk.scdn.co/spotify-player.js"]').forEach((s) => s.remove());
+  });
+
+  it('retries with a fresh script tag after a load error', async () => {
+    const src = 'script[src="https://sdk.scdn.co/spotify-player.js"]';
+    const c1 = new SpotifyWebPlayerController();
+    const p1 = c1.init(callbacks(() => 0.5));
+    const first = document.querySelector<HTMLScriptElement>(src)!;
+    expect(first).toBeTruthy();
+    first.onerror?.(new Event('error'));
+    await expect(p1).rejects.toThrow(/yüklenemedi/);
+    expect(document.querySelector(src)).toBeNull();
+
+    const c2 = new SpotifyWebPlayerController();
+    const p2 = c2.init(callbacks(() => 0.5));
+    const second = document.querySelector<HTMLScriptElement>(src);
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+    p2.catch(() => {});
+    second!.onerror?.(new Event('error'));
+    await expect(p2).rejects.toThrow();
+  });
+});
+
 describe('Spotify SDK volume', () => {
   let options: { volume?: number };
   let listeners: Record<string, (payload: any) => void>;
@@ -44,6 +71,19 @@ describe('Spotify SDK volume', () => {
     await listeners.ready({ device_id: 'tono' });
     expect(setVolume).toHaveBeenLastCalledWith(0);
     expect(cb.onReady).toHaveBeenCalledWith('tono');
+  });
+
+  it('calls onNotReady (not onError) on not_ready when provided, else falls back to onError', async () => {
+    const withCb = { ...callbacks(() => 0.5), onNotReady: vi.fn() };
+    await new SpotifyWebPlayerController().init(withCb);
+    listeners.not_ready({ device_id: 'tono' });
+    expect(withCb.onNotReady).toHaveBeenCalledTimes(1);
+    expect(withCb.onError).not.toHaveBeenCalled();
+
+    const without = callbacks(() => 0.5);
+    await new SpotifyWebPlayerController().init(without);
+    listeners.not_ready({ device_id: 'tono' });
+    expect(without.onError).toHaveBeenCalledWith('Spotify oynatıcı cihazı çevrimdışı oldu.');
   });
 
   it('does not lose a quiet command queued during the final promise microtask', async () => {

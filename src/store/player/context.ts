@@ -1,9 +1,18 @@
 import { probeDurationMs, readAudioTags } from '../../lib/audioTags';
 import { isNativeTrack, openRemoteBlob } from '../../lib/nativeLibrary';
-import { saveLocalCatalogState, saveLocalTrackRecords } from '../../lib/localCatalogDb';
+import { loadLocalCatalogStateStrict, saveLocalCatalogState, saveLocalTrackRecords } from '../../lib/localCatalogDb';
 import { SpotifyAuthError } from '../../lib/spotify-api';
 import type { PlaybackState, ToastItem, Track } from '../../types/spotify';
-import { ENRICH_CONCURRENCY, ENRICH_FLUSH_MS } from './runtime';
+import {
+  CATALOG_MSG_NO_IDB,
+  CATALOG_MSG_READ_FAIL,
+  CATALOG_RETRY_MS,
+  CATALOG_TOAST_REPEAT_MS,
+  ENRICH_CONCURRENCY,
+  ENRICH_FLUSH_MS,
+  mergeCatalogIntoState,
+  runtime,
+} from './runtime';
 import type { PlayerSet, PlayerGet } from './types';
 
 export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
@@ -24,12 +33,63 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
     pushToast(msg, 'error');
   };
 
+  /** Katalog okuma hatasını kaydeder; ilk hatada ve sonra her 5 dakikada bir toast gösterir. */
+  const markCatalogLoadFailed = (err: unknown) => {
+    runtime.catalogLoadFailed = true;
+    runtime.catalogLoadFailedReason =
+      err instanceof Error && err.message.includes('IndexedDB kullanılamıyor')
+        ? 'idb-missing'
+        : 'other';
+    runtime.catalogRetryAt = Date.now();
+    notifyCatalogLoadFailed();
+  };
+
+  const notifyCatalogLoadFailed = () => {
+    const now = Date.now();
+    if (runtime.catalogLoadFailedToastAt !== 0 && now - runtime.catalogLoadFailedToastAt < CATALOG_TOAST_REPEAT_MS) return;
+    runtime.catalogLoadFailedToastAt = now;
+    pushToast(runtime.catalogLoadFailedReason === 'idb-missing' ? CATALOG_MSG_NO_IDB : CATALOG_MSG_READ_FAIL, 'error');
+  };
+
   const persistLocalCatalog = () => {
+    // Another window restored a backup: writing our stale state would overwrite it.
+    if (runtime.restorePending) return;
+    if (runtime.catalogLoadFailed) {
+      notifyCatalogLoadFailed();
+      const now = Date.now();
+      if (!runtime.catalogRetryInFlight && now - runtime.catalogRetryAt >= CATALOG_RETRY_MS) {
+        runtime.catalogRetryAt = now;
+        runtime.catalogRetryInFlight = true;
+        loadLocalCatalogStateStrict()
+          .then((catalog) => {
+            runtime.catalogRetryInFlight = false;
+            if (!runtime.catalogLoadFailed) return;
+            set((s) => {
+              const m = mergeCatalogIntoState(s, catalog, { unionLiked: true });
+              const known = new Set(s.localFolders.map((f) => f.id));
+              const diskFolders = (catalog?.folders ?? []).filter((f) => !known.has(f.id));
+              return { ...m, localFolders: [...diskFolders, ...s.localFolders] };
+            });
+            runtime.catalogLoadFailed = false;
+            runtime.catalogLoadFailedToastAt = 0;
+            persistLocalCatalog();
+          })
+          .catch(() => {
+            runtime.catalogRetryInFlight = false;
+          });
+      }
+      return;
+    }
     const st = get();
     void saveLocalCatalogState({
       folders: st.localFolders,
       playlists: st.localPlaylists,
       likedIds: Array.from(st.localLikedIds),
+    }).then((ok) => {
+      if (ok === false && !runtime.catalogSaveFailedToasted) {
+        runtime.catalogSaveFailedToasted = true;
+        pushToast('Yerel katalog kaydedilemedi.', 'error');
+      }
     });
   };
 
@@ -39,7 +99,7 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
   ): Promise<void> => {
     const queue = tracks.filter((t) => t.tagsResolved !== true && Boolean(t.localUrl));
     if (queue.length === 0) return;
-    const pending = new Map<string, { patch: Partial<Track>; blob: Blob | null; src: Track }>();
+    const pending = new Map<string, { patch: Partial<Track>; blob: Blob | null; src: Track; memoryOnly?: boolean }>();
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
     const flush = () => {
@@ -74,16 +134,18 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
       });
       if (opts?.persistRecords) {
         const records = Array.from(batch.values())
-          .filter((e) => e.blob || isNativeTrack(e.src))
+          .filter((e) => !e.memoryOnly && (e.blob || isNativeTrack(e.src)))
           .map((e) => {
             const merged = { ...e.src, ...e.patch };
             return {
               id: merged.id,
               name: merged.name,
               artist: merged.artist,
+              album: merged.album,
               durationMs: merged.durationMs,
               folderId: merged.folderId ?? null,
               relativePath: merged.relativePath,
+              tagsResolved: merged.tagsResolved === true,
               // Native-folder tracks stream from disk: metadata only, never the file.
               file: isNativeTrack(e.src) ? undefined : (e.blob as Blob),
             };
@@ -117,7 +179,8 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
           },
         });
       } catch {
-        pending.set(track.id, { src: track, blob: null, patch: { tagsResolved: true } });
+        // Read failed: mark in memory only (no retry this session), never persist so the next launch retries.
+        pending.set(track.id, { src: track, blob: null, patch: { tagsResolved: true }, memoryOnly: true });
       }
       schedule();
     };
@@ -145,6 +208,7 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
     pushToast,
     handleApiError,
     persistLocalCatalog,
+    markCatalogLoadFailed,
     enrichLocalTracksInBackground,
     getCurrentDemoPosition,
   };

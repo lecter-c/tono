@@ -35,6 +35,13 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
   const setTypography = useThemeStore((s) => s.setTypography);
   const resetThemeSection = useThemeStore((s) => s.resetThemeSection);
   const [customFontInput, setCustomFontInput] = useState('');
+  const saveNamedPreset = () => {
+    saveCustomPreset(presetName);
+    setPresetName('');
+  };
+  const applyCustomFont = () => {
+    if (customFontInput.trim()) setTypography({ fontFamily: customFontInput.trim() });
+  };
 
   return (
     <div className="space-y-3">
@@ -52,10 +59,14 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
             type="text"
             value={presetName}
             onChange={(e) => setPresetName(e.target.value)}
+            aria-label="Tema adı"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveNamedPreset();
+            }}
             placeholder="Tema adı..."
             className="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
           />
-          <Button variant="primary" size="sm" icon={<Save className="h-3.5 w-3.5" />} onClick={() => { saveCustomPreset(presetName); setPresetName(''); }}>
+          <Button variant="primary" size="sm" icon={<Save className="h-3.5 w-3.5" />} onClick={saveNamedPreset}>
             Kaydet
           </Button>
         </div>
@@ -107,10 +118,14 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
             type="text"
             value={customFontInput}
             onChange={(e) => setCustomFontInput(e.target.value)}
+            aria-label="Özel yazı tipi"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) applyCustomFont();
+            }}
             placeholder="Sistem fontu (örn: Segoe UI)"
             className="flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
           />
-          <Button size="sm" onClick={() => { if (customFontInput.trim()) setTypography({ fontFamily: customFontInput.trim() }); }}>
+          <Button size="sm" onClick={applyCustomFont}>
             Uygula
           </Button>
         </div>

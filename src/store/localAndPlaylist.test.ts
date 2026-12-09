@@ -86,7 +86,8 @@ describe('Playlist delete/rename & Local catalog + Spotify session isolation', (
     expect(usePlayerStore.getState().apiClient).not.toBeNull();
     expect(pausePlaybackMock).toHaveBeenCalledWith('dev-1');
 
-    await usePlayerStore.getState().playTrack(DEMO_LIKED_TRACKS[0], DEMO_LIKED_TRACKS, null);
+    const spotifyTracks = DEMO_LIKED_TRACKS.map((t) => ({ ...t, uri: `spotify:track:${t.id}` }));
+    await usePlayerStore.getState().playTrack(spotifyTracks[0], spotifyTracks, null);
     expect(usePlayerStore.getState().playbackSource).toBe('spotify');
     expect(usePlayerStore.getState().mode).toBe('spotify');
     expect(playMock).toHaveBeenCalled();
@@ -126,8 +127,18 @@ describe('Playlist delete/rename & Local catalog + Spotify session isolation', (
     const pl = usePlayerStore.getState().createLocalPlaylist('Favorilerim', folder!.id, ['l1', 'l2']);
     expect(pl?.trackIds).toEqual(['l1', 'l2']);
 
-    usePlayerStore.getState().reorderLocalPlaylistTrack(pl!.id, 0, 1);
+    usePlayerStore.getState().reorderLocalPlaylistTrack(pl!.id, 'l1', 'l2');
     expect(usePlayerStore.getState().localPlaylists.find((p) => p.id === pl!.id)?.trackIds).toEqual(['l2', 'l1']);
+
+    // Eksik id'li listede id ile taşıma: görünen [a,b,c], ham [a,missing,b,c]
+    usePlayerStore.setState((s) => ({
+      localPlaylists: s.localPlaylists.map((p) => (p.id === pl!.id ? { ...p, trackIds: ['a', 'missing', 'b', 'c'] } : p)),
+    }));
+    usePlayerStore.getState().reorderLocalPlaylistTrack(pl!.id, 'b', 'a');
+    expect(usePlayerStore.getState().localPlaylists.find((p) => p.id === pl!.id)?.trackIds).toEqual(['b', 'a', 'missing', 'c']);
+    usePlayerStore.setState((s) => ({
+      localPlaylists: s.localPlaylists.map((p) => (p.id === pl!.id ? { ...p, trackIds: ['l2', 'l1'] } : p)),
+    }));
 
     usePlayerStore.getState().deleteLocalFolder(folder!.id);
     expect(usePlayerStore.getState().localPlaylists.find((p) => p.id === pl!.id)?.folderId).toBeNull();

@@ -116,6 +116,55 @@ describe('readAudioTags', () => {
     expect(tags).toEqual({ title: 'Parça', artist: 'Sanatçı', album: 'Albüm' });
   });
 
+  it('keeps tags collected before an oversized vorbis entry', async () => {
+    const vendor = bytes('tono');
+    const comments = ['TITLE=Parça', 'ARTIST=Sanatçı'].map(bytes);
+    const vc = [
+      ...le32(vendor.length),
+      ...vendor,
+      ...le32(comments.length + 1),
+      ...comments.flatMap((c) => [...le32(c.length), ...c]),
+      ...le32(5_000_000), // METADATA_BLOCK_PICTURE length that overflows the block
+      ...bytes('METADATA_BLOCK_PICTURE=AAAA'),
+    ];
+    const flac = concat(
+      bytes('fLaC'),
+      [0x84, (vc.length >> 16) & 0xff, (vc.length >> 8) & 0xff, vc.length & 0xff],
+      vc
+    );
+    const tags = await readAudioTags(blobOf(flac), 'a.flac');
+    expect(tags).toEqual({ title: 'Parça', artist: 'Sanatçı' });
+  });
+
+  it('reads FLAC that is prefixed with an ID3v2 tag', async () => {
+    const vendor = bytes('tono');
+    const comments = ['TITLE=Parça', 'ARTIST=Sanatçı'].map(bytes);
+    const vc = [
+      ...le32(vendor.length),
+      ...vendor,
+      ...le32(comments.length),
+      ...comments.flatMap((c) => [...le32(c.length), ...c]),
+    ];
+    const flac = [
+      ...bytes('fLaC'),
+      0x84,
+      (vc.length >> 16) & 0xff,
+      (vc.length >> 8) & 0xff,
+      vc.length & 0xff,
+      ...vc,
+    ];
+    const prefix = id3(3, frame23('TIT2', [3, ...bytes('Yanlış')]));
+    const tags = await readAudioTags(blobOf([...prefix, ...flac]), 'a.flac');
+    expect(tags).toEqual({ title: 'Parça', artist: 'Sanatçı' });
+  });
+
+  it('decodes ISO-8859-1 frames as windows-1254 when Turkish letters are present', async () => {
+    // 0xD0 = Ğ, 0xFD = ı in windows-1254 (Ð, ý in windows-1252)
+    const frames = frame23('TIT2', [0, 0xd0, 0xfd, 0x61]);
+    const tags = await readAudioTags(blobOf(id3(3, frames)), 'a.mp3');
+    expect(tags.title).toBe('Ğıa');
+  });
+
   it('reads ID3v1-only files', async () => {
     const buf = new Array(300).fill(0x55);
     const tag = new Array(128).fill(0);

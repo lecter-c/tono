@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-pub const MAX_BODY: usize = 2 * 1024 * 1024;
+pub const MAX_BODY: usize = 8 * 1024 * 1024;
 pub const TTL: Duration = Duration::from_secs(10 * 60);
 
 pub struct MigrateStore {

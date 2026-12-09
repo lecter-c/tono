@@ -1,4 +1,5 @@
 export function formatRelativeTime(ts: number, now = Date.now()): string {
+  if (!Number.isFinite(ts) || !Number.isFinite(now)) return '';
   const sec = Math.max(0, Math.floor((now - ts) / 1000));
   if (sec < 60) return 'az önce';
   const min = Math.floor(sec / 60);

@@ -1,10 +1,11 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { getKnurlTexture } from './proceduralTextures';
 import type { ButtonMaterial } from '../../types/theme';
+import { createDragController, createRafThrottle, type DragController } from './dragController';
 
 interface VolumeDial3DProps {
   position: [number, number, number];
@@ -29,6 +30,16 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
   const startVolRef = useRef(0.7);
   const hoveredRef = useRef(false);
   const angleRef = useRef(0);
+  const dragRef = useRef<DragController | null>(null);
+
+  useEffect(
+    () => () => {
+      dragRef.current?.cancel();
+      dragRef.current = null;
+      document.body.style.cursor = 'auto';
+    },
+    [],
+  );
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -74,30 +85,40 @@ export function VolumeDial3D({ position, materialPreset = 'matte' }: VolumeDial3
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
+    dragRef.current?.cancel();
     draggingRef.current = true;
     dragMovedRef.current = false;
     startYRef.current = e.clientY;
     startVolRef.current = usePlayerStore.getState().playback.volume;
 
-    const handleMove = (ev: PointerEvent) => {
-      if (!draggingRef.current) return;
-      const dy = startYRef.current - ev.clientY;
-      if (Math.abs(dy) > 3) dragMovedRef.current = true;
-      const next = Math.max(0, Math.min(1, startVolRef.current + dy / 140));
-      void usePlayerStore.getState().setVolume(next);
-    };
+    let lastVolume: number | null = null;
+    const throttle = createRafThrottle<number>((v) => {
+      void usePlayerStore.getState().setVolume(v);
+    });
 
-    const handleUp = () => {
-      if (!dragMovedRef.current) {
-        void usePlayerStore.getState().toggleMute();
-      }
-      draggingRef.current = false;
-      window.removeEventListener('pointermove', handleMove);
-      window.removeEventListener('pointerup', handleUp);
-    };
-
-    window.addEventListener('pointermove', handleMove);
-    window.addEventListener('pointerup', handleUp);
+    dragRef.current = createDragController(window, e.pointerId, {
+      onMove: (ev) => {
+        const dy = startYRef.current - ev.clientY;
+        if (Math.abs(dy) > 3) dragMovedRef.current = true;
+        lastVolume = Math.max(0, Math.min(1, startVolRef.current + dy / 140));
+        throttle.push(lastVolume);
+      },
+      onUp: () => {
+        if (!dragMovedRef.current) {
+          void usePlayerStore.getState().toggleMute();
+        } else if (lastVolume !== null) {
+          throttle.cancel();
+          void usePlayerStore.getState().setVolume(lastVolume);
+        }
+        draggingRef.current = false;
+        dragRef.current = null;
+      },
+      onCancel: () => {
+        throttle.cancel();
+        draggingRef.current = false;
+        dragRef.current = null;
+      },
+    });
   };
 
   const onWheel = (e: ThreeEvent<WheelEvent>) => {

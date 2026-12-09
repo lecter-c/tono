@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import * as Select from '@radix-ui/react-select';
 import { ArrowDownUp, Check, ChevronDown, Crosshair, GripHorizontal, ListPlus, Search, X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useUiPreferencesStore, type LibrarySortBy } from '../../store/uiPreferencesStore';
 import { LocalCatalogView } from './LocalCatalogView';
 import { PlaylistActionsMenu } from './PlaylistActionsMenu';
 import { TrackList } from './TrackList';
+
+const trCollator = new Intl.Collator('tr', { sensitivity: 'base' });
 
 interface LibraryViewProps {
   onStartDragList?: () => void;
@@ -28,8 +31,10 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
   const addTracksToPlaylist = usePlayerStore((s) => s.addTracksToPlaylist);
 
   const [localFilter, setLocalFilter] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'name' | 'artist' | 'duration'>('default');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const sortBy = useUiPreferencesStore((s) => s.librarySortBy);
+  const sortDir = useUiPreferencesStore((s) => s.librarySortDir);
+  const setLibrarySort = useUiPreferencesStore((s) => s.setLibrarySort);
+  const deferredFilter = useDeferredValue(localFilter);
   const [scrollSignal, setScrollSignal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -39,7 +44,6 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
 
   useEffect(() => {
     setLocalFilter('');
-    setSortBy('default');
     setSelectedIds(new Set());
     if (activeView === 'search') {
       searchInputRef.current?.focus();
@@ -81,8 +85,10 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
         : activePlaylistTracks;
   }, [activeView, searchResults, likedTracks, localTracks, activePlaylistTracks]);
 
+  const effectiveSortBy = activeView === 'liked' || activeView === 'playlist' ? sortBy : 'default';
+
   const displayedTracks = useMemo(() => {
-    const f = localFilter.trim().toLocaleLowerCase('tr');
+    const f = deferredFilter.trim().toLocaleLowerCase('tr');
     const filtered = f
       ? baseTracks.filter(
           (t) =>
@@ -90,20 +96,26 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
             t.artist.toLocaleLowerCase('tr').includes(f)
         )
       : baseTracks;
-    if (sortBy === 'default') return filtered;
+    if (effectiveSortBy === 'default') return filtered;
     const sorted = [...filtered].sort((a, b) => {
-      if (sortBy === 'duration') return a.durationMs - b.durationMs;
-      if (sortBy === 'artist') return a.artist.localeCompare(b.artist, 'tr');
-      return a.name.localeCompare(b.name, 'tr');
+      if (effectiveSortBy === 'duration') return a.durationMs - b.durationMs;
+      if (effectiveSortBy === 'artist') return trCollator.compare(a.artist, b.artist);
+      return trCollator.compare(a.name, b.name);
     });
     return sortDir === 'desc' ? sorted.reverse() : sorted;
-  }, [baseTracks, localFilter, sortBy, sortDir]);
+  }, [baseTracks, deferredFilter, effectiveSortBy, sortDir]);
 
-  const currentTrackInBase = Boolean(
-    currentTrackId && baseTracks.some((t) => t.id === currentTrackId)
+  const currentTrackInBase = useMemo(
+    () => Boolean(currentTrackId && baseTracks.some((t) => t.id === currentTrackId)),
+    [currentTrackId, baseTracks]
   );
-  const currentTrackVisible = Boolean(
-    currentTrackId && displayedTracks.some((t) => t.id === currentTrackId)
+  const currentTrackVisible = useMemo(
+    () => Boolean(currentTrackId && displayedTracks.some((t) => t.id === currentTrackId)),
+    [currentTrackId, displayedTracks]
+  );
+  const selectedTrackObjects = useMemo(
+    () => (selectedIds.size === 0 ? [] : displayedTracks.filter((t) => selectedIds.has(t.id))),
+    [displayedTracks, selectedIds]
   );
 
   const handleJumpToPlaying = () => {
@@ -186,11 +198,12 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
 
   const title = activeView === 'liked' ? 'Beğendiklerim' : (selectedPlaylist?.name ?? 'Çalma Listesi');
   const count = activeView === 'liked' ? likedTotal : (selectedPlaylist?.trackCount ?? displayedTracks.length);
-  const selectedTrackObjects = displayedTracks.filter((t) => selectedIds.has(t.id));
   const writablePlaylists = playlists.filter(
     (p) => p.isWritable && !p.id.startsWith('local-pl-') && p.id !== selectedPlaylistId
   );
-  const contextUri = activeView === 'liked' ? null : (selectedPlaylist?.uri ?? null);
+  const reordered = effectiveSortBy !== 'default' || deferredFilter.trim() !== '';
+  const contextUri =
+    activeView === 'liked' || reordered ? null : (selectedPlaylist?.uri ?? null);
 
   return (
     <main
@@ -249,7 +262,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
           <div className="flex items-center gap-1">
             <Select.Root
               value={sortBy}
-              onValueChange={(v) => setSortBy(v as 'default' | 'name' | 'artist' | 'duration')}
+              onValueChange={(v) => setLibrarySort(v as LibrarySortBy)}
             >
               <Select.Trigger
                 aria-label="Parçaları sırala"
@@ -296,7 +309,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                 type="button"
                 aria-label="Sıralama yönünü değiştir"
                 title={sortDir === 'asc' ? 'Artan sıralama' : 'Azalan sıralama'}
-                onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+                onClick={() => setLibrarySort(sortBy, sortDir === 'asc' ? 'desc' : 'asc')}
                 className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2 py-1 font-mono text-[10px] text-[var(--color-accent)] hover:border-[var(--color-accent)]"
               >
                 {sortBy === 'duration'
@@ -374,7 +387,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
         )}
         <TrackList
           tracks={displayedTracks}
-          playbackTracks={baseTracks}
+          playbackTracks={displayedTracks}
           contextUri={contextUri}
           scrollSignal={scrollSignal}
           selectedIds={selectedIds}

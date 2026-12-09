@@ -1,4 +1,4 @@
-import { createBackup, parseBackup, restoreBackup } from './backup';
+import { broadcastRestored, createBackup, parseBackup, restoreBackup } from './backup';
 
 export type WindowModeName = 'chrome' | 'webview';
 
@@ -87,11 +87,13 @@ export async function consumeMigration(fetchImpl: typeof fetch = fetch): Promise
     const parsed = parseBackup(JSON.stringify(payload.backup));
     if (!parsed.ok) return false;
     const spotify = isRecord(payload.spotify) ? payload.spotify : {};
-    await restoreBackup(parsed.backup);
+    await restoreBackup(parsed.backup, {}, { broadcast: false });
     for (const key of MIGRATE_SPOTIFY_KEYS) {
       const value = spotify[key];
       if (typeof value === 'string') localStorage.setItem(key, value);
     }
+    // Yayın, Spotify anahtarları yazıldıktan sonra: diğer pencereler eksik state görmesin.
+    broadcastRestored();
     return true;
   } catch {
     return false;

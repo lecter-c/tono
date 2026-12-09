@@ -12,13 +12,117 @@ export const runtime = {
   playlistLoadCounter: 0,
   playbackActionCounter: 0,
   sleepTimerHandle: null as ReturnType<typeof setTimeout> | null,
+  focusTimerHandle: null as ReturnType<typeof setTimeout> | null,
   remotePollTimer: null as ReturnType<typeof setInterval> | null,
   remotePollInFlight: false,
+  /** Art arda başarısız (geçici hata) uzak yoklama sayısı. */
+  remotePollFailures: 0,
   lastUserCommandAt: 0,
+  rateLimitedUntil: 0,
+  /** Son Spotify bağlantısında bildirilen toplam çalma listesi sayısı (yarım kalan sayfalamayı sürdürmek için). */
+  playlistsTotal: 0,
   remoteVisibilityHandler: null as (() => void) | null,
+  reconnectTimer: null as ReturnType<typeof setTimeout> | null,
+  reconnectAttempts: 0,
+  reconnectInFlight: false,
+  reconnectOnlineHandler: null as (() => void) | null,
+  /** Katalog okuması başarısızsa true: üzerine yazıp veri kaybetmemek için kayıt durdurulur. */
+  catalogLoadFailed: false,
+  /** 'idb-missing': IndexedDB yok (özel pencere vb.); 'other': okuma hatası. */
+  catalogLoadFailedReason: 'other' as 'idb-missing' | 'other',
+  /** Son bildirim zamanı (0 = hiç). İlk hatada, sonra her 5 dakikada bir gösterilir. */
+  catalogLoadFailedToastAt: 0,
+  /** Son yeniden okuma denemesi zamanı (en fazla 30 sn'de bir). */
+  catalogRetryAt: 0,
+  catalogRetryInFlight: false,
+  catalogSaveFailedToasted: false,
+  /** Başka pencere yedeği geri yükledi; bu pencere yeniden yüklenene dek katalog yazmaz. */
+  restorePending: false,
 };
 
+export const CATALOG_RETRY_MS = 30_000;
+export const CATALOG_TOAST_REPEAT_MS = 5 * 60_000;
+export const CATALOG_MSG_NO_IDB = 'Bu tarayıcı modunda yerel kütüphane kaydedilemiyor (özel pencere?).';
+export const CATALOG_MSG_READ_FAIL = 'Yerel katalog okunamadı; bu oturumdaki değişiklikler şimdilik kaydedilmiyor.';
+
+/** Diskten okunan kataloğu bellekteki state ile id bazında birleştirir (hydrate ve kurtarma ortak). */
+export function mergeCatalogIntoState(
+  s: Pick<PlayerStoreState, 'localPlaylists' | 'localLikedIds'>,
+  catalog: { playlists: LocalPlaylist[]; likedIds: string[] } | null,
+  opts: { unionLiked?: boolean } = {}
+): { localPlaylists: LocalPlaylist[]; localLikedIds: Set<string> } {
+  if (!catalog) return { localPlaylists: s.localPlaylists, localLikedIds: s.localLikedIds };
+  const ids = new Set(catalog.playlists.map((p) => p.id));
+  const addedMeanwhile = s.localPlaylists.filter((p) => !ids.has(p.id));
+  const memById = new Map(s.localPlaylists.map((p) => [p.id, p]));
+  // Aynı id'de daha yeni (updatedAt) olan kazanır; eşitse veya zaman damgası yoksa disk.
+  const diskPlaylists = catalog.playlists.map((d) => {
+    const mem = memById.get(d.id);
+    if (!mem) return d;
+    const memAt = typeof mem.updatedAt === 'number' ? mem.updatedAt : -Infinity;
+    const diskAt = typeof d.updatedAt === 'number' ? d.updatedAt : -Infinity;
+    return memAt > diskAt ? mem : d;
+  });
+  return {
+    localPlaylists: [...addedMeanwhile, ...diskPlaylists],
+    localLikedIds: opts.unionLiked
+      ? new Set([...catalog.likedIds, ...s.localLikedIds])
+      : new Set(catalog.likedIds),
+  };
+}
+
+export const RECONNECT_DELAYS_MS = [5_000, 15_000, 45_000, 120_000, 120_000, 120_000];
+
+/** Zamanlayıcıyı ve 'online' dinleyicisini iptal eder (sayaç korunur). */
+export function clearReconnectTimer() {
+  if (runtime.reconnectTimer) {
+    clearTimeout(runtime.reconnectTimer);
+    runtime.reconnectTimer = null;
+  }
+  if (runtime.reconnectOnlineHandler) {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', runtime.reconnectOnlineHandler);
+    }
+    runtime.reconnectOnlineHandler = null;
+  }
+}
+
+/** Otomatik yeniden bağlanmayı tamamen durdurur ve sayacı sıfırlar. */
+export function cancelSpotifyReconnect() {
+  clearReconnectTimer();
+  runtime.reconnectAttempts = 0;
+  runtime.reconnectInFlight = false;
+  runtime.remotePollFailures = 0;
+}
+
+/**
+ * Geçici hata sonrası geri çekilmeli yeniden deneme planlar.
+ * `run` çağrıldığında zamanlayıcı temizlenmiş olur; başarısız olursa çağıran tekrar planlar.
+ */
+export function scheduleSpotifyReconnect(run: () => void) {
+  clearReconnectTimer();
+  if (runtime.reconnectAttempts >= RECONNECT_DELAYS_MS.length) return;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const fire = () => {
+    clearReconnectTimer();
+    runtime.reconnectAttempts++;
+    runtime.reconnectInFlight = true;
+    run();
+  };
+  const base = RECONNECT_DELAYS_MS[runtime.reconnectAttempts];
+  const wait = runtime.reconnectAttempts === 0
+    ? Math.max(base, runtime.rateLimitedUntil - Date.now())
+    : base;
+  // Çevrimdışıyken zamanlayıcı kurulmaz; yalnızca 'online' olayı bekler.
+  if (!offline) runtime.reconnectTimer = setTimeout(fire, wait);
+  if (typeof window !== 'undefined') {
+    runtime.reconnectOnlineHandler = fire;
+    window.addEventListener('online', fire);
+  }
+}
+
 export const REMOTE_POLL_MS = 3000;
+export const REMOTE_POLL_FAIL_LIMIT = 3;
 export const LOCAL_DEVICE_POLL_MS = 10000;
 export const COMMAND_GRACE_MS = 1500;
 export const ENRICH_CONCURRENCY = 4;
@@ -29,6 +133,7 @@ export function markUserCommand() {
 }
 
 export function stopRemotePolling() {
+  runtime.remotePollFailures = 0;
   if (runtime.remotePollTimer) {
     clearInterval(runtime.remotePollTimer);
     runtime.remotePollTimer = null;
@@ -170,6 +275,7 @@ export function createDemoState() {
     selectedLocalPlaylistId: null as string | null,
     selectedLocalFolderId: null as string | null,
     localCatalogFilter: 'all' as 'all' | 'liked' | 'playlist' | 'folder',
+    scanState: { active: false, found: 0, label: null as string | null },
     sessionTracksPlayed: 0,
     sessionStartedAt: Date.now(),
     apiClient: null as SpotifyApiClient | null,

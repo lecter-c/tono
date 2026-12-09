@@ -10,6 +10,7 @@ use serde::Serialize;
 use std::env;
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use tauri::AppHandle;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
@@ -85,6 +86,7 @@ pub fn tono_already_running() -> bool {
 /// Asks an already running Tono (new app or old launcher) to show its window.
 pub fn ask_running_instance_to_show() {
     let _ = ureq::post(&format!("{APP_URL}/api/window/show"))
+        .set("Origin", APP_URL)
         .timeout(Duration::from_secs(2))
         .send_string("");
 }
@@ -128,9 +130,121 @@ fn check_update(app: &AppHandle) -> Result<Option<tauri_plugin_updater::Update>,
         .map_err(|e| format!("Güncelleme kontrolü başarısız: {e}"))
 }
 
+/// Max concurrent `/api/remote/events` streams.
+const MAX_SSE_STREAMS: usize = 16;
+/// Max concurrent `/api/update/check` workers.
+const MAX_UPDATE_CHECKS: usize = 1;
+
+/// Max concurrent `/api/update/apply` workers.
+const MAX_UPDATE_APPLY: usize = 1;
+
+static UPDATE_CHECKS: AtomicUsize = AtomicUsize::new(0);
+static UPDATE_APPLIES: AtomicUsize = AtomicUsize::new(0);
+
+/// RAII slot in a concurrency counter; released on drop.
+struct SlotGuard(&'static AtomicUsize);
+
+impl SlotGuard {
+    fn acquire(counter: &'static AtomicUsize, max: usize) -> Option<SlotGuard> {
+        let previous = counter.fetch_add(1, Ordering::SeqCst);
+        if previous >= max {
+            counter.fetch_sub(1, Ordering::SeqCst);
+            None
+        } else {
+            Some(SlotGuard(counter))
+        }
+    }
+}
+
+impl Drop for SlotGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn header_value(request: &tiny_http::Request, name: &'static str) -> Option<String> {
+    request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv(name))
+        .map(|h| h.value.as_str().to_string())
+}
+
+/// Port of `BIND_ADDR`.
+fn bind_port() -> u16 {
+    BIND_ADDR
+        .rsplit(':')
+        .next()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(5173)
+}
+
+/// Pure request guard (CSRF + DNS rebinding) applied to every route.
+///
+/// - `Host` must be `127.0.0.1:<port>` or `localhost:<port>`.
+/// - `Sec-Fetch-Site`, when present, must be `same-origin` or `none`; exception: GET/HEAD
+///   top-level navigation (`Sec-Fetch-Mode: navigate`, dest `document`/absent) to a non-`/api/` path.
+/// - Non-GET/HEAD methods require an allowed `Origin` (absent = rejected).
+/// - `GET /api/migrate` without `Origin` requires `Sec-Fetch-Site: same-origin`.
+/// - A present `Origin` must always match the app origin.
+fn request_allowed(
+    method: &str,
+    path: &str,
+    host: Option<&str>,
+    origin: Option<&str>,
+    sec_fetch_site: Option<&str>,
+    sec_fetch_mode: Option<&str>,
+    sec_fetch_dest: Option<&str>,
+    port: u16,
+) -> bool {
+    let Some(host) = host.map(str::trim) else {
+        return false;
+    };
+    let host_ok = host.eq_ignore_ascii_case(&format!("127.0.0.1:{port}"))
+        || host.eq_ignore_ascii_case(&format!("localhost:{port}"));
+    if !host_ok {
+        return false;
+    }
+    let path_only = path.split('?').next().unwrap_or("");
+    let is_safe_method = method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD");
+    // Top-level navigations to static (non-API) paths may be cross-site (OAuth redirect back
+    // from accounts.spotify.com); they only ever return embedded static files. Frames are refused.
+    let top_level_nav = is_safe_method
+        && !path_only.starts_with("/api/")
+        && sec_fetch_mode.map(str::trim) == Some("navigate")
+        && matches!(sec_fetch_dest.map(str::trim), None | Some("document"));
+    if let Some(site) = sec_fetch_site {
+        let site = site.trim();
+        if site != "same-origin" && site != "none" && !top_level_nav {
+            return false;
+        }
+    }
+    let app_origin = format!("http://127.0.0.1:{port}");
+    let alt_origin = format!("http://localhost:{port}");
+    if let Some(o) = origin {
+        if !settings::origin_allowed(Some(o), &app_origin) && !settings::origin_allowed(Some(o), &alt_origin) {
+            return false;
+        }
+    }
+    if !is_safe_method && origin.is_none() {
+        return false;
+    }
+    // GET /api/migrate hands out the migration payload: without Origin (browsers omit it on
+    // same-origin GET) the fetch metadata must prove a same-origin request.
+    if path_only == "/api/migrate" && origin.is_none() && sec_fetch_site.map(str::trim) != Some("same-origin") {
+        return false;
+    }
+    true
+}
+
 /// `/api/update/check`: runs on its own thread so a slow network never stalls the page server.
 fn spawn_update_check(app: AppHandle, request: tiny_http::Request) {
+    let Some(guard) = SlotGuard::acquire(&UPDATE_CHECKS, MAX_UPDATE_CHECKS) else {
+        respond_status(request, 429);
+        return;
+    };
     std::thread::spawn(move || {
+        let _guard = guard;
         let info = match check_update(&app) {
             Ok(update) => update_info(update.as_ref().map(|u| (u.version.as_str(), u.body.as_deref()))),
             Err(e) => {
@@ -146,7 +260,12 @@ fn spawn_update_check(app: AppHandle, request: tiny_http::Request) {
 /// `{ok:true}` *before* the installer starts. On Windows `install` launches the passive NSIS
 /// installer and exits the app (the installer restarts it); elsewhere we restart ourselves.
 fn spawn_update_apply(app: AppHandle, request: tiny_http::Request) {
+    let Some(guard) = SlotGuard::acquire(&UPDATE_APPLIES, MAX_UPDATE_APPLY) else {
+        respond_status(request, 429);
+        return;
+    };
     std::thread::spawn(move || {
+        let _guard = guard;
         let prepared = (|| -> Result<(tauri_plugin_updater::Update, Vec<u8>), String> {
             let update = check_update(&app)?.ok_or_else(|| "Yeni bir sürüm bulunamadı.".to_string())?;
             let bytes = tauri::async_runtime::block_on(update.download(|_, _| {}, || {}))
@@ -314,7 +433,22 @@ fn handle_autostart(app: &AppHandle, mut request: tiny_http::Request) -> Option<
 }
 
 pub fn serve(server: Server, bus: RemoteBus, app: AppHandle) {
+    let port = bind_port();
     for request in server.incoming_requests() {
+        let allowed = request_allowed(
+            request.method().as_str(),
+            request.url(),
+            header_value(&request, "Host").as_deref(),
+            header_value(&request, "Origin").as_deref(),
+            header_value(&request, "Sec-Fetch-Site").as_deref(),
+            header_value(&request, "Sec-Fetch-Mode").as_deref(),
+            header_value(&request, "Sec-Fetch-Dest").as_deref(),
+            port,
+        );
+        if !allowed {
+            let _ = request.respond(Response::from_string("forbidden").with_status_code(StatusCode(403)));
+            continue;
+        }
         let Some(request) = handle_window_api(&app, request) else {
             continue;
         };
@@ -330,6 +464,12 @@ pub fn serve(server: Server, bus: RemoteBus, app: AppHandle) {
         }
 
         if method == Method::Get && url == "/api/remote/events" {
+            // Subscribers are removed when their stream thread ends, so the live count is the
+            // concurrent-thread count (the accept loop is single-threaded: no race).
+            if bus.subscriber_count() >= MAX_SSE_STREAMS {
+                respond_status(request, 503);
+                continue;
+            }
             remote::serve_events(&bus, request);
             continue;
         }
@@ -434,6 +574,86 @@ mod tests {
         assert_eq!(body["app"], "tono");
         assert_eq!(body["shell"], "tauri");
         assert_eq!(body["features"], serde_json::json!(["nativeFiles", "autostart"]));
+    }
+
+    const P: u16 = 5173;
+    const HOST: Option<&str> = Some("127.0.0.1:5173");
+    const ORIGIN: Option<&str> = Some("http://127.0.0.1:5173");
+
+    #[test]
+    fn guard_rejects_foreign_host() {
+        assert!(!request_allowed("GET", "/", Some("evil.example:5173"), None, None, None, None, P));
+        assert!(!request_allowed("GET", "/api/health", Some("evil.example"), None, Some("same-origin"), None, None, P));
+        assert!(!request_allowed("GET", "/", None, None, None, None, None, P));
+        assert!(request_allowed("GET", "/", Some("localhost:5173"), None, None, None, None, P));
+    }
+
+    #[test]
+    fn guard_accepts_localhost_origin_for_localhost_host() {
+        let host = Some("localhost:5173");
+        assert!(request_allowed("POST", "/api/remote/state", host, Some("http://localhost:5173"), None, None, None, P));
+        assert!(!request_allowed("POST", "/api/remote/state", host, Some("http://localhost:9999"), None, None, None, P));
+    }
+
+    #[test]
+    fn guard_rejects_cross_site_post() {
+        assert!(!request_allowed("POST", "/api/shutdown", HOST, Some("http://evil.example"), Some("cross-site"), None, None, P));
+        assert!(!request_allowed("POST", "/api/library/x", HOST, ORIGIN, Some("same-site"), None, None, P));
+        assert!(!request_allowed("POST", "/api/app/autostart", HOST, Some("http://evil.example"), Some("same-origin"), None, None, P));
+    }
+
+    #[test]
+    fn guard_requires_origin_for_unsafe_methods_and_migrate_get() {
+        assert!(!request_allowed("POST", "/api/shutdown", HOST, None, None, None, None, P));
+        assert!(!request_allowed("POST", "/api/update/apply", HOST, None, Some("same-origin"), None, None, P));
+        assert!(!request_allowed("DELETE", "/api/library/x", HOST, None, None, None, None, P));
+        assert!(!request_allowed("GET", "/api/migrate", HOST, None, None, None, None, P));
+        assert!(!request_allowed("GET", "/api/migrate", HOST, None, Some("none"), None, None, P));
+        assert!(!request_allowed("GET", "/api/migrate", HOST, None, Some("cross-site"), None, None, P));
+        assert!(!request_allowed("GET", "/api/migrate", HOST, Some("http://evil.example"), Some("same-origin"), None, None, P));
+        assert!(request_allowed("GET", "/api/migrate", HOST, None, Some("same-origin"), None, None, P));
+        assert!(request_allowed("GET", "/api/migrate?x=1", HOST, None, Some("same-origin"), None, None, P));
+        assert!(request_allowed("GET", "/api/migrate", HOST, ORIGIN, Some("same-origin"), None, None, P));
+    }
+
+    #[test]
+    fn guard_accepts_same_origin_post_and_initial_page_get() {
+        assert!(request_allowed("POST", "/api/shutdown", HOST, ORIGIN, Some("same-origin"), None, None, P));
+        assert!(request_allowed("POST", "/api/remote/state", HOST, ORIGIN, None, None, None, P));
+        assert!(request_allowed("GET", "/", HOST, None, Some("none"), None, None, P));
+        assert!(request_allowed("GET", "/assets/index.js", HOST, None, Some("same-origin"), None, None, P));
+    }
+
+    #[test]
+    fn guard_allows_top_level_navigation_to_static_paths_only() {
+        let nav = Some("navigate");
+        let doc = Some("document");
+        assert!(request_allowed("GET", "/callback?code=x", HOST, None, Some("cross-site"), nav, doc, P));
+        assert!(request_allowed("GET", "/callback?code=x", HOST, None, Some("same-site"), nav, None, P));
+        assert!(!request_allowed("GET", "/api/migrate", HOST, None, Some("cross-site"), nav, doc, P));
+        assert!(!request_allowed("GET", "/api/health", HOST, None, Some("cross-site"), nav, doc, P));
+        assert!(!request_allowed("POST", "/api/shutdown", HOST, None, Some("cross-site"), nav, doc, P));
+        assert!(!request_allowed("POST", "/callback", HOST, None, Some("cross-site"), nav, doc, P));
+        assert!(!request_allowed("GET", "/", HOST, None, Some("cross-site"), nav, Some("iframe"), P));
+        assert!(!request_allowed("GET", "/", HOST, None, Some("cross-site"), nav, Some("frame"), P));
+        assert!(!request_allowed("GET", "/", HOST, None, Some("cross-site"), Some("no-cors"), Some("image"), P));
+    }
+
+    #[test]
+    fn update_apply_slot_is_exclusive() {
+        let a = SlotGuard::acquire(&UPDATE_APPLIES, MAX_UPDATE_APPLY).expect("first slot");
+        assert!(SlotGuard::acquire(&UPDATE_APPLIES, MAX_UPDATE_APPLY).is_none());
+        drop(a);
+        assert!(SlotGuard::acquire(&UPDATE_APPLIES, MAX_UPDATE_APPLY).is_some());
+    }
+
+    #[test]
+    fn slot_guard_limits_and_releases() {
+        static C: AtomicUsize = AtomicUsize::new(0);
+        let a = SlotGuard::acquire(&C, 1).expect("first slot");
+        assert!(SlotGuard::acquire(&C, 1).is_none());
+        drop(a);
+        assert!(SlotGuard::acquire(&C, 1).is_some());
     }
 
     #[test]

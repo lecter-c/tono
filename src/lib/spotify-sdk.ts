@@ -63,6 +63,8 @@ export interface SdkCallbacks {
     contextUri: string | null;
   }) => void;
   onError: (message: string) => void;
+  /** Verilirse 'not_ready' olayında onError yerine çağrılır. */
+  onNotReady?: () => void;
 }
 
 const REPEAT_MAP: Record<0 | 1 | 2, RepeatMode> = {
@@ -72,6 +74,8 @@ const REPEAT_MAP: Record<0 | 1 | 2, RepeatMode> = {
 };
 
 let sdkLoadPromise: Promise<void> | null = null;
+const SDK_LOAD_TIMEOUT_MS = 10_000;
+const TOKEN_RETRY_DELAYS_MS = [800, 2000];
 
 function loadSpotifySdkScript(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
@@ -79,15 +83,32 @@ function loadSpotifySdkScript(): Promise<void> {
   if (sdkLoadPromise) return sdkLoadPromise;
 
   sdkLoadPromise = new Promise((resolve, reject) => {
-    window.onSpotifyWebPlaybackSDKReady = () => resolve();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let script: HTMLScriptElement | null = null;
+    const fail = (message: string) => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      sdkLoadPromise = null;
+      script?.remove();
+      reject(new Error(message));
+    };
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      resolve();
+    };
+    timer = setTimeout(() => fail('Spotify Web Playback SDK zaman aşımına uğradı.'), SDK_LOAD_TIMEOUT_MS);
     const existing = document.querySelector<HTMLScriptElement>(
       'script[src="https://sdk.scdn.co/spotify-player.js"]'
     );
-    if (existing) return;
-    const script = document.createElement('script');
+    if (existing) {
+      script = existing;
+      return;
+    }
+    script = document.createElement('script');
     script.src = 'https://sdk.scdn.co/spotify-player.js';
     script.async = true;
-    script.onerror = () => reject(new Error('Spotify Web Playback SDK yüklenemedi.'));
+    script.onerror = () => fail('Spotify Web Playback SDK yüklenemedi.');
     document.head.appendChild(script);
   });
 
@@ -106,10 +127,29 @@ export class SpotifyWebPlayerController {
     }
 
     this.disconnect();
+    let lastToken = '';
     const player = new window.Spotify.Player({
       name: 'Tono',
       getOAuthToken: (cb) => {
-        void callbacks.getAccessToken().then(cb).catch(() => cb(''));
+        void (async () => {
+          for (let attempt = 0; attempt <= TOKEN_RETRY_DELAYS_MS.length; attempt++) {
+            try {
+              const token = await callbacks.getAccessToken();
+              if (token) {
+                lastToken = token;
+                cb(token);
+                return;
+              }
+            } catch {
+              // geçici hata: yeniden dene
+            }
+            if (attempt < TOKEN_RETRY_DELAYS_MS.length) {
+              await new Promise((r) => setTimeout(r, TOKEN_RETRY_DELAYS_MS[attempt]));
+            }
+          }
+          // Boş token göndermek SDK'yı authentication_error'a düşürür; son geçerli token'ı ver.
+          if (lastToken) cb(lastToken);
+        })();
       },
       volume: volumeToGain(callbacks.getVolume()),
     });
@@ -123,7 +163,10 @@ export class SpotifyWebPlayerController {
         if (this.player === player) callbacks.onError('Spotify ses seviyesi eşitlenemedi; yeniden bağlanmayı deneyin.');
       }
     });
-    player.addListener('not_ready', () => callbacks.onError('Spotify oynatıcı cihazı çevrimdışı oldu.'));
+    player.addListener('not_ready', () => {
+      if (callbacks.onNotReady) callbacks.onNotReady();
+      else callbacks.onError('Spotify oynatıcı cihazı çevrimdışı oldu.');
+    });
     player.addListener('initialization_error', ({ message }) => callbacks.onError(message));
     player.addListener('authentication_error', ({ message }) => callbacks.onError(message));
     player.addListener('account_error', () =>

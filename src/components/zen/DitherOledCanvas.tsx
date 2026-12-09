@@ -58,9 +58,16 @@ export function DitherOledCanvas({
       width = canvas.clientWidth || 260;
       cols = Math.max(24, Math.floor(width / pixelSize));
       rows = Math.max(12, Math.floor(height / pixelSize));
-      sizeCanvas(canvas, ctx, width, height, dpr);
-      ctx.imageSmoothingEnabled = false;
+      const targetW = Math.max(1, Math.round(Math.max(1, width) * dpr));
+      const targetH = Math.max(1, Math.round(Math.max(1, height) * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        sizeCanvas(canvas, ctx, width, height, dpr);
+        ctx.imageSmoothingEnabled = false;
+        // Resizing clears the bitmap; in reduced-motion mode no loop will repaint it.
+        if (reduced) redrawStatic?.();
+      }
     };
+    let redrawStatic: (() => void) | null = null;
     resize();
 
     let raf = 0;
@@ -109,6 +116,8 @@ export function DitherOledCanvas({
         raf = requestAnimationFrame(renderFrame);
       }
     };
+
+    redrawStatic = () => renderFrame(performance.now());
 
     const onVisibility = () => {
       if (!document.hidden && !raf && !reduced) {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import {
   Activity,
@@ -55,6 +55,14 @@ export function TopBar({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
 
+  const updatingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (updatingTimerRef.current) clearTimeout(updatingTimerRef.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     let active = true;
     void checkForUpdate().then((info) => {
@@ -76,14 +84,18 @@ export function TopBar({
     if (res.ok) {
       pushToast(copy.installing, 'info');
       // The Tauri app is closed and restarted by its installer; nothing to wait for here.
-      if (shellKind === 'tauri') return;
+      if (shellKind === 'tauri') {
+        // Safety net: if the app is not closed by the installer, re-enable the button.
+        updatingTimerRef.current = setTimeout(() => setUpdating(false), 60_000);
+        return;
+      }
       const ready = await waitForUpdatedLauncher(updateInfo?.latestVersion ?? '');
       if (ready) {
         pushToast('Güncelleme hazır, Tono yenileniyor...', 'success');
         window.location.reload();
       } else {
         setUpdating(false);
-        pushToast('Yeni sürüm henüz yanıt vermedi; Tono’yu kapatıp yeniden açabilirsin.', 'info');
+        pushToast("Yeni sürüm henüz yanıt vermedi; Tono'yu kapatıp yeniden açabilirsin.", 'info');
       }
     } else {
       setUpdating(false);
@@ -329,7 +341,7 @@ export function TopBar({
                   type="button"
                   onClick={() => {
                     setToolsOpen(false);
-                    void openMiniPipDeck();
+                    openMiniPipDeck().catch(() => pushToast('Mini oynatıcı açılamadı.', 'error'));
                   }}
                   className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)]"
                 >

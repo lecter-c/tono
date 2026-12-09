@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { BACKUP_STORAGE_KEYS, backupFileName, createBackup, parseBackup, restoreBackup } from './backup';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BACKUP_STORAGE_KEYS, backupFileName, createBackup, createBackupWithWarnings, listenForRestore, parseBackup, restoreBackup } from './backup';
 
 function memStorage(initial: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(initial));
@@ -13,7 +13,11 @@ function memStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-const catalog = { folders: [{ id: 'f1' }], playlists: [{ id: 'p1' }], likedIds: ['a', 'b'] };
+const catalog = {
+  folders: [{ id: 'f1', name: 'F', parentId: null, kind: 'virtual', createdAt: 1 }],
+  playlists: [{ id: 'p1', name: 'P', folderId: null, trackIds: ['a'], createdAt: 1, updatedAt: 1 }],
+  likedIds: ['a', 'b'],
+};
 const meta = { t1: { id: 't1', tags: ['x'], playCount: 3, addedAt: 1, durationMs: 100, cues: [] } };
 
 const deps = (storage: Storage) => ({
@@ -78,7 +82,7 @@ describe('parseBackup', () => {
   });
 
   it('geçersiz localCatalog null olur', () => {
-    for (const lc of [{ folders: 1, playlists: [], likedIds: [] }, { folders: [], playlists: [], likedIds: [1] }, 'x']) {
+    for (const lc of [{ folders: 1, playlists: [], likedIds: [] }, 'x']) {
       const r = parseBackup(JSON.stringify({ ...base, localCatalog: lc }));
       expect(r.ok && r.backup.localCatalog).toBeNull();
     }
@@ -87,7 +91,86 @@ describe('parseBackup', () => {
   });
 });
 
+describe('parseBackup süzme', () => {
+  const base = { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, trackMeta: null };
+  it('bozuk playlist öğelerini süzer, likedIds tek tek', () => {
+    const lc = {
+      folders: [{ id: 'f', name: 'x', kind: 'weird' }, { id: 'f2', name: 'y', kind: 'disk' }],
+      playlists: [
+        { id: 'p1', name: 'A' },
+        { id: 5, name: 'B', trackIds: [] },
+        { id: 'p2', name: 'C', trackIds: ['a', 'a', 3, 'b'] },
+      ],
+      likedIds: ['a', 7, 'b'],
+    };
+    const r = parseBackup(JSON.stringify({ ...base, localCatalog: lc }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.backup.localCatalog?.folders).toHaveLength(1);
+    expect(r.backup.localCatalog?.playlists).toMatchObject([{ id: 'p1', trackIds: [] }, { id: 'p2', trackIds: ['a', 'b'] }]);
+    expect(r.backup.localCatalog?.likedIds).toEqual(['a', 'b']);
+  });
+  it('bozuk katalog bölümü warning üretir', () => {
+    const r = parseBackup(JSON.stringify({ ...base, localCatalog: 'x' }));
+    expect(r.ok && r.warnings.length).toBe(1);
+  });
+});
+
+describe('createBackupWithWarnings', () => {
+  it('okuma hatasında warning döner', async () => {
+    const r = await createBackupWithWarnings({
+      storage: memStorage(),
+      loadCatalog: async () => { throw new Error('x'); },
+      loadMeta: async () => ({}),
+    });
+    expect(r.warnings).toEqual(['Bazı yerel veriler yedeğe alınamadı.']);
+  });
+
+  it('loadCatalog reject olunca uyarı döner ve katalog null olur', async () => {
+    const r = await createBackupWithWarnings({
+      storage: memStorage(),
+      loadCatalog: vi.fn().mockRejectedValue(new Error('idb')),
+      loadMeta: async () => ({}),
+    });
+    expect(r.warnings).toHaveLength(1);
+    expect(r.backup.localCatalog).toBeNull();
+  });
+});
+
 describe('restoreBackup', () => {
+  it('saveCatalog false ise localStorage hiç yazılmaz', async () => {
+    const s = memStorage();
+    const setItem = vi.spyOn(s, 'setItem');
+    await expect(
+      restoreBackup(
+        { format: 'tono-backup', version: 1, createdAt: 'x', storage: { 'deck.theme.v2': { a: 1 } }, localCatalog: catalog, trackMeta: null },
+        { storage: s, saveCatalog: async () => false },
+      ),
+    ).rejects.toThrow('Yerel katalog geri yüklenemedi.');
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('saveMeta false ise localStorage hiç yazılmaz', async () => {
+    const s = memStorage();
+    const setItem = vi.spyOn(s, 'setItem');
+    await expect(
+      restoreBackup(
+        { format: 'tono-backup', version: 1, createdAt: 'x', storage: { 'deck.theme.v2': { a: 1 } }, localCatalog: null, trackMeta: meta },
+        { storage: s, saveMeta: async () => false },
+      ),
+    ).rejects.toThrow();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('saveCatalog false dönerse reddeder', async () => {
+    await expect(
+      restoreBackup(
+        { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, localCatalog: catalog, trackMeta: null },
+        { storage: memStorage(), saveCatalog: async () => false },
+      ),
+    ).rejects.toThrow('Yerel katalog geri yüklenemedi.');
+  });
+
   it('anahtarları yazar, olmayanı korur, katalog/meta kaydeder', async () => {
     const s = memStorage({ 'tono.zen.prefs.v1': '"keep"', 'deck.spotify.tokens.v1': '"tok"' });
     const saveCatalog = vi.fn(async () => {});
@@ -130,5 +213,56 @@ describe('backupFileName', () => {
   it('biçimi doğru', () => {
     expect(backupFileName(new Date(2026, 0, 5))).toBe('tono-yedek-2026-01-05.json');
     expect(backupFileName()).toMatch(/^tono-yedek-\d{4}-\d{2}-\d{2}\.json$/);
+  });
+});
+
+describe('geri yükleme yayını', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('kendi sender mesajı yok sayılır, başkasınınki onRestored çağırır', async () => {
+    const instances: Array<{ onmessage: ((e: { data: unknown }) => void) | null; posted: unknown[] }> = [];
+    class FakeChannel {
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      posted: unknown[] = [];
+      constructor() { instances.push(this); }
+      postMessage(d: unknown) { this.posted.push(d); }
+      close() {}
+    }
+    vi.stubGlobal('BroadcastChannel', FakeChannel);
+    const onRestored = vi.fn();
+    listenForRestore(onRestored);
+    const listener = instances[0];
+    await restoreBackup(
+      { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, localCatalog: null, trackMeta: null },
+      { storage: memStorage() },
+    );
+    const own = instances[1].posted[0] as { type: string; sender: string };
+    expect(own.type).toBe('restored');
+    listener.onmessage!({ data: own });
+    expect(onRestored).not.toHaveBeenCalled();
+    listener.onmessage!({ data: { type: 'restored', sender: 'baska' } });
+    expect(onRestored).toHaveBeenCalledTimes(1);
+  });
+
+  it('broadcast:false yayın yapmaz', async () => {
+    const posted = vi.fn();
+    vi.stubGlobal('BroadcastChannel', class { postMessage = posted; close() {} });
+    await restoreBackup(
+      { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, localCatalog: null, trackMeta: null },
+      { storage: memStorage() },
+      { broadcast: false },
+    );
+    expect(posted).not.toHaveBeenCalled();
+  });
+
+  it('meta tek toplu çağrıyla yazılır', async () => {
+    const saveMetaBatch = vi.fn(async () => true);
+    await restoreBackup(
+      { format: 'tono-backup', version: 1, createdAt: 'x', storage: {}, localCatalog: null, trackMeta: { ...meta, bad: { noId: true } } },
+      { storage: memStorage(), saveMetaBatch },
+      { broadcast: false },
+    );
+    expect(saveMetaBatch).toHaveBeenCalledTimes(1);
+    expect(saveMetaBatch).toHaveBeenCalledWith([meta.t1]);
   });
 });

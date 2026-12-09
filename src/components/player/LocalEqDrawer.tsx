@@ -18,11 +18,16 @@ export function LocalEqDrawer({ open, onOpenChange }: { open: boolean; onOpenCha
 
   const [presetName, setPresetName] = useState('');
 
+  const handleSavePreset = () => {
+    saveCustomEqPreset(presetName);
+    setPresetName('');
+  };
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
-        <Dialog.Content className="deck-panel fixed top-1/2 left-1/2 z-50 max-h-[86vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 shadow-2xl outline-none">
+        <Dialog.Content aria-modal="true" className="deck-panel fixed top-1/2 left-1/2 z-50 max-h-[86vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-5 shadow-2xl outline-none">
           <div className="mb-3 flex items-center justify-between border-b border-[var(--color-border)] pb-2.5">
             <div className="flex items-center gap-2">
               <SlidersVertical className="h-4 w-4 text-[var(--color-accent)]" />
@@ -33,6 +38,7 @@ export function LocalEqDrawer({ open, onOpenChange }: { open: boolean; onOpenCha
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                aria-pressed={eqEnabled}
                 onClick={() => setEqEnabled(!eqEnabled)}
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                   eqEnabled
@@ -65,6 +71,7 @@ export function LocalEqDrawer({ open, onOpenChange }: { open: boolean; onOpenCha
               <button
                 key={p.id}
                 type="button"
+                aria-pressed={activeEqPresetId === p.id}
                 onClick={() => applyEqPreset(p.id)}
                 className={`rounded-md border px-2.5 py-1 text-xs ${
                   activeEqPresetId === p.id
@@ -80,15 +87,19 @@ export function LocalEqDrawer({ open, onOpenChange }: { open: boolean; onOpenCha
                 type="text"
                 value={presetName}
                 onChange={(e) => setPresetName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSavePreset();
+                  }
+                }}
+                aria-label="Özel EQ adı"
                 placeholder="Özel EQ adı..."
                 className="w-28 rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] outline-none focus:border-[var(--color-accent)]"
               />
               <button
                 type="button"
-                onClick={() => {
-                  saveCustomEqPreset(presetName);
-                  setPresetName('');
-                }}
+                onClick={handleSavePreset}
                 className="rounded border border-[var(--color-border)] p-1 text-[var(--color-accent)]"
                 title="Kaydet"
               >

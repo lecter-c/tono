@@ -77,14 +77,20 @@ export function updateCopy(shell: string | undefined, version: string) {
   };
 }
 
+/** Sunucu indirmeyi bitirince yanıt verir; yavaş bağlantıda uzun sürebileceğinden süre geniş tutulur. */
+const APPLY_TIMEOUT_MS = 10 * 60_000;
+
 /**
  * Triggers the host's self-update (Tauri: download + passive install + restart;
  * old launcher: Tono.exe swap + relaunch).
  */
 export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), APPLY_TIMEOUT_MS);
   try {
     const res = await fetch('/api/update/apply', {
       method: 'POST',
+      signal: controller.signal,
     });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
@@ -100,10 +106,15 @@ export async function applyUpdate(): Promise<{ ok: boolean; error?: string }> {
     }
     return { ok: true };
   } catch (err) {
+    if (controller.signal.aborted) {
+      return { ok: false, error: 'Güncelleme isteği zaman aşımına uğradı' };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : 'Güncelleme başlatılamadı',
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

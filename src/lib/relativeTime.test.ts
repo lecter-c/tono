@@ -14,3 +14,13 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ts, now)).toBe(new Date(ts).toLocaleDateString('tr-TR'));
   });
 });
+
+describe('formatRelativeTime invalid input', () => {
+  it('returns empty string for non-finite timestamps', () => {
+    expect(formatRelativeTime(NaN)).toBe('');
+    expect(formatRelativeTime(Infinity)).toBe('');
+  });
+  it('keeps future timestamps as "az önce"', () => {
+    expect(formatRelativeTime(Date.now() + 60_000)).toBe('az önce');
+  });
+});

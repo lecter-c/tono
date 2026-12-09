@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getRedirectUri, SPOTIFY_SCOPES, generateCodeVerifier, generateCodeChallenge } from './spotify-auth';
-import { SpotifyApiClient } from './spotify-api';
+import { SpotifyApiClient, SpotifyTransientError } from './spotify-api';
 import { DEMO_PLAYLISTS, DEMO_LIKED_TRACKS } from '../data/demoData';
 
 describe('spotify-auth & spotify-api', () => {
@@ -225,6 +225,52 @@ describe('spotify-auth & spotify-api', () => {
     const res = await api.getUserPlaylists(0, 50);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(res.items).toEqual([]);
+  });
+
+  it('does not retry on 429 with a long Retry-After and reports rateLimitedUntil', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 429, headers: { 'Retry-After': '30' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onRateLimited = vi.fn();
+    const api = new SpotifyApiClient(() => 'tok', async () => null, onRateLimited);
+    const before = Date.now();
+    await expect(api.getUserPlaylists(0, 50)).rejects.toThrow(/hız sınırı/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(api.rateLimitedUntil).toBeGreaterThanOrEqual(before + 30_000);
+    expect(onRateLimited).toHaveBeenCalledWith(api.rateLimitedUntil);
+  });
+
+  it('does not show the playlist-only 403 message for player endpoints', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: { status: 403, message: 'Player command failed: Premium required', reason: 'PREMIUM_REQUIRED' } }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+    );
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const err = await api.play('dev-1', { uris: ['spotify:track:x'] }).catch((e: Error) => e);
+    expect((err as Error).message).not.toMatch(/Geliştirici Modu/);
+    expect((err as Error).message).toContain('Premium required');
+  });
+
+  it('maps a rejected fetch (TypeError) to a Turkish SpotifyTransientError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const err = await api.setShuffle(true, 'dev-1').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SpotifyTransientError);
+    expect((err as Error).message).toBe("İnternet bağlantısı yok ya da Spotify'a ulaşılamıyor.");
+  });
+
+  it('shows a write-permission message for 403 on playlist write requests', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 403 })));
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const err = await api.addTrackToPlaylist('pl1', 'spotify:track:x').catch((e: Error) => e);
+    expect((err as Error).message).toBe('Bu listeyi değiştirme iznin yok.');
+    expect((err as Error).message).not.toMatch(/Geliştirici Modu/);
   });
 
   it('does not retry non-GET requests on 503', async () => {

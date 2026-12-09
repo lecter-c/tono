@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -104,7 +104,10 @@ export function SliderRow({
         <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--color-surface-elevated)]">
           <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
         </Slider.Track>
-        <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--color-bg)] bg-[var(--color-accent)] shadow focus:outline-none" />
+        <Slider.Thumb
+          aria-label={label}
+          className="block h-3.5 w-3.5 rounded-full border border-[var(--color-bg)] bg-[var(--color-accent)] shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+        />
       </Slider.Root>
     </div>
   );
@@ -114,18 +117,25 @@ export function ToggleRow({
   label,
   checked,
   onChange,
+  disabled,
+  busy,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  busy?: boolean;
 }) {
+  const id = useId();
   return (
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-[var(--color-text)]">{label}</span>
+    <div className={`flex items-center justify-between text-xs ${disabled || busy ? 'opacity-60' : ''}`}>
+      <label htmlFor={id} className="text-[var(--color-text)]">{label}</label>
       <Switch.Root
+        id={id}
         checked={checked}
         onCheckedChange={onChange}
-        aria-label={label}
+        disabled={disabled}
+        aria-busy={busy || undefined}
         className="uiverse-toggle relative h-5 w-9 rounded-full bg-[var(--color-border)] data-[state=checked]:bg-[var(--color-accent)]"
       >
         <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[18px]" />
