@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, Check, Heart, ListPlus, Play, Trash2 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
+import { InkRule } from '../comic';
 import { AddToPlaylistPopover } from './AddToPlaylistPopover';
 import type { Track } from '../../types/spotify';
 
@@ -11,6 +12,7 @@ interface TrackListProps {
   playbackTracks?: Track[];
   contextUri: string | null;
   emptyText: string;
+  emptyArt?: boolean;
   scrollSignal?: number;
   selectedIds?: Set<string>;
   onToggleSelect?: (trackId: string) => void;
@@ -31,6 +33,7 @@ export function TrackList({
   playbackTracks,
   contextUri,
   emptyText,
+  emptyArt = false,
   scrollSignal = 0,
   selectedIds,
   onToggleSelect,
@@ -214,6 +217,20 @@ export function TrackList({
   };
 
   if (tracks.length === 0) {
+    if (emptyArt) {
+      return (
+        <div className="cl-empty cl-empty--art flex flex-1 flex-col items-center justify-center gap-4 px-6 text-sm">
+          <svg className="cl-empty__box" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">
+            <path d="M14 36 L60 20 L106 36 L60 52 Z" fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+            <path d="M14 36 L16 72 L60 90 L60 52" fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+            <path d="M106 36 L104 72 L60 90" fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+            <path d="M34 28 L18 12 M60 20 L60 4 M86 28 L102 12" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+          </svg>
+          <p className="cl-empty__says comic-title">HENÜZ KAYIT YOK!</p>
+          <p className="cl-empty__text">{emptyText}</p>
+        </div>
+      );
+    }
     return (
       <div className="cl-empty flex flex-1 items-center justify-center px-6 text-sm">
         {emptyText}
@@ -348,6 +365,7 @@ export function TrackList({
                   transform: `translateY(${vRow.start}px)`,
                 }}
                 data-saved={saved ? 'true' : undefined}
+                data-alt={vRow.index % 2 === 1 ? 'true' : undefined}
                 className={`cl-row deck-track-row tono-track-grid group grid cursor-pointer items-center gap-3 px-2 text-sm ${
                   active ? 'cl-row--active deck-track-row-active' : ''
                 } ${isSelected ? 'cl-row--selected' : ''} ${highlightedId === track.id ? 'cl-row--flash' : ''}`}
@@ -447,6 +465,10 @@ export function TrackList({
                     </button>
                   )}
                 </div>
+
+                {(vRow.index + 1) % 5 === 0 && (
+                  <InkRule variant="zigzag" seed={`${track.id}-${vRow.index}`} height={8} className="cl-wave" />
+                )}
 
                 {showDuration && (
                   <span

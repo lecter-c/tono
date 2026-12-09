@@ -14,6 +14,7 @@ import '../../styles/comic-player.css';
 interface TransportDockProps {
   onOpenStudio?: () => void;
   onOpenEq?: () => void;
+  eqOpen?: boolean;
   onOpenQueue?: () => void;
   onToggleShortcuts?: () => void;
   sideBySide?: boolean;
@@ -22,6 +23,7 @@ interface TransportDockProps {
 export function TransportDock({
   onOpenStudio,
   onOpenEq,
+  eqOpen = false,
   onOpenQueue,
   onToggleShortcuts,
   sideBySide = false,
@@ -106,7 +108,7 @@ export function TransportDock({
   const queueButton = onOpenQueue ? (
     <button
       type="button"
-      className="cp-cell"
+      className="cp-cell comic-press"
       onClick={onOpenQueue}
       data-testid="transport-queue-btn"
       aria-label="Sıra"
@@ -121,7 +123,8 @@ export function TransportDock({
   const eqButton = onOpenEq ? (
     <button
       type="button"
-      className="cp-cell"
+      className="cp-cell comic-press"
+      aria-pressed={eqOpen}
       aria-label="Yerel Ekolayzır"
       title="Yerel 10 Bant EQ & Ses Araçları"
       onClick={onOpenEq}
@@ -134,7 +137,7 @@ export function TransportDock({
   const muteButton = (
     <button
       type="button"
-      className="cp-cell"
+      className="cp-cell comic-press"
       aria-label="Ses"
       title="Sessize al (M)"
       onClick={() => void toggleMute()}
@@ -168,7 +171,7 @@ export function TransportDock({
     !showTopBar && onOpenStudio ? (
       <button
         type="button"
-        className="cp-cell"
+        className="cp-cell comic-press"
         aria-label="Özelleştir"
         title="Özelleştir (C)"
         onClick={onOpenStudio}
@@ -182,7 +185,7 @@ export function TransportDock({
     onToggleShortcuts && showShortcutGuide ? (
       <button
         type="button"
-        className="cp-cell cp-cell--keys"
+        className="cp-cell cp-cell--keys comic-press"
         aria-label="Kısayollar"
         title="Tüm kısayolları göster / gizle (?)"
         onClick={onToggleShortcuts}

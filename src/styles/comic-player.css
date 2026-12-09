@@ -396,32 +396,49 @@
   flex-wrap: nowrap;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 0;
+  gap: 7px;
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
-  background: var(--color-surface-elevated);
-  border: var(--ink-w) solid var(--line, var(--ink));
-  box-shadow: var(--shadow-hard-sm);
+  /* sağ/alt pay: mini plakaların sert gölgesi kırpılmasın */
+  padding: 0 var(--sh-2) var(--sh-2) 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   border-radius: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
+/* Plakalar arası elle çizilmiş kesik çizgili dikey ayraç */
 :root:root .cp-tools > * + * {
-  border-left: var(--ink-w) solid var(--line, var(--ink));
+  position: relative;
 }
 
-:root:root .cp-cell {
+:root:root .cp-tools > * + *::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 14%;
+  bottom: 14%;
+  width: 0;
+  border-left: var(--ink-w-thin) dashed var(--line, var(--ink));
+  pointer-events: none;
+}
+
+:root:root .cp-cell,
+:root:root .cp-vu {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 8px;
   box-sizing: border-box;
   color: var(--color-text);
-  background: transparent;
+  background: var(--color-surface-elevated);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   border-radius: 0;
   font-family: var(--font-ui);
   font-weight: 800;
@@ -432,7 +449,6 @@
 }
 
 :root:root button.cp-cell {
-  border: 0;
   cursor: pointer;
 }
 
@@ -448,7 +464,7 @@
 
 :root:root button.cp-cell:focus-visible {
   outline: var(--ink-w) solid var(--c-cyan);
-  outline-offset: -5px;
+  outline-offset: 2px;
 }
 
 :root:root .cp-cell svg {
@@ -486,7 +502,7 @@
 :root:root .cp-cell--vol {
   flex: 1 1 96px;
   min-width: 80px;
-  padding: 0 14px;
+  padding: 0 10px;
 }
 
 /* Ses kaydırıcısı: kalın ray + kare başlık */
@@ -540,9 +556,8 @@
 :root:root .cp-vu {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  background: transparent;
+  gap: 6px;
+  padding: 0 8px;
 }
 
 :root:root .cp-vu[data-auto] {
@@ -1443,6 +1458,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+    padding: 2px 6px 6px 2px;
   }
 
   :root:root .cp-dock .cp-tools::-webkit-scrollbar {

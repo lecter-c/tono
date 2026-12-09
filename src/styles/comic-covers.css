@@ -171,3 +171,21 @@
 :root .tono-shelf-empty__btn { padding: 4px 14px; font-family: var(--font-comic, 'Bangers', sans-serif); font-size: 1rem; letter-spacing: .05em; color: var(--ink); background: var(--c-yellow); border: var(--ink-w, 3px) solid var(--line, var(--ink)); border-radius: 0; box-shadow: var(--sh-2); cursor: pointer; }
 :root .tono-shelf-empty__btn:hover { background: var(--paper-white); }
 :root .tono-shelf-empty__btn:active { box-shadow: none; transform: translate(2px, 2px); }
+
+/* Tur 10: raf etiketi seçili bandın üstünde kalır; kart basılınca çöker (hover'dan farklı). */
+:root .tono-pcard .tono-pcard-name { position: relative; z-index: 3; }
+:root .tono-pcard:not([data-opened='true']) .tono-pcard-name { -webkit-text-stroke: 3px var(--color-surface, var(--paper-white, #fffbf0)); paint-order: stroke fill; }
+:root .tono-pcard[data-opened='true'] .tono-pcard-name { margin-top: 8px; }
+:root .tono-pcard:active .tono-cover.tcv { transform: translate(2px, 2px) rotate(0deg) !important; }
+:root .tono-pcard:active .tcv .comic-cover-frame,
+:root .tono-pcard[data-opened='true']:active .tcv .comic-cover-frame { box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink)); }
+
+/* Mobil 375: kompakt raf yatay kayar; 56px kapaklar, 148px kartlar -> üçüncü kart yarım görünür (kaydırma ipucu). */
+@media (max-width: 520px) {
+  :root .tono-shelf-compact { overflow-x: auto; overscroll-behavior-x: contain; gap: 10px; padding-inline: 12px; }
+  :root .tono-shelf-compact .tono-pcard-slot { flex: 0 0 148px; max-width: 148px; }
+  :root .tono-pcard-small { width: 148px; max-width: 148px; }
+  :root .tono-pcard-small .tono-cover.tcv { --cover-size: 56px; width: 56px; height: 56px; flex: 0 0 56px; }
+  :root .tono-pcard-small .tono-pcard-body { min-width: 0; flex: 1 1 auto; }
+  :root .tono-pcard-small .tono-pcard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+}

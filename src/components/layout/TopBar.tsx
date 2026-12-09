@@ -234,6 +234,7 @@ export function TopBar({
           <Popover.Trigger asChild>
             <Button
               size="sm"
+              className="comic-press"
               data-testid="topbar-theme-trigger"
               aria-label="Hızlı Tema Seçimi"
               title="Tema Galerisini Aç"

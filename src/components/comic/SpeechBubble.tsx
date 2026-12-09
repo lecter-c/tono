@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { burstPath, rngFrom } from './seed';
 import './comic-kit.css';
 
@@ -21,10 +21,18 @@ function speechShapes(seed: string, tail: 'left' | 'right' | 'bottom') {
   const body =
     `M${8 + j()} ${18 + j()}Q50 ${2 + j()} ${92 + j()} ${14 + j()}Q${99 + j()} 45 ${93 + j()} ${78 + j()}` +
     `Q50 ${92 + j()} ${7 + j()} ${80 + j()}Q${0 + j()} 48 ${8 + j()} ${18 + j()}Z`;
-  const tailPath =
-    tail === 'left' ? 'M12 70L-6 98L32 82Z' : tail === 'right' ? 'M88 70L106 98L68 82Z' : 'M38 84L30 108L58 86Z';
-  return { body, tailPath };
+  return { body, tailPath: TAIL_PATH[tail] };
 }
+
+// Kuyruk gövdeden bağımsız, sabit oranlı (40x26) ayrı SVG'dir; genişliği CSS'te
+// min(64px, %12) ile sınırlanır, böylece gövde ne kadar esnerse esnesin sivrilmez.
+export const TAIL_WIDTH = 'min(64px, 12%)';
+export const TAIL_VIEWBOX = '0 0 40 26';
+const TAIL_PATH = {
+  left: 'M26 0L0 26L40 10Z',
+  right: 'M26 0L0 26L40 10Z', // CSS scaleX(-1) ile aynalanır
+  bottom: 'M6 0L0 26L30 0Z',
+} as const;
 
 function thoughtShapes(seed: string) {
   const r = rngFrom(`thought:${seed}`);
@@ -46,6 +54,10 @@ function thoughtShapes(seed: string) {
   return d + 'Z';
 }
 
+function tailPathStyle(tailPath: string | null): CSSProperties | undefined {
+  return tailPath ? ({ '--bt-w': TAIL_WIDTH } as CSSProperties) : undefined;
+}
+
 function SpeechBubbleBase({ children, variant = 'speech', tail = 'bottom', seed = 'bubble', className }: SpeechBubbleProps) {
   const shapes = useMemo(() => {
     if (variant === 'shout') return { body: burstPath(seed, 50, 50, 50, { min: 12, max: 16 }), tailPath: null };
@@ -64,15 +76,19 @@ function SpeechBubbleBase({ children, variant = 'speech', tail = 'bottom', seed 
       : [];
 
   return (
-    <div className={cls}>
+    <div className={cls} style={tailPathStyle(shapes.tailPath)}>
       <svg className="comic-bubble__bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <g transform="translate(4 4)" fill={INK}>
           <path d={shapes.body} vectorEffect="non-scaling-stroke" />
-          {shapes.tailPath && <path d={shapes.tailPath} vectorEffect="non-scaling-stroke" />}
         </g>
-        {shapes.tailPath && (
+      </svg>
+      {shapes.tailPath && (
+        <svg className={`comic-bubble__tail comic-bubble__tail--${tail}`} viewBox={TAIL_VIEWBOX} aria-hidden="true" focusable="false" data-testid="bubble-tail">
+          <path d={shapes.tailPath} fill={INK} transform="translate(3 3)" />
           <path d={shapes.tailPath} fill={PAPER} stroke={LINE} strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        )}
+        </svg>
+      )}
+      <svg className="comic-bubble__bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d={shapes.body} fill={PAPER} stroke={LINE} strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {dots.map(([cx, cy, rr], i) => (
           <ellipse key={i} cx={cx} cy={cy} rx={rr} ry={rr * 0.8} fill={PAPER} stroke={LINE} strokeWidth={3} vectorEffect="non-scaling-stroke" />

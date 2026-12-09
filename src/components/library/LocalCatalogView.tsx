@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { FileAudio, Folder, FolderPlus, GripHorizontal, ListPlus, Plus, Trash2, X } from 'lucide-react';
+import { FileAudio, Folder, FolderPlus, GripHorizontal, ListPlus, Plus, Search, Trash2, X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
 import { hasNativeFiles, useShellInfo } from '../../lib/nativeShell';
 import { usePlayerStore } from '../../store/playerStore';
@@ -144,6 +144,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
         <div className="cl-toolbar cl-toolbar--wrap" role="group" aria-label="Yerel liste araçları">
           <div className="cl-tgroup cl-tgroup--search">
           <div className="cl-tool cl-tool--filter">
+            <Search className="cl-field-icon h-4 w-4" strokeWidth={3} aria-hidden="true" />
             <input type="text" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Yerelde filtrele..." aria-label="Yerel listede filtrele" className="cl-filter-input" />
           </div>
           <select value={sortBy} onChange={(e) => setSortBy(e.target.value as LocalSortBy)} aria-label="Yerel parçaları sırala" className="cl-tool cl-tool--select">
@@ -227,6 +228,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             onSelectRange={(ids) => setSelectedIds((prev) => new Set([...prev, ...ids]))}
             onRemoveTrack={activeLocalPlaylist ? (t) => removeTracksFromLocalPlaylist(activeLocalPlaylist.id, [t.id]) : undefined}
             onMoveTrack={activeLocalPlaylist && sortBy === 'default' && !filterText.trim() ? (id, targetId) => reorderLocalPlaylistTrack(activeLocalPlaylist.id, id, targetId) : undefined}
+            emptyArt={localTracks.length === 0}
             emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."
           />
         </div>

@@ -374,6 +374,60 @@ body {
   transform: none !important;
 }
 
+/* ---------- d2) .comic-press: ortak basma durumu (düğme kendi gölgesine gömülür) ---------- */
+:root:root:root .comic-press {
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+  cursor: pointer;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+:root:root:root .comic-press:hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(-0.6deg);
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
+}
+
+/* Gölge=Yok'ta (--sh-2: 0) bile en az 1px kayar: geri bildirim kaybolmaz */
+:root:root:root .comic-press:active:not(:disabled),
+:root:root:root .comic-press[aria-pressed='true']:not(:disabled),
+:root:root:root .comic-press[data-open='true']:not(:disabled),
+:root:root:root .comic-press[aria-expanded='true']:not(:disabled) {
+  transform: translate(max(var(--sh-2), 1px), max(var(--sh-2), 1px));
+  box-shadow: 0 0 0 var(--line, var(--ink));
+}
+
+:root:root:root .comic-press[aria-pressed='true'],
+:root:root:root .comic-press[data-open='true'],
+:root:root:root .comic-press[aria-expanded='true'] {
+  background: var(--c-yellow);
+  color: var(--ink);
+}
+
+:root:root:root .comic-press:focus-visible {
+  outline: 3px solid var(--c-cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root .comic-press {
+    transition: none;
+  }
+  :root:root:root .comic-press:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .comic-press {
+  transition: none !important;
+}
+
+:root[data-reduce-motion='true'] .comic-press:hover:not(:disabled) {
+  transform: none !important;
+}
+
 /* ---------- e) Girdiler ---------- */
 :root:root :is(.uiverse-input, input[type='text'], input[type='search'], input:not([type])) {
   background-color: var(--field-bg);

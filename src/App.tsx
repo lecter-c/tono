@@ -449,6 +449,7 @@ export default function App() {
     <TransportDock
       onOpenStudio={() => setStudioOpen((v) => !v)}
       onOpenEq={() => setEqOpen(true)}
+      eqOpen={eqOpen}
       onOpenQueue={toggleQueue}
       onToggleShortcuts={toggleShortcutGuide}
       sideBySide={isSideBySide}

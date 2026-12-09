@@ -19,6 +19,11 @@
 }
 .comic-bubble--shout .comic-bubble__content { font-family: var(--font-comic, 'Bangers', sans-serif); padding: 22px 28px; letter-spacing: 0.03em; }
 .comic-bubble--thought .comic-bubble__content { padding: 18px 24px; }
+.comic-bubble { --bt-w: min(64px, 12%); }
+.comic-bubble__tail { position: absolute; width: var(--bt-w); aspect-ratio: 40 / 26; height: auto; overflow: visible; pointer-events: none; }
+.comic-bubble__tail--bottom { left: 12%; top: 80%; }
+.comic-bubble__tail--left { left: calc(8% - var(--bt-w) * .4); top: 66%; }
+.comic-bubble__tail--right { right: calc(8% - var(--bt-w) * .4); top: 66%; transform: scaleX(-1); }
 .comic-bubble--tail-bottom { margin-bottom: 18px; }
 .comic-bubble--tail-left { margin-left: 18px; }
 .comic-bubble--tail-right { margin-right: 18px; }
@@ -62,3 +67,6 @@
 @media (prefers-reduced-motion: reduce) {
   .comic-cover-frame { transition: none; }
 }
+
+/* Karşılama balonu: metin 3 satıra kadar açılır, "her…" gibi kesilmez. */
+.comic-hello .comic-hello__text { -webkit-line-clamp: 3; line-clamp: 3; }
