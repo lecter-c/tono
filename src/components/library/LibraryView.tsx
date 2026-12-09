@@ -4,6 +4,8 @@ import { ArrowDownUp, Check, ChevronDown, Crosshair, GripHorizontal, ListPlus, S
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type LibrarySortBy } from '../../store/uiPreferencesStore';
+import '../../styles/comic-library.css';
+import { InkRule, Sticker } from '../comic';
 import { LocalCatalogView } from './LocalCatalogView';
 import { PlaylistActionsMenu } from './PlaylistActionsMenu';
 import { TrackList } from './TrackList';
@@ -135,7 +137,7 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
           animatedBorder ? 'deck-panel-animated' : ''
         }`}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
+        <div className="cl-head cl-head--search flex items-center gap-3">
           {onStartDragList && (
             <button
               type="button"
@@ -145,13 +147,13 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                 e.preventDefault();
                 onStartDragList();
               }}
-              className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] active:cursor-grabbing"
+              className="cl-grip"
             >
               <GripHorizontal className="h-4 w-4" />
             </button>
           )}
           <div className="relative flex flex-1 items-center">
-            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--color-muted)]" />
+            <Search className="cl-field-icon pointer-events-none absolute left-3 h-4 w-4" />
             <input
               ref={searchInputRef}
               id="deck-search-input"
@@ -159,21 +161,21 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Parça veya sanatçı ara..."
-              className="uiverse-input w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none"
+              className="uiverse-input cl-field cl-field--lg w-full py-2 pr-10 pl-9 text-sm"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Aramayı temizle"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                className="cl-clear absolute right-1.5"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" strokeWidth={3} />
               </button>
             )}
           </div>
           {isSearching && (
-            <span className="text-xs text-[var(--color-muted)]">Aranıyor...</span>
+            <span className="cl-sub text-xs">Aranıyor...</span>
           )}
         </div>
 
@@ -212,8 +214,8 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
         animatedBorder ? 'deck-panel-animated' : ''
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3.5">
-        <div className="flex items-center gap-3">
+      <div className="cl-head">
+        <div className="cl-head__top">
           {onStartDragList && (
             <button
               type="button"
@@ -223,124 +225,117 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                 e.preventDefault();
                 onStartDragList();
               }}
-              className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] active:cursor-grabbing"
+              className="cl-grip"
             >
               <GripHorizontal className="h-4 w-4" />
             </button>
           )}
-          <div className="flex items-baseline gap-3">
-            <h1
-              className="deck-glow-text tono-heading text-xl text-[var(--color-text)]"
-            >
-              {title}
-            </h1>
-            <span className="tabular-nums text-xs text-[var(--color-muted)]">
-              {localFilter.trim()
-                ? `${displayedTracks.length} eşleşme / ${baseTracks.length} parça`
-                : `${count} parça`}
-            </span>
-            {activeView === 'playlist' && selectedPlaylist && (
-              <PlaylistActionsMenu playlist={selectedPlaylist} />
-            )}
-          </div>
+          <h1 className="cl-title comic-title">
+            <span className="cl-title__band">{title}</span>
+          </h1>
+          <Sticker color="white" rotate={-3} comic className="cl-count tabular-nums">
+            {localFilter.trim()
+              ? `${displayedTracks.length} eşleşme / ${baseTracks.length} parça`
+              : `${count} parça`}
+          </Sticker>
+          {activeView === 'playlist' && selectedPlaylist && (
+            <PlaylistActionsMenu playlist={selectedPlaylist} />
+          )}
         </div>
+        <InkRule seed={title} height={10} className="cl-head__rule" />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="cl-toolbar" role="group" aria-label="Liste araçları">
           {currentTrackInBase && (
             <button
               type="button"
               onClick={handleJumpToPlaying}
               title={currentTrackVisible ? 'Çalan parçaya git' : 'Filtreyi temizle ve çalan parçaya git'}
               aria-label="Çalan parçaya git"
-              className="flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2.5 py-1 text-[11px] text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+              className="cl-tool"
             >
-              <Crosshair className="h-3 w-3 text-[var(--color-accent)]" />
-              <span className="hidden sm:inline">Çalan Parça</span>
+              <Crosshair className="h-4 w-4" strokeWidth={3} />
+              <span>Çalan Parça</span>
             </button>
           )}
 
-          <div className="flex items-center gap-1">
-            <Select.Root
-              value={sortBy}
-              onValueChange={(v) => setLibrarySort(v as LibrarySortBy)}
-            >
-              <Select.Trigger
-                aria-label="Parçaları sırala"
-                className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2.5 py-1 text-[11px] text-[var(--color-text)] outline-none transition-colors hover:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+          <Select.Root
+            value={sortBy}
+            onValueChange={(v) => setLibrarySort(v as LibrarySortBy)}
+          >
+            <Select.Trigger aria-label="Parçaları sırala" className="cl-tool">
+              <ArrowDownUp className="h-4 w-4" strokeWidth={3} />
+              <Select.Value />
+              <Select.Icon>
+                <ChevronDown className="h-4 w-4" strokeWidth={3} />
+              </Select.Icon>
+            </Select.Trigger>
+            <Select.Portal>
+              <Select.Content
+                position="popper"
+                sideOffset={8}
+                align="end"
+                className="deck-panel cl-pop cl-pop--tail tono-panel-pop z-50 min-w-[160px] overflow-hidden p-1.5 outline-none"
               >
-                <ArrowDownUp className="h-3 w-3 text-[var(--color-muted)]" />
-                <Select.Value />
-                <Select.Icon>
-                  <ChevronDown className="h-3 w-3 text-[var(--color-muted)]" />
-                </Select.Icon>
-              </Select.Trigger>
-              <Select.Portal>
-                <Select.Content
-                  position="popper"
-                  sideOffset={6}
-                  align="end"
-                  className="deck-panel tono-panel-pop z-50 min-w-[152px] overflow-hidden p-1 shadow-2xl outline-none"
-                >
-                  <Select.Viewport>
-                    {[
-                      { value: 'default', label: 'Varsayılan' },
-                      { value: 'name', label: 'Parça Adı' },
-                      { value: 'artist', label: 'Sanatçı' },
-                      { value: 'duration', label: 'Süre' },
-                    ].map((opt) => (
-                      <Select.Item
-                        key={opt.value}
-                        value={opt.value}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-[var(--color-text)] outline-none select-none data-[highlighted]:bg-[var(--color-surface-elevated)] data-[highlighted]:text-[var(--color-accent)] data-[state=checked]:font-medium data-[state=checked]:text-[var(--color-accent)]"
-                      >
-                        <Select.ItemText>{opt.label}</Select.ItemText>
-                        <Select.ItemIndicator>
-                          <Check className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-                        </Select.ItemIndicator>
-                      </Select.Item>
-                    ))}
-                  </Select.Viewport>
-                </Select.Content>
-              </Select.Portal>
-            </Select.Root>
+                <Select.Viewport>
+                  {[
+                    { value: 'default', label: 'Varsayılan' },
+                    { value: 'name', label: 'Parça Adı' },
+                    { value: 'artist', label: 'Sanatçı' },
+                    { value: 'duration', label: 'Süre' },
+                  ].map((opt) => (
+                    <Select.Item
+                      key={opt.value}
+                      value={opt.value}
+                      className="cl-menu-item flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm outline-none select-none"
+                    >
+                      <Select.ItemText>{opt.label}</Select.ItemText>
+                      <Select.ItemIndicator>
+                        <Check className="h-4 w-4" strokeWidth={3.5} />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
 
-            {sortBy !== 'default' && (
-              <button
-                type="button"
-                aria-label="Sıralama yönünü değiştir"
-                title={sortDir === 'asc' ? 'Artan sıralama' : 'Azalan sıralama'}
-                onClick={() => setLibrarySort(sortBy, sortDir === 'asc' ? 'desc' : 'asc')}
-                className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 px-2 py-1 font-mono text-[10px] text-[var(--color-accent)] hover:border-[var(--color-accent)]"
-              >
-                {sortBy === 'duration'
-                  ? sortDir === 'asc'
-                    ? 'Kısa → Uzun'
-                    : 'Uzun → Kısa'
-                  : sortDir === 'asc'
-                    ? 'A → Z'
-                    : 'Z → A'}
-              </button>
-            )}
-          </div>
+          {sortBy !== 'default' && (
+            <button
+              type="button"
+              aria-label="Sıralama yönünü değiştir"
+              title={sortDir === 'asc' ? 'Artan sıralama' : 'Azalan sıralama'}
+              onClick={() => setLibrarySort(sortBy, sortDir === 'asc' ? 'desc' : 'asc')}
+              className="cl-tool cl-tool--dir"
+            >
+              {sortBy === 'duration'
+                ? sortDir === 'asc'
+                  ? 'Kısa → Uzun'
+                  : 'Uzun → Kısa'
+                : sortDir === 'asc'
+                  ? 'A → Z'
+                  : 'Z → A'}
+            </button>
+          )}
 
           {showFilterBar && (
-            <div className="relative">
+            <div className="cl-tool cl-tool--filter">
+              <Search className="cl-field-icon h-4 w-4" strokeWidth={3} aria-hidden="true" />
               <input
                 type="text"
                 value={localFilter}
                 onChange={(e) => setLocalFilter(e.target.value)}
                 placeholder="Liste içinde filtrele..."
                 aria-label="Liste içinde filtrele"
-                className="uiverse-input w-48 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] py-1.5 pr-7 pl-3 text-xs text-[var(--color-text)] placeholder-[var(--color-muted)] outline-none sm:w-56"
+                className="cl-filter-input"
               />
               {localFilter && (
                 <button
                   type="button"
                   aria-label="Filtreyi temizle"
                   onClick={() => setLocalFilter('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+                  className="cl-clear"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" strokeWidth={3} />
                 </button>
               )}
             </div>
@@ -353,15 +348,15 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
           {Array.from({ length: 7 }).map((_, i) => (
             <div
               key={i}
-              className="h-10 animate-pulse rounded-md bg-[var(--color-surface-elevated)]/65"
+              className="cl-skeleton h-10"
             />
           ))}
         </div>
       ) : (
         <>
         {hasSelection && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-elevated)]/70 px-4 py-1.5 text-xs">
-            <span className="font-medium text-[var(--color-accent)]">{selectedIds.size} parça seçili</span>
+          <div className="cl-selbar flex flex-wrap items-center gap-2 text-xs">
+            <span className="cl-selbar__count">{selectedIds.size} parça seçili</span>
             {writablePlaylists.length > 0 && (
               <select
                 defaultValue=""
@@ -373,16 +368,16 @@ export function LibraryView({ onStartDragList }: LibraryViewProps = {}) {
                   setSelectedIds(new Set());
                   e.target.value = '';
                 }}
-                className="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px]"
+                className="cl-field px-2 py-1 text-xs"
               >
                 <option value="" disabled>Listeye ekle...</option>
                 {writablePlaylists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             )}
-            <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="flex items-center gap-1 rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px]">
-              <ListPlus className="h-3 w-3 text-[var(--color-accent)]" /><span>Sıraya ekle</span>
+            <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="cl-btn flex items-center gap-1">
+              <ListPlus className="h-3.5 w-3.5" /><span>Sıraya ekle</span>
             </button>
-            <button type="button" onClick={() => setSelectedIds(new Set())} className="ml-auto text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]">Seçimi temizle</button>
+            <button type="button" onClick={() => setSelectedIds(new Set())} className="cl-btn cl-btn--ghost ml-auto">Seçimi temizle</button>
           </div>
         )}
         <TrackList

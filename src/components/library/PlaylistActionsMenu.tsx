@@ -52,7 +52,7 @@ export function PlaylistActionsMenu({ playlist }: { playlist: Playlist }) {
           type="button"
           aria-label="Liste işlemleri"
           title="Liste işlemleri"
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+          className="cl-btn cl-btn--icon cl-more"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
@@ -61,7 +61,7 @@ export function PlaylistActionsMenu({ playlist }: { playlist: Playlist }) {
         <Popover.Content
           sideOffset={6}
           align="start"
-          className="deck-panel tono-panel-pop z-50 w-60 space-y-1 p-1.5 text-xs shadow-2xl outline-none"
+          className="deck-panel cl-pop cl-pop--tail tono-panel-pop z-50 w-60 space-y-1 p-1.5 text-xs outline-none"
         >
           {renaming ? (
             <div className="space-y-1.5 p-1">
@@ -75,27 +75,27 @@ export function PlaylistActionsMenu({ playlist }: { playlist: Playlist }) {
                 }}
                 aria-label="Yeni liste adı"
                 autoFocus
-                className="w-full rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-xs text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+                className="cl-field w-full px-2 py-1 text-xs"
               />
               <div className="flex justify-end gap-1">
-                <button type="button" onClick={() => setRenaming(false)} className="rounded px-2 py-1 text-[11px] text-[var(--color-muted)]">
+                <button type="button" onClick={() => setRenaming(false)} className="cl-btn cl-btn--ghost">
                   İptal
                 </button>
-                <button type="button" onClick={() => void handleRename()} className="rounded bg-[var(--color-accent)] px-2.5 py-1 text-[11px] font-medium text-black">
+                <button type="button" onClick={() => void handleRename()} className="cl-btn cl-btn--primary">
                   Kaydet
                 </button>
               </div>
             </div>
           ) : confirmingDelete ? (
             <div className="space-y-2 p-1.5">
-              <p className="text-[11px] text-[var(--color-text)]">
+              <p className="cl-pop-text text-xs">
                 &ldquo;{playlist.name}&rdquo; {isSpotify ? 'kütüphanenden kaldırılsın mı?' : 'silinsin mi?'}
               </p>
               <div className="flex justify-end gap-1">
-                <button type="button" onClick={() => setConfirmingDelete(false)} className="rounded px-2 py-1 text-[11px] text-[var(--color-muted)]">
+                <button type="button" onClick={() => setConfirmingDelete(false)} className="cl-btn cl-btn--ghost">
                   Vazgeç
                 </button>
-                <button type="button" onClick={() => void handleDelete()} className="rounded bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white">
+                <button type="button" onClick={() => void handleDelete()} className="cl-btn cl-btn--danger">
                   Onayla
                 </button>
               </div>
@@ -103,16 +103,16 @@ export function PlaylistActionsMenu({ playlist }: { playlist: Playlist }) {
           ) : (
             <>
               {playlist.isWritable && (
-                <button type="button" onClick={() => setRenaming(true)} className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left hover:bg-[var(--color-surface-elevated)]">
-                  <Pencil className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <button type="button" onClick={() => setRenaming(true)} className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left">
+                  <Pencil className="h-3.5 w-3.5" />
                   <span>Yeniden adlandır</span>
                 </button>
               )}
-              <button type="button" onClick={() => { void duplicatePlaylist(playlist.id); setOpen(false); }} className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left hover:bg-[var(--color-surface-elevated)]">
-                <Copy className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <button type="button" onClick={() => { void duplicatePlaylist(playlist.id); setOpen(false); }} className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left">
+                <Copy className="h-3.5 w-3.5" />
                 <span>Çoğalt</span>
               </button>
-              <button type="button" onClick={() => setConfirmingDelete(true)} className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-rose-400 hover:bg-rose-500/10">
+              <button type="button" onClick={() => setConfirmingDelete(true)} className="cl-menu-item cl-menu-item--danger flex w-full items-center gap-2 px-2.5 py-1.5 text-left">
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>{deleteLabel}</span>
               </button>

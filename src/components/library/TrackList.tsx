@@ -77,23 +77,28 @@ export function TrackList({
   const showDuration = useThemeStore((s) => s.theme.layout.showDuration);
 
   const gridCols = useMemo(() => {
-    const actionCol = canRemoveFromActivePlaylist ? '114px' : '92px';
+    const actionCol = canRemoveFromActivePlaylist ? '136px' : '102px';
+    const touchCol = canRemoveFromActivePlaylist ? '164px' : '124px';
     const wide: string[] = [];
     const compact: string[] = [];
+    const tiny: string[] = [];
     if (showRowIndex) {
       wide.push('44px');
-      compact.push('36px');
+      compact.push('40px');
     }
     wide.push('minmax(0, 1.4fr)');
     compact.push('minmax(0, 1fr)');
+    tiny.push('minmax(0, 1fr)');
     if (showArtist) wide.push('minmax(0, 1fr)');
     wide.push(actionCol);
-    compact.push(actionCol);
+    compact.push(touchCol);
+    tiny.push(touchCol);
     if (showDuration) {
       wide.push('64px');
-      compact.push('56px');
+      compact.push('52px');
+      tiny.push('48px');
     }
-    return { wide: wide.join(' '), compact: compact.join(' ') };
+    return { wide: wide.join(' '), compact: compact.join(' '), tiny: tiny.join(' ') };
   }, [showRowIndex, showArtist, showDuration, canRemoveFromActivePlaylist]);
 
   const rowVirtualizer = useVirtualizer({
@@ -210,7 +215,7 @@ export function TrackList({
 
   if (tracks.length === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center px-6 text-sm text-[var(--color-muted)]">
+      <div className="cl-empty flex flex-1 items-center justify-center px-6 text-sm">
         {emptyText}
       </div>
     );
@@ -218,23 +223,24 @@ export function TrackList({
 
   return (
     <div
-      className="tono-library-container flex min-h-0 flex-1 flex-col"
+      className="tono-library-container cl-list flex min-h-0 flex-1 flex-col"
       style={
         {
           '--track-cols-wide': gridCols.wide,
           '--track-cols-compact': gridCols.compact,
+          '--track-cols-tiny': gridCols.tiny,
         } as CSSProperties
       }
     >
-      <div className="tono-track-grid grid items-center gap-3 border-b border-[var(--color-border)] px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-[var(--color-muted)]">
-        {showRowIndex && <span className="text-center">#</span>}
+      <div className="cl-head-row tono-track-grid grid items-center gap-3 px-4">
+        {showRowIndex && <span className="cl-idx text-center">#</span>}
         <span>Parça</span>
         {showArtist && <span className="tono-col-artist">Sanatçı</span>}
-        <span className="text-right">İşlem</span>
+        <span aria-hidden="true" />
         {showDuration && <span className="text-right">Süre</span>}
       </div>
 
-      <div ref={parentRef} role="grid" aria-rowcount={tracks.length} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+      <div ref={parentRef} role="grid" aria-rowcount={tracks.length} className="cl-scroll min-h-0 flex-1 overflow-y-auto px-2 py-1">
         <div
           style={{
             height: `${rowVirtualizer.getTotalSize()}px`,
@@ -341,13 +347,10 @@ export function TrackList({
                   height: `${rowHeight}px`,
                   transform: `translateY(${vRow.start}px)`,
                 }}
-                className={`deck-track-row tono-track-grid group grid cursor-pointer items-center gap-3 rounded-md px-2 text-sm transition-colors ${
-                  active
-                    ? 'deck-track-row-active deck-row-shimmer deck-glow-border border bg-[var(--color-surface-elevated)]'
-                    : isSelected
-                      ? 'border border-[var(--color-accent)]/60 bg-[var(--color-surface-elevated)]/80'
-                      : 'border border-transparent hover:bg-[var(--color-surface-elevated)]'
-                } ${highlightedId === track.id ? 'ring-1 ring-[var(--color-accent)]' : ''}`}
+                data-saved={saved ? 'true' : undefined}
+                className={`cl-row deck-track-row tono-track-grid group grid cursor-pointer items-center gap-3 px-2 text-sm ${
+                  active ? 'cl-row--active deck-track-row-active' : ''
+                } ${isSelected ? 'cl-row--selected' : ''} ${highlightedId === track.id ? 'cl-row--flash' : ''}`}
               >
                 {showRowIndex && (
                   <span
@@ -359,12 +362,12 @@ export function TrackList({
                       anchorRef.current = track.id;
                     }}
                     title={onToggleSelect ? 'Seç / Seçimi kaldır' : undefined}
-                    className={`flex items-center justify-center text-xs ${
+                    className={`cl-idx cl-num flex items-center justify-center ${
                       tabular ? 'tabular-nums' : ''
-                    } ${active ? 'deck-glow-text text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
+                    }`}
                   >
                     {isSelected ? (
-                      <Check className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                      <Check className="h-4 w-4" strokeWidth={3.5} />
                     ) : active && isPlaying ? (
                       <span className="deck-eq" aria-label="Çalıyor">
                         <span className="deck-eq-bar" />
@@ -372,7 +375,7 @@ export function TrackList({
                         <span className="deck-eq-bar" />
                       </span>
                     ) : active ? (
-                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <Play className="h-4 w-4 fill-current" strokeWidth={3.5} />
                     ) : (
                       String(vRow.index + 1).padStart(2, '0')
                     )}
@@ -380,27 +383,26 @@ export function TrackList({
                 )}
 
                 <div className="min-w-0" role="gridcell">
-                  <div
-                    className={`truncate ${
-                      active
-                        ? 'deck-glow-text font-medium text-[var(--color-accent)]'
-                        : 'text-[var(--color-text)]'
-                    }`}
-                  >
-                    {track.name}
+                  <div className="cl-name-line">
+                    <span className="cl-name truncate">{track.name}</span>
+                    {active && (
+                      <span className="cl-nowplaying" aria-hidden="true">
+                        {isPlaying ? 'ÇALIYOR!' : 'DURDU'}
+                      </span>
+                    )}
                   </div>
                   {showArtist && (
-                    <div className="tono-row-artist-inline truncate text-[11px] text-[var(--color-muted)]">
+                    <div className="tono-row-artist-inline cl-sub truncate text-[11px]">
                       {track.artist}
                     </div>
                   )}
                 </div>
 
                 {showArtist && (
-                  <span role="gridcell" className="tono-col-artist truncate text-xs text-[var(--color-muted)]">{track.artist}</span>
+                  <span role="gridcell" className="tono-col-artist cl-sub truncate text-sm">{track.artist}</span>
                 )}
 
-                <div role="gridcell" className="flex items-center justify-end gap-1">
+                <div role="gridcell" className="cl-actions flex items-center justify-end gap-1">
                   <button
                     type="button"
                     aria-label={saved ? 'Beğenmekten vazgeç' : 'Beğen'}
@@ -409,13 +411,9 @@ export function TrackList({
                       e.stopPropagation();
                       void toggleLike(track);
                     }}
-                    className={`tono-row-actions rounded p-1 transition-colors hover:bg-[var(--color-bg)] focus-visible:opacity-100 ${
-                      saved
-                        ? 'opacity-100 text-[var(--color-accent)]'
-                        : 'opacity-0 text-[var(--color-muted)] group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
-                    }`}
+                    className="cl-act cl-act--like"
                   >
-                    <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} />
+                    <Heart className="cl-heart" />
                   </button>
                   <button
                     type="button"
@@ -425,9 +423,9 @@ export function TrackList({
                       e.stopPropagation();
                       void addToQueue(track);
                     }}
-                    className="tono-row-actions rounded p-1 text-[var(--color-muted)] opacity-0 transition-colors hover:bg-[var(--color-bg)] hover:text-[var(--color-accent)] focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="cl-act"
                   >
-                    <ListPlus className="h-3.5 w-3.5" />
+                    <ListPlus className="h-4 w-4" />
                   </button>
                   <AddToPlaylistPopover track={track} revealOnRowHover />
                   {canRemoveFromActivePlaylist && (onRemoveTrack || selectedPlaylistId) && (
@@ -443,9 +441,9 @@ export function TrackList({
                           void removeTrackFromPlaylist(selectedPlaylistId, track);
                         }
                       }}
-                      className="tono-row-actions rounded p-1 text-[var(--color-muted)] opacity-0 transition-colors hover:bg-[var(--color-bg)] hover:text-rose-400 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                      className="cl-act cl-act--danger"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -453,7 +451,7 @@ export function TrackList({
                 {showDuration && (
                   <span
                     role="gridcell"
-                    className={`text-right text-xs text-[var(--color-muted)] ${
+                    className={`cl-sub cl-dur text-right text-xs ${
                       tabular ? 'tabular-nums' : ''
                     }`}
                   >
@@ -478,7 +476,7 @@ export function TrackList({
           }}
           style={{ left: Math.min(ctxMenu.x, window.innerWidth - 190), top: Math.min(ctxMenu.y, window.innerHeight - 130) }}
           onClick={(e) => e.stopPropagation()}
-          className="deck-panel tono-panel-pop fixed z-50 w-44 space-y-0.5 p-1.5 text-xs shadow-2xl"
+          className="deck-panel cl-pop cl-menu tono-panel-pop fixed z-50 w-44 space-y-0.5 p-1.5 text-xs"
         >
           <button
             type="button"
@@ -487,9 +485,9 @@ export function TrackList({
               void playTrack(ctxMenu.track, playbackTracks ?? tracks, contextUri);
               closeCtxMenu(true);
             }}
-            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+            className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
           >
-            <Play className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+            <Play className="h-3.5 w-3.5" />
             <span>Oynat</span>
           </button>
           <button
@@ -499,7 +497,7 @@ export function TrackList({
               void addToQueue(ctxMenu.track);
               closeCtxMenu(true);
             }}
-            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+            className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
           >
             <ListPlus className="h-3.5 w-3.5 text-[var(--color-accent)]" />
             <span>Sıraya ekle</span>
@@ -511,7 +509,7 @@ export function TrackList({
               void toggleLike(ctxMenu.track);
               closeCtxMenu(true);
             }}
-            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+            className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
           >
             <Heart className="h-3.5 w-3.5 text-[var(--color-accent)]" />
             <span>
@@ -530,7 +528,7 @@ export function TrackList({
                 onMoveTrack(ctxMenu.track.id, tracks[ctxMenu.index - 1].id);
                 closeCtxMenu(true);
               }}
-              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+              className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
             >
               <ArrowUp className="h-3.5 w-3.5 text-[var(--color-accent)]" />
               <span>Yukarı taşı</span>
@@ -544,7 +542,7 @@ export function TrackList({
                 onMoveTrack(ctxMenu.track.id, tracks[ctxMenu.index + 1].id);
                 closeCtxMenu(true);
               }}
-              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
+              className="cl-menu-item flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
             >
               <ArrowDown className="h-3.5 w-3.5 text-[var(--color-accent)]" />
               <span>Aşağı taşı</span>

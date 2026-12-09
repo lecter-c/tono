@@ -95,15 +95,10 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
           aria-expanded={open}
           title="Listeye ekle"
           onClick={(e) => e.stopPropagation()}
-          className={`tono-row-actions rounded p-1 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] focus-visible:opacity-100 ${
-            revealOnRowHover
-              ? open
-                ? 'opacity-100 text-[var(--color-accent)]'
-                : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
-              : 'opacity-100'
-          }`}
+          data-open={open ? 'true' : undefined}
+          className={`cl-act ${revealOnRowHover ? '' : 'cl-act--always'}`}
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" />
         </button>
       </Popover.Trigger>
 
@@ -112,9 +107,9 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
           sideOffset={6}
           align="end"
           onClick={(e) => e.stopPropagation()}
-          className="deck-panel z-50 w-56 p-2 shadow-xl"
+          className="deck-panel cl-pop cl-pop--tail z-50 w-56 p-2"
         >
-          <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
+          <div className="cl-pop-title px-2 py-1">
             Listeye Ekle
           </div>
 
@@ -133,7 +128,7 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
                 }
               }}
               placeholder="Yeni liste adı..."
-              className="w-full rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
+              className="cl-field w-full px-2 py-1 text-xs"
             />
             <button
               type="button"
@@ -141,14 +136,14 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
               title="Oluştur ve ekle"
               disabled={busy}
               onClick={() => void handleCreateAndAdd()}
-              className="rounded border disabled:opacity-50 border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1 text-[var(--color-accent)] hover:border-[var(--color-accent)]"
+              className="cl-btn cl-btn--icon disabled:opacity-50"
             >
-              <FolderPlus className="h-3.5 w-3.5" />
+              <FolderPlus className="h-4 w-4" />
             </button>
           </div>
 
           {writable.length === 0 ? (
-            <div className="px-2 py-2 text-xs text-[var(--color-muted)]">
+            <div className="cl-sub px-2 py-2 text-xs">
               Yazılabilir liste yok.
             </div>
           ) : (
@@ -178,10 +173,10 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
                       }
                     })();
                   }}
-                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)]"
+                  className="cl-menu-item flex w-full items-center justify-between px-2 py-1.5 text-left text-xs"
                 >
                   <span className="truncate">{pl.name}</span>
-                  <span className="tabular-nums text-[10px] text-[var(--color-muted)]">
+                  <span className="cl-menu-count tabular-nums text-[10px]">
                     {pl.trackCount}
                   </span>
                 </button>

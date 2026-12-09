@@ -6,6 +6,8 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type LocalSortBy } from '../../store/uiPreferencesStore';
 import type { Track } from '../../types/spotify';
+import '../../styles/comic-library.css';
+import { InkRule, Sticker } from '../comic';
 import { LocalCatalogSidebar } from './LocalCatalogSidebar';
 import { TrackList } from './TrackList';
 
@@ -126,82 +128,86 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
 
   return (
     <main onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files); }} className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${animatedBorder ? 'deck-panel-animated' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          {onStartDragList && <button type="button" aria-label="Listeyi sürükle ve yerleştir" title="Listeyi sürükle ve yerleştir" onPointerDown={(e) => { e.preventDefault(); onStartDragList(); }} className="cursor-grab rounded p-1 text-[var(--color-muted)] hover:text-[var(--color-accent)]"><GripHorizontal className="h-4 w-4" /></button>}
-          <FileAudio className="h-4 w-4 text-[var(--color-accent)]" />
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--color-text)]">
+      <div className="cl-head">
+        <div className="cl-head__top">
+          {onStartDragList && <button type="button" aria-label="Listeyi sürükle ve yerleştir" title="Listeyi sürükle ve yerleştir" onPointerDown={(e) => { e.preventDefault(); onStartDragList(); }} className="cl-grip"><GripHorizontal className="h-4 w-4" /></button>}
+          <FileAudio className="cl-head__icon h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          <h2 className="cl-title comic-title">
+            <span className="cl-title__band">
               {activeLocalPlaylist ? activeLocalPlaylist.name : activeLocalFolder ? activeLocalFolder.name : localCatalogFilter === 'liked' ? 'Yerel Beğendiklerim' : 'Yerel Kütüphane'}
-            </h2>
-            <p className="text-[11px] text-[var(--color-muted)]">{displayedTracks.length} parça · Web Audio FFT & 10 Bant EQ aktif</p>
-          </div>
+            </span>
+          </h2>
+          <Sticker color="white" rotate={-3} comic className="cl-count tabular-nums">{displayedTracks.length} parça</Sticker>
+          <p className="cl-head__note cl-sub text-xs">Web Audio FFT &amp; 10 Bant EQ aktif</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <input type="text" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Yerelde filtrele..." aria-label="Yerel listede filtrele" className="uiverse-input w-36 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-1 text-xs outline-none sm:w-44" />
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as LocalSortBy)} aria-label="Yerel parçaları sırala" className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-[11px] outline-none">
+        <InkRule seed="yerel" height={10} className="cl-head__rule" />
+        <div className="cl-toolbar cl-toolbar--wrap" role="group" aria-label="Yerel liste araçları">
+          <div className="cl-tool cl-tool--filter">
+            <input type="text" value={filterText} onChange={(e) => setFilterText(e.target.value)} placeholder="Yerelde filtrele..." aria-label="Yerel listede filtrele" className="cl-filter-input" />
+          </div>
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value as LocalSortBy)} aria-label="Yerel parçaları sırala" className="cl-tool cl-tool--select">
             <option value="default">Varsayılan</option>
             <option value="name">Parça Adı</option>
             <option value="duration">Süre</option>
           </select>
-          <button type="button" onClick={() => setNewItemMode(newItemMode === 'folder' ? null : 'folder')} className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
-            <FolderPlus className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Yeni Klasör</span>
+          <button type="button" onClick={() => setNewItemMode(newItemMode === 'folder' ? null : 'folder')} className="cl-tool">
+            <FolderPlus className="h-4 w-4" strokeWidth={3} /><span>Yeni Klasör</span>
           </button>
-          <button type="button" onClick={() => setNewItemMode(newItemMode === 'playlist' ? null : 'playlist')} className="uiverse-btn flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
-            <Plus className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Yeni Liste</span>
+          <button type="button" onClick={() => setNewItemMode(newItemMode === 'playlist' ? null : 'playlist')} className="cl-tool">
+            <Plus className="h-4 w-4" strokeWidth={3} /><span>Yeni Liste</span>
           </button>
           {(isDirectoryPickerSupported() || nativeFiles) && (
-            <button type="button" disabled={scanning} onClick={() => void handleConnectFolder()} className="uiverse-btn flex items-center disabled:cursor-not-allowed disabled:opacity-50 gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[11px]">
-              <Folder className="h-3.5 w-3.5 text-[var(--color-accent)]" /><span>Klasör Bağla</span>
+            <button type="button" disabled={scanning} onClick={() => void handleConnectFolder()} className="cl-tool disabled:cursor-not-allowed disabled:opacity-50">
+              <Folder className="h-4 w-4" strokeWidth={3} /><span>Klasör Bağla</span>
             </button>
           )}
-          <label className="uiverse-btn cursor-pointer rounded-md border border-[var(--color-accent)] bg-[var(--color-surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-accent)]">
+          <label className="cl-tool cl-tool--hot cursor-pointer">
             <span>Dosya Seç</span>
             <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void addLocalFiles(e.target.files); }} />
           </label>
           {localTracks.length > 0 && !confirmingClear && (
-            <button type="button" onClick={() => setConfirmingClear(true)} title="Yerel kütüphaneyi temizle" aria-label="Yerel listeyi temizle" className="rounded-md border border-[var(--color-border)] p-1 text-[var(--color-muted)] hover:text-rose-400">
-              <Trash2 className="h-3.5 w-3.5" />
+            <button type="button" onClick={() => setConfirmingClear(true)} title="Yerel kütüphaneyi temizle" aria-label="Yerel listeyi temizle" className="cl-tool cl-tool--danger">
+              <Trash2 className="h-4 w-4" strokeWidth={3} />
             </button>
           )}
           {localTracks.length > 0 && confirmingClear && (
-            <div className="flex items-center gap-1.5 rounded-md border border-rose-500/40 px-2 py-0.5" role="alertdialog" aria-label="Yerel kütüphane silme onayı">
-              <span className="text-[11px] text-[var(--color-text)]">Tüm yerel kütüphane silinsin mi? Çalma listeleri ve beğeniler de gider.</span>
-              <button type="button" onClick={() => setConfirmingClear(false)} className="rounded px-2 py-0.5 text-[11px] text-[var(--color-muted)]">Vazgeç</button>
-              <button type="button" onClick={() => { clearLocalTracks(); setConfirmingClear(false); setSelectedIds(new Set()); }} className="rounded bg-rose-500 px-2.5 py-0.5 text-[11px] font-medium text-white">Sil</button>
+            <div className="cl-confirm flex flex-wrap items-center gap-1.5" role="alertdialog" aria-label="Yerel kütüphane silme onayı">
+              <span className="cl-pop-text text-xs">Tüm yerel kütüphane silinsin mi? Çalma listeleri ve beğeniler de gider.</span>
+              <button type="button" onClick={() => setConfirmingClear(false)} className="cl-btn cl-btn--ghost">Vazgeç</button>
+              <button type="button" onClick={() => { clearLocalTracks(); setConfirmingClear(false); setSelectedIds(new Set()); }} className="cl-btn cl-btn--danger">Sil</button>
             </div>
           )}
         </div>
       </div>
       {scanning && (
-        <div aria-live="polite" role="status" className="border-b border-[var(--color-border)] bg-[var(--color-bg)]/50 px-4 py-1.5 text-[11px] text-[var(--color-muted)]">
+        <div aria-live="polite" role="status" className="cl-strip cl-sub text-xs">
           Klasör taranıyor… {scanState.found} parça bulundu
         </div>
       )}
       {newItemMode && (
-        <div className="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg)]/50 px-4 py-2 text-xs">
-          <input type="text" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleCreateItem(); }} placeholder={newItemMode === 'folder' ? 'Klasör adı...' : 'Yerel çalma listesi adı...'} autoFocus className="w-56 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs outline-none focus:border-[var(--color-accent)]" />
-          <button type="button" onClick={handleCreateItem} className="rounded bg-[var(--color-accent)] px-3 py-1 text-[11px] font-semibold text-black">Oluştur</button>
-          <button type="button" onClick={() => setNewItemMode(null)} className="rounded p-1 text-[var(--color-muted)]"><X className="h-3.5 w-3.5" /></button>
+        <div className="cl-strip flex items-center gap-2 text-xs">
+          <input type="text" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleCreateItem(); }} placeholder={newItemMode === 'folder' ? 'Klasör adı...' : 'Yerel çalma listesi adı...'} autoFocus className="cl-field w-56 max-w-full px-2.5 py-1 text-xs" />
+          <button type="button" onClick={handleCreateItem} className="cl-btn cl-btn--primary">Oluştur</button>
+          <button type="button" onClick={() => setNewItemMode(null)} className="cl-clear"><X className="h-4 w-4" strokeWidth={3} /></button>
         </div>
       )}
 
       {selectedTrackObjects.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-elevated)]/70 px-4 py-1.5 text-xs">
-          <span className="font-medium text-[var(--color-accent)]">{selectedTrackObjects.length} parça seçili</span>
+        <div className="cl-selbar flex flex-wrap items-center gap-2 text-xs">
+          <span className="cl-selbar__count">{selectedTrackObjects.length} parça seçili</span>
           {localPlaylists.length > 0 && (
-            <select defaultValue="" onChange={(e) => { if (e.target.value) { addTracksToLocalPlaylist(e.target.value, selectedTrackObjects.map((t) => t.id)); e.target.value = ''; } }} className="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-0.5 text-[11px]">
+            <select defaultValue="" onChange={(e) => { if (e.target.value) { addTracksToLocalPlaylist(e.target.value, selectedTrackObjects.map((t) => t.id)); e.target.value = ''; } }} className="cl-field px-2 py-1 text-xs">
               <option value="" disabled>Listeye ekle...</option>
               {localPlaylists.map((lp) => <option key={lp.id} value={lp.id}>{lp.name}</option>)}
             </select>
           )}
           {activeLocalPlaylist && (
-            <button type="button" onClick={() => { removeTracksFromLocalPlaylist(activeLocalPlaylist.id, selectedTrackObjects.map((t) => t.id)); setSelectedIds(new Set()); }} className="rounded border border-rose-500/40 px-2 py-0.5 text-[11px] text-rose-400">Listeden çıkar</button>
+            <button type="button" onClick={() => { removeTracksFromLocalPlaylist(activeLocalPlaylist.id, selectedTrackObjects.map((t) => t.id)); setSelectedIds(new Set()); }} className="cl-btn cl-btn--danger">Listeden çıkar</button>
           )}
-          <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="flex items-center gap-1 rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px]">
-            <ListPlus className="h-3 w-3 text-[var(--color-accent)]" /><span>Sıraya ekle</span>
+          <button type="button" onClick={() => void addTracksToQueueBatch(selectedTrackObjects)} className="cl-btn flex items-center gap-1">
+            <ListPlus className="h-3.5 w-3.5" /><span>Sıraya ekle</span>
           </button>
-          <button type="button" onClick={() => setSelectedIds(new Set())} className="ml-auto text-[11px] text-[var(--color-muted)] hover:text-[var(--color-text)]">Seçimi temizle</button>
+          <button type="button" onClick={() => setSelectedIds(new Set())} className="cl-btn cl-btn--ghost ml-auto">Seçimi temizle</button>
         </div>
       )}
 
