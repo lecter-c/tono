@@ -1253,6 +1253,25 @@
   }
 }
 
+/* Tur 4: 900-1099 panelde başlık ile araç çubuğu aynı satırda; araçlar sıkışmasın. */
+@container libpanel (min-width: 760px) and (max-width: 1099px) {
+  .cl-head:not(.cl-head--search) > .cl-toolbar button.cl-tool[aria-label='Çalan parçaya git'] > span {
+    display: none;
+  }
+  :root:root .cl-head:not(.cl-head--search) > .cl-toolbar .cl-tool--filter {
+    min-width: 140px;
+  }
+}
+
+@container libpanel (min-width: 760px) and (max-width: 899px) {
+  .cl-head:not(.cl-head--search) .cl-count {
+    display: none;
+  }
+  :root:root .cl-head:not(.cl-head--search) .cl-title {
+    font-size: 26px;
+  }
+}
+
 /* Aktif satır sarı zemin: Gece Baskısı'nda krem metin/ikon okunmaz; sabit mürekkep. */
 :root:root .cl-row--active .cl-act,
 :root:root .cl-row--active .cl-act:hover:not(:disabled) {

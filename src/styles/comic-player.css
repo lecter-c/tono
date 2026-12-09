@@ -1183,19 +1183,21 @@
 }
 
 /* ============================================================================
-   Tur 2: masaüstü dock'u tek kat, üç sütun
-   [şimdi çalan kart | ilerleme çubuğu üstte, tuşlar altta | kontrol şeridi]
-   Toplam yükseklik <= 170px. Mobil (<1024) yığılı düzeni korur.
+   Tur 4: dock yerleşimi kapsayıcı genişliğine göre (container "player").
+   Stüdyo/kuyruk açıkken içerik daralır; viewport geniş kalsa da düzen kapsayıcıya uyar.
+   >=1100: üç sütun [kart | ilerleme + tuşlar | şerit]
+   760-1099: iki kat [kart | ilerleme] / [tuşlar | ikon-only şerit]
+   <760: yığılı (mobil) düzen
    ============================================================================ */
-@media (min-width: 1024px) {
+@container player (min-width: 760px) {
   :root .cp-dock {
     display: grid;
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(250px, 330px) minmax(0, 1fr);
     grid-template-areas:
-      'card prog tools'
-      'card keys tools';
+      'card prog'
+      'keys tools';
     align-items: center;
-    column-gap: 22px;
+    column-gap: 16px;
     row-gap: 4px;
     padding-block: 10px;
   }
@@ -1233,13 +1235,62 @@
   :root .cp-dock .cp-tools {
     grid-area: tools;
     align-self: center;
+    justify-self: end;
   }
 }
 
-/* Dar masaüstünde VU kadranları şeritten çıkar; ilerleme çubuğuna yer kalsın. */
-@media (min-width: 1024px) and (max-width: 1179px) {
+/* Iki kat: kart kompakt (kapak küçük, meta yok), dock dikey bütçesi korunur. */
+@container player (min-width: 760px) and (max-width: 1099px) {
+  :root .cp-dock {
+    padding-block: 8px;
+    row-gap: 2px;
+  }
+
+  :root .cp-dock .cp-readout {
+    margin: 4px 0 0;
+    padding: 14px 12px 6px;
+  }
+
+  :root .cp-dock .cp-readout .cp-title {
+    font-size: 22px;
+  }
+
+  :root .cp-dock .cp-readout .cp-meta {
+    display: none;
+  }
+
+  :root .cp-dock .cp-art {
+    width: 52px;
+  }
+}
+
+@container player (min-width: 1100px) {
+  :root .cp-dock {
+    grid-template-columns: minmax(290px, 360px) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'card prog tools'
+      'card keys tools';
+    column-gap: 16px;
+  }
+
+  :root .cp-dock .cp-tools {
+    justify-self: stretch;
+  }
+}
+
+/* Kapsayıcı < 1340: şerit ikon-only, VU yok; ilerleme çubuğu ezilmesin. */
+@container player (max-width: 1339px) {
+  :root:root .cp-dock .cp-cell .cp-lbl {
+    display: none;
+  }
+
   :root:root:root .cp-dock .cp-vu[data-auto] {
     display: none;
+  }
+
+  :root:root .cp-dock .cp-cell--vol {
+    flex-basis: 80px;
+    min-width: 64px;
   }
 }
 
@@ -1275,7 +1326,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@container player (min-width: 1340px) {
   :root .cp-dock {
     grid-template-columns: minmax(320px, 420px) minmax(0, 1fr) auto;
   }
@@ -1407,26 +1458,5 @@
 
   :root:root:root .cp-dock .cp-vu[data-auto] {
     display: none;
-  }
-}
-
-/* Dar masaüstü (1024-1359): şerit ikon-only, VU yok, kart biraz dar; ilerleme çubuğu ezilmesin. */
-@media (min-width: 1024px) and (max-width: 1359px) {
-  :root .cp-dock {
-    grid-template-columns: minmax(290px, 360px) minmax(0, 1fr) auto;
-    column-gap: 16px;
-  }
-
-  :root:root .cp-dock .cp-cell .cp-lbl {
-    display: none;
-  }
-
-  :root:root:root .cp-dock .cp-vu[data-auto] {
-    display: none;
-  }
-
-  :root:root .cp-dock .cp-cell--vol {
-    flex-basis: 80px;
-    min-width: 64px;
   }
 }

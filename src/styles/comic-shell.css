@@ -167,6 +167,25 @@
   gap: 6px;
 }
 
+/* Tur 4: stüdyo/kuyruk içeriği daralttığında üst çubuk kapsayıcı genişliğine göre sıkılaşır. */
+.comic-masthead {
+  container-type: inline-size;
+  container-name: masthead;
+}
+
+@container masthead (max-width: 720px) {
+  .comic-brand__issue {
+    display: none;
+  }
+  .comic-masthead__right {
+    gap: 4px;
+  }
+  .comic-masthead__right .tk-btn[data-testid='topbar-theme-trigger'] {
+    padding: 0 8px;
+    gap: 4px;
+  }
+}
+
 /* ---------- Mobil: 375px'te taşma yok ---------- */
 @media (max-width: 639px) {
   :root:root .comic-masthead {

@@ -409,7 +409,7 @@ export default function App() {
   const dockSideDockReserve =
     viewportWidth >= 1200
       ? studioOpen
-        ? '436px'
+        ? '484px'
         : queueOpen && pinnedQueuePanel
           ? '340px'
           : undefined
