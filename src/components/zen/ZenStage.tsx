@@ -9,6 +9,8 @@ import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import { LyricsPanel } from './LyricsPanel';
 import { DitherOledCanvas } from './DitherOledCanvas';
 import { ZenVisualizerViewport } from './ZenVisualizerViewport';
+import { CoverImage, InkBurst, Sticker } from '../comic';
+import '../../styles/comic-zen.css';
 import { ProgressBar } from '../player/ProgressBar';
 import { PlayerEngineHost } from '../player/PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
@@ -78,8 +80,17 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
     setLayout({ visualizerStyle: next });
   };
 
+  const isPlaying = usePlayerStore((s) => s.playback.isPlaying);
+  const scaleLabel = ZEN_SCALE_OPTIONS.find((o) => o.value === zenScale)?.label ?? '';
+  const vizLabel = VIZ_LABELS_MAP[visualizerStyle] ?? 'Spektrum';
+  const trackName = currentTrack ? currentTrack.name : 'Sessizlik';
+  const trackArtist = currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat';
+  const trackSeed = currentTrack?.id ?? 'zen';
+  const titleK = trackName.length > 48 ? 'xlong' : trackName.length > 26 ? 'long' : 'normal';
+  const burstText = !currentTrack ? 'SESSİZ' : isPlaying ? 'ŞİMDİ!' : 'DURAKLADI';
+
   const trackActions = currentTrack && (
-    <div className="flex items-center gap-2">
+    <div className="zs-actions flex items-center gap-2">
       <IconButton
         label={isSaved ? 'Beğenmekten vazgeç' : 'Beğen'}
         variant="secondary"
@@ -93,37 +104,87 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
     </div>
   );
 
+  const coverCell = (
+    <div className="zs-cover-cell">
+      <div className="zs-cover-wrap" data-testid="zen-cover">
+        <CoverImage
+          className="zs-cover"
+          src={currentTrack?.imageUrl ?? null}
+          title={trackName}
+          seed={trackSeed}
+        />
+        <div className="zs-burst" aria-hidden="true">
+          <InkBurst color={isPlaying ? 'yellow' : 'cyan'} size="100%" rotate={-8} seed={`zen:${trackSeed}`}>
+            {burstText}
+          </InkBurst>
+        </div>
+      </div>
+    </div>
+  );
+
+  const titleBlock = (variant: 'focus' | 'stage' | 'cinema') => (
+    <div
+      className={`zs-panel zs-title-panel zs-title-panel--${variant}`}
+      data-title-size={titleK}
+    >
+      <div className="zs-rays" aria-hidden="true" />
+      <div key={currentTrack?.id ?? `zen-${variant}`} className="deck-kinetic-reveal zs-title-body">
+        <Sticker color="yellow" seed={`kick:${trackSeed}`}>
+          Şimdi Çalıyor
+        </Sticker>
+        <h1 className="zs-title" title={trackName}>
+          {trackName}
+        </h1>
+        <p className="zs-artist" title={trackArtist}>
+          {trackArtist}
+        </p>
+      </div>
+      {trackActions}
+    </div>
+  );
+
+  const vizPanel = (withTimer: boolean, dimmed?: boolean) => (
+    <div className="zs-panel zs-viz" data-zen-viz-panel={zenScale}>
+      <Sticker color="cyan" seed={`viz:${vizLabel}`} className="zs-viz__tag">
+        {vizLabel}
+      </Sticker>
+      {withTimer && (
+        <div className="zs-viz__timer">
+          <FocusTimerWidget />
+        </div>
+      )}
+      <ZenVisualizerViewport
+        zenScale={zenScale}
+        visualizerStyle={visualizerStyle}
+        chromeDimmed={dimmed}
+        onScalePopoverOpenChange={setScalePopoverOpen}
+      />
+    </div>
+  );
+
   return (
     <section
       data-testid="zen-stage"
       data-zen-scale={zenScale}
       aria-label="Zen Sahne Modu"
-      className="spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center justify-between overflow-y-auto px-4 py-3 sm:px-6 sm:py-4"
+      className="zs-root spatial-stage-transition relative z-10 flex h-full min-h-0 flex-1 flex-col items-center overflow-y-auto"
     >
-      <div
-        className={`flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 transition-opacity duration-500 ${
-          chromeDimmed ? 'opacity-25 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[var(--color-muted)]">
-            ZEN · {ZEN_SCALE_OPTIONS.find((o) => o.value === zenScale)?.label}
-          </span>
+      <div className={`zs-top ${chromeDimmed ? 'zs-dim' : ''}`}>
+        <div className="zs-top__left">
+          <Sticker color="yellow" comic seed="zen-tag" className="zs-tag">
+            ZEN · {scaleLabel.toLocaleUpperCase('tr-TR')}
+          </Sticker>
           {zenScale !== 'compact' && <FocusTimerWidget />}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="hidden items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 p-0.5 text-[11px] sm:flex">
+        <div className="zs-top__right">
+          <div className="zs-seg" role="group" aria-label="Sahne boyutu">
             {ZEN_SCALE_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 aria-pressed={zenScale === opt.value}
                 onClick={() => setLayout({ zenScale: opt.value })}
-                className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                  zenScale === opt.value
-                    ? 'bg-[var(--color-surface-elevated)] font-medium text-[var(--color-accent)]'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                }`}
+                className="zs-seg__item"
               >
                 {opt.label}
               </button>
@@ -226,115 +287,49 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
         </div>
       </div>
 
-      {/* 3 GENUINELY DISTINCT COMPOSITIONS */}
-      {zenScale === 'compact' && (
-        <div
-          data-testid="zen-layout-focus"
-          className="grid min-h-0 w-full max-w-4xl flex-1 grid-cols-1 items-center gap-4 py-3 md:grid-cols-2"
-        >
-          <div className="deck-panel flex flex-col justify-between gap-3 p-4">
-            <div key={currentTrack?.id ?? 'zen-focus'} className="deck-kinetic-reveal space-y-1">
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-accent)]">
-                Odak Monitörü
-              </div>
-              <h1 className="deck-dual-text line-clamp-2 text-2xl font-semibold tracking-tight">
-                {currentTrack ? currentTrack.name : 'Sessizlik'}
-              </h1>
-              <p className="truncate text-xs text-[var(--color-muted)]">
-                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
-              </p>
-            </div>
-            <LyricsPanel />
-            <DitherOledCanvas height={96} pixelSize={4} />
-            <div className="flex items-center justify-between pt-1">
-              {trackActions}
-              <span className="font-mono text-[10px] text-[var(--color-muted)]">DITHER OLED</span>
-            </div>
-          </div>
 
-          <div className="deck-panel flex h-full min-h-[240px] flex-col items-center justify-between gap-2 p-4">
-            <div className="flex w-full items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-muted)]">
-                Çalışma Zamanlayıcısı
-              </span>
-              <FocusTimerWidget />
+      {zenScale === 'compact' && (
+        <div data-testid="zen-layout-focus" className="zs-page zs-page--focus">
+          <div className="zs-focus-head">
+            <div className="zs-thumb-wrap" aria-hidden="true">
+              <CoverImage className="zs-thumb" src={currentTrack?.imageUrl ?? null} title={trackName} seed={trackSeed} />
             </div>
-            <ZenVisualizerViewport
-              zenScale="compact"
-              visualizerStyle={visualizerStyle}
-              onScalePopoverOpenChange={setScalePopoverOpen}
-            />
+            <div className="zs-focus-main">
+              {titleBlock('focus')}
+              <LyricsPanel />
+            </div>
           </div>
+          {vizPanel(true)}
         </div>
       )}
 
       {zenScale === 'stage' && (
-        <div
-          data-testid="zen-layout-showcase"
-          className="grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12"
-        >
-          <div className="flex flex-col items-start gap-4 text-left lg:col-span-5">
-            <div key={currentTrack?.id ?? 'zen-stage'} className="deck-kinetic-reveal space-y-2">
-              <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-[var(--color-accent)]">
-                Şimdi Çalıyor
-              </span>
-              <h1
-                className="deck-dual-text deck-glow-text line-clamp-2 text-[clamp(2rem,4vw,3.6rem)] leading-tight tracking-tight"
-                style={{ fontWeight: 'var(--font-weight-heading)' as unknown as number }}
-              >
-                {currentTrack ? currentTrack.name : 'Sessizlik'}
-              </h1>
-              <p className="truncate text-base text-[var(--color-muted)]">
-                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
-              </p>
-            </div>
+        <div data-testid="zen-layout-showcase" className="zs-page zs-page--stage">
+          {coverCell}
+          <div className="zs-col">
+            {titleBlock('stage')}
             <LyricsPanel />
-            {trackActions}
-          </div>
-
-          <div className="relative flex h-full min-h-[260px] w-full flex-col items-center justify-center lg:col-span-7">
-            <ZenVisualizerViewport
-              zenScale="stage"
-              visualizerStyle={visualizerStyle}
-              onScalePopoverOpenChange={setScalePopoverOpen}
-            />
+            {vizPanel(false)}
           </div>
         </div>
       )}
 
       {zenScale === 'panoramic' && (
-        <div
-          data-testid="zen-layout-cinema"
-          className="relative flex min-h-0 w-full max-w-7xl flex-1 flex-col items-center justify-center py-2"
-        >
-          <ZenVisualizerViewport
-            zenScale="panoramic"
-            visualizerStyle={visualizerStyle}
-            chromeDimmed={chromeDimmed}
-            onScalePopoverOpenChange={setScalePopoverOpen}
-          />
-          <div className="flex w-full items-end justify-between gap-4 pb-2">
-            <div className="min-w-0 text-left">
-            <div key={currentTrack?.id ?? 'zen-cinema'} className="deck-kinetic-reveal min-w-0 text-left">
-              <h1 className="deck-dual-text deck-glow-text line-clamp-1 text-[clamp(1.75rem,3.6vw,3rem)] font-semibold tracking-tight">
-                {currentTrack ? currentTrack.name : 'Sessizlik'}
-              </h1>
-              <p className="truncate text-sm text-[var(--color-muted)]">
-                {currentTrack ? currentTrack.artist : 'Dinlemek için bir parça başlat'}
-              </p>
-            </div>
+        <div data-testid="zen-layout-cinema" className="zs-page zs-page--cinema">
+          <div className={`zs-band ${chromeDimmed ? 'zs-dim' : ''}`}>
+            {titleBlock('cinema')}
             <LyricsPanel />
-            </div>
-            {trackActions}
+          </div>
+          <div className="zs-cinema-row">
+            {coverCell}
+            {vizPanel(false, chromeDimmed)}
           </div>
         </div>
       )}
 
-      {/* Bottom Floating Zen Transport Deck */}
+      {/* Bottom Zen Transport Deck */}
       <div
-        className={`deck-panel flex w-full shrink-0 flex-col items-center gap-2 px-6 py-3 transition-opacity duration-500 ${
-          zenScale === 'compact' ? 'max-w-2xl' : 'max-w-3xl'
-        } ${chromeDimmed ? 'opacity-25 hover:opacity-100 focus-within:opacity-100' : 'opacity-100'}`}
+        className={`zs-dock deck-panel ${zenScale === 'compact' ? 'zs-dock--narrow' : ''} ${chromeDimmed ? 'zs-dim' : ''}`}
       >
         <ProgressBar />
         <PlayerEngineHost />

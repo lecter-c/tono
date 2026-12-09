@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { useThemeStore } from '../../store/themeStore';
 import { useZenPreferencesStore } from '../../store/zenPreferencesStore';
 import type { VisualizerStyle, ZenScale } from '../../types/theme';
 import { AudioVisualizer } from '../player/AudioVisualizer';
@@ -25,7 +24,6 @@ export function ZenVisualizerViewport({
   onScalePopoverOpenChange,
 }: ZenVisualizerViewportProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const glowEnabled = useThemeStore((s) => s.theme.glow.enabled);
   const userScale = useZenPreferencesStore((s) => s.scaleByMode[zenScale] ?? 1);
 
   const [containerSize, setContainerSize] = useState<{ w: number; h: number }>(() => {
@@ -106,14 +104,13 @@ export function ZenVisualizerViewport({
   );
 
   const isOff = renderedStyle === 'off';
-  const haloSize = Math.round(Math.min(dims.width, dims.height) * 0.72);
 
   const renderVisualizer = () => {
     if (renderedStyle === 'off') {
       return (
         <div
           data-testid="zen-visualizer-off"
-          className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--color-muted)]"
+          className="zs-viz-off"
         >
           Görselleştirici Kapalı
         </div>
@@ -154,20 +151,6 @@ export function ZenVisualizerViewport({
       data-viz-height={dims.height}
       className="relative flex min-h-0 w-full flex-1 items-center justify-center"
     >
-      {glowEnabled && !isOff && (
-        <div
-          aria-hidden="true"
-          data-testid="zen-stage-halo"
-          className="pointer-events-none absolute top-1/2 left-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-20 blur-3xl transition-all duration-300"
-          style={{
-            width: `${haloSize}px`,
-            height: `${haloSize}px`,
-            background:
-              'radial-gradient(circle, var(--color-accent) 0%, var(--color-accent-2, transparent) 55%, transparent 75%)',
-          }}
-        />
-      )}
-
       <div
         data-swapping={swapping ? 'true' : 'false'}
         data-dragging={draggingScale ? 'true' : 'false'}
@@ -186,7 +169,7 @@ export function ZenVisualizerViewport({
             <button
               type="button"
               onClick={() => setResetSignal((n) => n + 1)}
-              className="flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-2.5 py-1 text-[10px] text-[var(--color-muted)] backdrop-blur-md hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
+              className="zs-scale-btn"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Açıyı Sıfırla</span>

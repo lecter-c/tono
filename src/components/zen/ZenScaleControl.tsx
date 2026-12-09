@@ -53,7 +53,7 @@ export function ZenScaleControl({
           data-testid="zen-scale-trigger"
           aria-label="Animasyon boyutunu ayarla"
           title="Animasyon boyutunu ayarla"
-          className="uiverse-btn flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-2.5 py-1 font-mono text-[11px] tabular-nums text-[var(--color-text)] backdrop-blur-md transition-colors hover:border-[var(--color-accent)]"
+          className="zs-scale-btn"
         >
           <Maximize2 className="h-3 w-3 text-[var(--color-accent)]" />
           <span>%{pct}</span>
@@ -82,7 +82,7 @@ export function ZenScaleControl({
               title="Küçült"
               disabled={scale <= MIN_ZEN_SCALE + 0.001}
               onClick={() => setScaleForMode(zenScale, scale - ZEN_SCALE_STEP, true)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] disabled:opacity-40"
+              className="zs-step-btn"
             >
               <Minus className="h-3 w-3" />
             </button>
@@ -115,7 +115,7 @@ export function ZenScaleControl({
               title="Büyüt"
               disabled={scale >= MAX_ZEN_SCALE - 0.001}
               onClick={() => setScaleForMode(zenScale, scale + ZEN_SCALE_STEP, true)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/60 text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] disabled:opacity-40"
+              className="zs-step-btn"
             >
               <Plus className="h-3 w-3" />
             </button>
@@ -128,7 +128,7 @@ export function ZenScaleControl({
             <button
               type="button"
               onClick={() => resetScaleForMode(zenScale)}
-              className="flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]/50 px-2.5 py-1 text-[11px] text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+              className="zs-step-btn zs-step-btn--wide"
             >
               <span>Ekrana uyarla</span>
               <RotateCcw className="h-3 w-3" />
