@@ -1,36 +1,31 @@
-import { useMemo, type CSSProperties } from 'react';
-import { coverColors, coverSpec } from '../../lib/playlistCover';
-import { useThemeStore } from '../../store/themeStore';
-import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
+import type { CSSProperties } from 'react';
+import { CoverImage } from '../comic/CoverImage';
+import { hashString } from '../comic/seed';
+import { useResolvedCover } from '../covers/useResolvedCover';
+import '../../styles/comic-covers.css';
 
 interface Props {
-  id: string;
+  /** Kapak anahtarı: spotify:<id> | local:<id> | liked. */
+  coverKey: string;
   name: string;
+  imageUrl?: string | null;
   playing?: boolean;
   className?: string;
 }
 
-/** Tipografik kapak: monogram + saf CSS deseni; görsel dosya/canvas yok. */
-export function PlaylistCover({ id, name, playing = false, className }: Props) {
-  const accent = useThemeStore((s) => s.theme.design?.accent ?? s.theme.colors.accent);
-  const tone = useThemeStore((s) => s.theme.design?.tone ?? 'dark');
-  const badge = useUiPreferencesStore((s) => s.playlistBadges[id]);
-  const view = useMemo(() => {
-    const spec = coverSpec(name, accent, badge);
-    const colors = coverColors(spec.hue, tone === 'light' ? 'light' : 'dark');
-    return { spec, colors };
-  }, [name, accent, badge, tone]);
-  const style = {
-    '--cv-from': view.colors.from,
-    '--cv-to': view.colors.to,
-    '--cv-ink': view.colors.ink,
-    '--cv-angle': `${view.spec.angle}deg`,
-  } as CSSProperties;
+/** Deterministik hafif açı (-1.5..1.5°): aynı anahtar her zaman aynı eğim. */
+export function coverTilt(seed: string): number {
+  return ((hashString(seed) % 31) - 15) / 10;
+}
+
+/** Çizgi roman paneli kapak: kayıtlı tercih > liste görseli > ComicCover. */
+export function PlaylistCover({ coverKey, name, imageUrl, playing = false, className }: Props) {
+  const src = useResolvedCover(coverKey, { imageUrl });
+  const style = { '--cv-tilt': `${coverTilt(coverKey)}deg` } as CSSProperties;
   return (
-    <span className={`tono-cover${className ? ` ${className}` : ''}`} data-pattern={view.spec.pattern} data-testid="playlist-cover" style={style} aria-hidden="true">
-      <span className="tono-cover-pattern" />
-      <span className="tono-cover-mono">{view.spec.monogram}</span>
-      {playing && <span className="tono-eq" data-testid="playlist-eq"><i /><i /><i /></span>}
+    <span className={`tono-cover tcv${className ? ` ${className}` : ''}`} data-testid="playlist-cover" style={style} aria-hidden="true">
+      <CoverImage src={src} title={name} seed={coverKey} alt="" />
+      {playing && <span className="tcv-eq" data-testid="playlist-eq"><i /><i /><i /></span>}
     </span>
   );
 }

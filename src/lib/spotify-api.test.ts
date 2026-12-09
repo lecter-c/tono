@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getRedirectUri, SPOTIFY_SCOPES, generateCodeVerifier, generateCodeChallenge } from './spotify-auth';
-import { SpotifyApiClient, SpotifyTransientError } from './spotify-api';
+import { SpotifyApiClient, SpotifyTransientError, pickImageUrl } from './spotify-api';
 import { DEMO_PLAYLISTS, DEMO_LIKED_TRACKS } from '../data/demoData';
 
 describe('spotify-auth & spotify-api', () => {
@@ -279,5 +279,37 @@ describe('spotify-auth & spotify-api', () => {
     const api = new SpotifyApiClient(() => 'tok', async () => null);
     await expect(api.setShuffle(true, 'dev-1')).rejects.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('görsel eşleme', () => {
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  it('pickImageUrl 300px civarına en yakın görseli seçer, boyutsuzsa ilkini, yoksa null', () => {
+    expect(pickImageUrl([
+      { url: 'https://i/640', width: 640, height: 640 },
+      { url: 'https://i/300', width: 300, height: 300 },
+      { url: 'https://i/64', width: 64, height: 64 },
+    ])).toBe('https://i/300');
+    expect(pickImageUrl([{ url: 'https://i/a', width: null }, { url: 'https://i/b' }])).toBe('https://i/a');
+    expect(pickImageUrl([])).toBeNull();
+    expect(pickImageUrl(null)).toBeNull();
+    expect(pickImageUrl([{ url: 'javascript:alert(1)', width: 300 }])).toBeNull();
+  });
+
+  it('liste ve parça eşlemesi imageUrl taşır', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json({ items: [
+        { id: 'a', uri: 'spotify:playlist:a', name: 'A', collaborative: false, owner: { id: 'me' }, tracks: { total: 1 }, images: [{ url: 'https://i/big', width: 640 }, { url: 'https://i/mid', width: 320 }] },
+        { id: 'b', uri: 'spotify:playlist:b', name: 'B', collaborative: false, owner: { id: 'me' }, tracks: { total: 0 }, images: null },
+      ], total: 2 }))
+      .mockResolvedValueOnce(json({ items: [{ item: { id: 't', uri: 'spotify:track:t', name: 'T', duration_ms: 1, artists: [{ name: 'X' }], album: { images: [{ url: 'https://i/al', width: 300 }] } } }], total: 1 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = new SpotifyApiClient(() => 'tok', async () => null);
+    const pls = await api.getUserPlaylists();
+    expect(pls.items[0].imageUrl).toBe('https://i/mid');
+    expect(pls.items[1].imageUrl).toBeNull();
+    const tr = await api.getPlaylistTracks('a');
+    expect(tr.items[0].imageUrl).toBe('https://i/al');
   });
 });

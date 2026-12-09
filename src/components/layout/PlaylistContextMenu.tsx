@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { ArrowDownToLine, ArrowUpToLine, Pin, PinOff } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpToLine, ImagePlus, Pin, PinOff } from 'lucide-react';
 
 export const COVER_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#6366f1', '#ec4899'] as const;
 const COLOR_NAMES = ['Kırmızı', 'Turuncu', 'Yeşil', 'Turkuaz', 'Mor', 'Pembe'];
@@ -13,10 +13,11 @@ interface Props {
   onTogglePin: (id: string) => void;
   onMoveToStart: (id: string) => void;
   onMoveToEnd: (id: string) => void;
+  onChangeCover?: (id: string) => void;
   onAccent: (id: string, accent: string | undefined) => void;
 }
 
-export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStart, onMoveToEnd, onAccent }: Props) {
+export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStart, onMoveToEnd, onChangeCover, onAccent }: Props) {
   const content = useRef<HTMLDivElement>(null);
   if (!target) return null;
   const run = (fn: () => void) => () => { fn(); onClose(); };
@@ -42,6 +43,7 @@ export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStar
           </button>
           <button type="button" role="menuitem" onClick={run(() => onMoveToStart(target.id))}><ArrowUpToLine className="h-3.5 w-3.5" />Başa taşı</button>
           <button type="button" role="menuitem" onClick={run(() => onMoveToEnd(target.id))}><ArrowDownToLine className="h-3.5 w-3.5" />Sona taşı</button>
+          {onChangeCover && <button type="button" role="menuitem" onClick={run(() => onChangeCover(target.id))}><ImagePlus className="h-3.5 w-3.5" />Kapağı değiştir…</button>}
           <div className="tono-context-label" id="tono-cover-color-label">Kapak rengi</div>
           <div className="tono-context-swatches" role="group" aria-labelledby="tono-cover-color-label">
             {COVER_COLORS.map((color, i) => (

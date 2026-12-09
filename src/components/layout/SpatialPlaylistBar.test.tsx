@@ -21,13 +21,13 @@ describe('SpatialPlaylistBar', () => {
     useUiPreferencesStore.getState().resetUiPreferences();
   });
 
-  it('renders the shelf as a horizontal list of typographic cover cards', () => {
+  it('renders the shelf as a horizontal list of comic cover cards', () => {
     const { container } = render(<SpatialPlaylistBar layout="showcase" />);
     const list = screen.getByRole('list', { name: 'Çalma listeleri' });
     expect(list).toHaveAttribute('data-orientation', 'horizontal');
     expect(within(list).getAllByRole('listitem')).toHaveLength(DEMO_PLAYLISTS.length);
     expect(screen.getAllByTestId('playlist-cover')).toHaveLength(DEMO_PLAYLISTS.length);
-    expect(container.querySelectorAll('img, canvas')).toHaveLength(0);
+    expect(container.querySelectorAll('canvas')).toHaveLength(0);
     expect(container.querySelector('.tono-pcard-shelf')).not.toBeNull();
   });
 
@@ -305,5 +305,17 @@ describe('SpatialPlaylistBar', () => {
     expect(screen.getByTestId('spatial-playlist-carousel')).toHaveAttribute('data-focused-id', DEMO_PLAYLISTS[1].id);
     expect(layer.querySelector('[data-card-id="' + DEMO_PLAYLISTS[1].id + '"]')).toHaveAttribute('data-focused', 'true');
     expect(layer.querySelector<HTMLElement>('[data-motion]')).not.toBeNull();
+  });
+
+  it('kapak değiştir tuşu ve bağlam menüsü kapak seçiciyi açar', async () => {
+    render(<SpatialPlaylistBar layout="showcase" />);
+    const p = DEMO_PLAYLISTS[0];
+    await userEvent.click(screen.getByRole('button', { name: `${p.name} kapağını değiştir` }));
+    expect(screen.getByTestId('cover-picker')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.queryByTestId('cover-picker')).not.toBeInTheDocument();
+    fireEvent.contextMenu(firstCard());
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Kapağı değiştir/ }));
+    expect(await screen.findByTestId('cover-picker')).toBeInTheDocument();
   });
 });

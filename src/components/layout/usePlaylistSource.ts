@@ -9,6 +9,8 @@ export interface PlaylistCardItem {
   durationMs?: number;
   kind: 'local' | 'spotify' | 'smart';
   uri: string;
+  /** Spotify liste görseli (yalnızca Spotify listeleri). */
+  imageUrl?: string | null;
   opened: boolean;
   open: () => void;
 }

@@ -1,5 +1,7 @@
 import type { CSSProperties, DragEvent } from 'react';
 import { Pin } from 'lucide-react';
+import { Sticker } from '../comic/Sticker';
+import { coverKeyFor } from '../../store/playlistCoverStore';
 import { formatTotalDuration } from '../../lib/playlistCover';
 import { PlaylistCover } from './PlaylistCover';
 import type { PlaylistCardItem } from './usePlaylistSource';
@@ -42,11 +44,11 @@ export function PlaylistStageCard({ item, index, variant, focused, playing, pinn
       title={`${item.name} · ${item.trackCount} parça`}
       style={variant === 'ring' ? { ...style, position: 'absolute' } : style}
       className={`tono-playlist-card tono-pcard tono-pcard-${variant} ${variant === 'ring' ? 'tono-spatial-card' : ''} ${focused && variant === 'ring' ? 'tono-card-hero' : ''} ${item.opened && variant !== 'ring' ? 'tono-pcard-opened' : ''}`}>
-      <PlaylistCover id={item.id} name={item.name} playing={playing} />
+      <PlaylistCover coverKey={coverKeyFor(item)} name={item.name} imageUrl={item.imageUrl} playing={playing} />
       <span className="tono-pcard-body">
         <span className="tono-playlist-name tono-pcard-name" title={item.name}>{item.name}</span>
         <span className="tono-pcard-meta">
-          <span>{item.trackCount} {small ? '' : 'parça'}</span>
+          <Sticker color={playing ? 'yellow' : 'white'} seed={item.id} className="tcv-count">{item.trackCount}{small ? '' : ' parça'}</Sticker>
           {!small && duration && <span>{duration}</span>}
           {!small && <span className="tono-pcard-kind">{KIND_LABEL[item.kind]}</span>}
           {pinned && <Pin className="tono-pcard-pin" aria-hidden="true" />}

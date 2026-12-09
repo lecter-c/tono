@@ -23,6 +23,22 @@ interface RawTrack {
   name: string;
   duration_ms: number;
   artists: Array<{ name: string }>;
+  album?: { images?: RawImage[] | null } | null;
+}
+
+interface RawImage {
+  url?: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+/** ~300px'e en yakın görselin URL'si; boyut bilgisi yoksa ilk geçerli URL. */
+export function pickImageUrl(images: RawImage[] | null | undefined, target = 300): string | null {
+  const list = (Array.isArray(images) ? images : []).filter((i): i is RawImage & { url: string } => Boolean(i && typeof i.url === 'string' && i.url.startsWith('https://')));
+  if (list.length === 0) return null;
+  const sized = list.filter((i) => typeof i.width === 'number' && i.width > 0);
+  if (sized.length === 0) return list[0].url;
+  return sized.reduce((best, i) => (Math.abs((i.width as number) - target) < Math.abs((best.width as number) - target) ? i : best)).url;
 }
 
 interface RawPlaylist {
@@ -33,6 +49,7 @@ interface RawPlaylist {
   owner: { id: string };
   items?: { total: number };
   tracks?: { total: number };
+  images?: RawImage[] | null;
 }
 
 function mapTrack(raw: RawTrack): Track {
@@ -42,6 +59,7 @@ function mapTrack(raw: RawTrack): Track {
     name: raw.name,
     artist: raw.artists.map((a) => a.name).join(', '),
     durationMs: raw.duration_ms,
+    imageUrl: pickImageUrl(raw.album?.images),
   };
 }
 
@@ -240,6 +258,7 @@ export class SpotifyApiClient {
         trackCount: pl.items?.total ?? pl.tracks?.total ?? 0,
         ownerId: pl.owner?.id ?? '',
         isWritable: !userId || pl.owner?.id === userId || Boolean(pl.collaborative),
+        imageUrl: pickImageUrl(pl.images),
       }));
     return { items, total: data.total ?? items.length };
   }
@@ -358,6 +377,7 @@ export class SpotifyApiClient {
       trackCount: 0,
       ownerId: data.owner?.id ?? this.currentUserId ?? '',
       isWritable: true,
+      imageUrl: pickImageUrl(data.images),
     };
   }
 

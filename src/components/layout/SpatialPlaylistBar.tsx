@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type WheelEvent } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, RotateCcw, Search, X } from 'lucide-react';
 import { useElementSize } from '../../hooks/useElementSize';
 import { orderPlaylists } from '../../lib/playlistOrder';
 import { playWheelTick } from '../../lib/tactileSound';
@@ -11,13 +11,26 @@ import { useCarouselMotion } from './useCarouselMotion';
 import { PlaylistContextMenu, type PlaylistMenuTarget } from './PlaylistContextMenu';
 import { PlaylistLayoutPicker } from './PlaylistLayoutPicker';
 import { PlaylistStageCard, type PlaylistCardVariant } from './PlaylistStageCard';
-import { usePlaylistSource } from './usePlaylistSource';
+import { usePlaylistSource, type PlaylistCardItem } from './usePlaylistSource';
+import { CoverPicker, type CoverTarget } from '../covers/CoverPicker';
+import { useResolvedCover } from '../covers/useResolvedCover';
+import { coverKeyFor } from '../../store/playlistCoverStore';
 
 const VARIANTS: Record<PlaylistBarMode, PlaylistCardVariant> = { showcase: 'shelf', compact: 'small', leftFlow: 'edge', rightFlow: 'edge', ring: 'ring' };
 
 function prefersReducedMotion(): boolean {
   if (typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true') return true;
   return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function toCoverTarget(item: PlaylistCardItem): CoverTarget {
+  return { coverKey: coverKeyFor(item), name: item.name, imageUrl: item.imageUrl, spotifyId: item.kind === 'spotify' ? item.id : undefined };
+}
+
+/** Seçici açıkken kapak önizlemesi için çözümlenmiş mevcut kapak. */
+function CoverPickerHost({ target, onClose }: { target: CoverTarget | null; onClose: () => void }) {
+  const current = useResolvedCover(target?.coverKey ?? '', target);
+  return <CoverPicker target={target} currentSrc={current} onClose={onClose} />;
 }
 
 export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}) {
@@ -46,6 +59,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<{ id: string; side: 'before' | 'after' } | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const [coverTarget, setCoverTarget] = useState<CoverTarget | null>(null);
   const wheelDelta = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const navIntent = useRef<'key' | 'scroll' | null>(null);
@@ -195,7 +209,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
           <div ref={listRef} role="list" aria-label="Çalma listeleri" data-orientation={isEdge ? 'vertical' : 'horizontal'}
             className={`tono-shelf-list tono-shelf-${variant} tono-shelf-${mode}`}>
             {ordered.map((item, index) => (
-              <div key={`${source}:${item.id}`} role="listitem" className="tono-pcard-slot">
+              <div key={`${source}:${item.id}`} role="listitem" className="tono-pcard-slot" data-variant={variant}>
                 <PlaylistStageCard item={item} index={index} variant={variant}
                   focused={item.id === focused?.id} playing={playingContext === item.uri} pinned={pinnedIds.includes(item.id)}
                   draggable={canReorder} dragging={dragId === item.id} dropSide={drop?.id === item.id ? drop.side : null}
@@ -211,6 +225,8 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
                   }}
                   onDrop={(e) => { e.preventDefault(); dropOn(item.id, sideFor(e)); }}
                   onDragEnd={clearDrag} />
+                <button type="button" className="tcv-edit" aria-label={`${item.name} kapağını değiştir`} title="Kapağı değiştir"
+                  onClick={() => setCoverTarget(toCoverTarget(item))}><ImagePlus strokeWidth={2.5} aria-hidden="true" /></button>
               </div>
             ))}
           </div>}
@@ -219,13 +235,16 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
         <button type="button" aria-label="Önceki çalma listesi" className="tono-stage-tool" onClick={() => step(-1)}><ChevronLeft className="h-3.5 w-3.5" /></button>
         <span className="min-w-0 truncate text-[10px] text-[var(--color-muted)]">{focusedIndex + 1} / {count} · {focused?.name}</span>
         <button type="button" aria-label="Sonraki çalma listesi" className="tono-stage-tool" onClick={() => step(1)}><ChevronRight className="h-3.5 w-3.5" /></button>
+        {focused && <button type="button" aria-label={`${focused.name} kapağını değiştir`} title="Kapağı değiştir" className="tono-stage-tool" onClick={() => setCoverTarget(toCoverTarget(focused))}><ImagePlus className="h-3.5 w-3.5" /></button>}
       </div>}
       <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
       <PlaylistContextMenu target={menu} onClose={() => setMenu(null)}
         onTogglePin={togglePin}
         onMoveToStart={(id) => moveTo(id, 0)}
         onMoveToEnd={(id) => moveTo(id, arrangedIds.length - 1)}
+        onChangeCover={(id) => { const item = items.find((p) => p.id === id); if (item) setCoverTarget(toCoverTarget(item)); }}
         onAccent={(id, accent) => setBadge(id, { glyph: badges[id]?.glyph ?? 'none', accent })} />
+      <CoverPickerHost target={coverTarget} onClose={() => setCoverTarget(null)} />
     </section>
   );
 }

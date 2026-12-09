@@ -33,6 +33,8 @@ export interface Track {
   folderId?: string | null;
   relativePath?: string;
   album?: string;
+  /** Spotify albüm görseli (~300px); yerel parçalarda yoktur. */
+  imageUrl?: string | null;
   tagsResolved?: boolean;
 }
 
@@ -62,6 +64,8 @@ export interface Playlist {
   trackCount: number;
   ownerId: string;
   isWritable: boolean;
+  /** Spotify liste görseli (~300px); yoksa null/undefined. */
+  imageUrl?: string | null;
 }
 
 export interface PlaybackState {
