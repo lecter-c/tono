@@ -12,6 +12,57 @@ export function isDocumentPipSupported(): boolean {
 
 const VOLUME_STEP = 0.05;
 
+const svg = (body: string) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+const ICON_PREV = svg('<path d="M19 5v14L9 12z" fill="currentColor"/><path d="M5 5v14"/>');
+const ICON_NEXT = svg('<path d="M5 5v14l10-7z" fill="currentColor"/><path d="M19 5v14"/>');
+const ICON_PLAY = svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>');
+const ICON_PAUSE = svg('<path d="M8 5v14M16 5v14" stroke-width="3.5"/>');
+const HEART_PATH = 'M12 20.5C5 15 3 11.6 3 8.7 3 6.2 4.9 4.5 7.1 4.5c1.9 0 3.7 1.1 4.9 3 1.2-1.9 3-3 4.9-3C19.1 4.5 21 6.2 21 8.7c0 2.9-2 6.3-9 11.8z';
+const ICON_HEART = svg(`<path d="${HEART_PATH}"/>`);
+const ICON_HEART_FILLED = svg(`<path d="${HEART_PATH}" fill="currentColor"/>`);
+
+export const MINI_PIP_CSS = `
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;}
+body{padding:10px 14px 14px 10px;background:var(--paper,#F3E9D2);color:var(--ink,#15120F);font-family:var(--font-ui,'Archivo Variable',Arial,sans-serif);font-weight:700;user-select:none;overflow:hidden;}
+.pip-card{height:100%;background:var(--paper-white,#FFFBF0);border:3px solid var(--ink,#15120F);border-radius:0;box-shadow:var(--sh-4,4px) var(--sh-4,4px) 0 var(--ink,#15120F);padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;}
+.pip-meta{min-width:0;}
+#pip-title{font-family:var(--font-comic,'Bangers',Impact,sans-serif);font-weight:400;font-size:20px;line-height:1.1;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pip-artist{font-family:var(--font-ui,'Archivo Variable',Arial,sans-serif);font-weight:700;font-size:12px;color:var(--ink,#15120F);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.pip-bar{height:8px;border:2px solid var(--ink,#15120F);border-radius:0;background:var(--paper,#F3E9D2);overflow:hidden;}
+#pip-progress{height:100%;width:0%;background:var(--c-yellow,#FFCC1A);}
+.pip-controls{display:flex;align-items:center;justify-content:center;gap:12px;}
+.pip-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;padding:0;background:var(--paper-white,#FFFBF0);color:var(--ink,#15120F);border:2px solid var(--ink,#15120F);border-radius:0;box-shadow:var(--sh-2,2px) var(--sh-2,2px) 0 var(--ink,#15120F);cursor:pointer;font:inherit;}
+.pip-btn:hover{background:var(--paper,#F3E9D2);}
+.pip-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink,#15120F);}
+.pip-btn:focus-visible{outline:3px solid var(--c-red,#E2402C);outline-offset:2px;}
+.pip-btn-play{width:48px;height:40px;background:var(--c-yellow,#FFCC1A);border-width:3px;box-shadow:var(--sh-3,3px) var(--sh-3,3px) 0 var(--ink,#15120F);}
+.pip-btn-play:hover{background:var(--c-yellow,#FFCC1A);}
+.pip-btn-play svg{width:24px;height:24px;}
+#pip-like[aria-pressed="true"]{color:var(--c-red,#E2402C);}
+`;
+
+export function buildMiniPipMarkup(): string {
+  return `
+    <div class="pip-card">
+      <div class="pip-meta">
+        <div id="pip-title">Parça seçilmedi</div>
+        <div id="pip-artist">—</div>
+      </div>
+      <div class="pip-bar"><div id="pip-progress"></div></div>
+      <div class="pip-controls">
+        <button id="pip-prev" class="pip-btn" aria-label="Önceki">${ICON_PREV}</button>
+        <button id="pip-play" class="pip-btn pip-btn-play" aria-label="Oynat / Duraklat">${ICON_PLAY}</button>
+        <button id="pip-next" class="pip-btn" aria-label="Sonraki">${ICON_NEXT}</button>
+        <button id="pip-like" class="pip-btn" aria-label="Beğen">${ICON_HEART}</button>
+      </div>
+    </div>
+  `;
+}
+
+
 let pendingOpen: Promise<boolean> | null = null;
 
 export function openMiniPipDeck(): Promise<boolean> {
@@ -45,6 +96,19 @@ async function openMiniPipDeckInner(): Promise<boolean> {
     ['--color-muted', '#7b8aa6'],
     ['--color-accent', '#38bdf8'],
     ['--color-border', '#232e46'],
+    ['--paper', '#F3E9D2'],
+    ['--paper-white', '#FFFBF0'],
+    ['--ink', '#15120F'],
+    ['--line', '#15120F'],
+    ['--c-yellow', '#FFCC1A'],
+    ['--c-red', '#E2402C'],
+    ['--font-comic', "'Bangers', Impact, sans-serif"],
+    ['--font-ui', "'Archivo Variable', Arial, sans-serif"],
+    ['--shadow-scale', '1'],
+    ['--sh-2', '2px'],
+    ['--sh-3', '3px'],
+    ['--sh-4', '4px'],
+    ['--sh-5', '5px'],
   ];
   const applyColors = () => {
     const rootStyle = getComputedStyle(document.documentElement);
@@ -54,25 +118,25 @@ async function openMiniPipDeckInner(): Promise<boolean> {
   };
   applyColors();
 
-  const btn = 'background:transparent;border:1px solid var(--color-border);color:var(--color-text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;';
-  doc.body.style.cssText = `margin:0;padding:12px;background:var(--color-bg);color:var(--color-text);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;justify-content:space-between;height:100vh;box-sizing:border-box;user-select:none;`;
-  doc.body.innerHTML = `
-    <div style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;justify-content:space-between;">
-      <div style="min-width:0;">
-        <div id="pip-title" style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Parça seçilmedi</div>
-        <div id="pip-artist" style="font-size:11px;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">—</div>
-      </div>
-      <div style="height:3px;border-radius:2px;background:var(--color-border);overflow:hidden;">
-        <div id="pip-progress" style="height:100%;width:0%;background:var(--color-accent);"></div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
-        <button id="pip-prev" aria-label="Önceki" style="${btn}">⏮</button>
-        <button id="pip-play" aria-label="Oynat / Duraklat" style="background:var(--color-accent);border:none;color:#000;border-radius:8px;padding:6px 18px;cursor:pointer;font-size:12px;font-weight:700;">▶</button>
-        <button id="pip-next" aria-label="Sonraki" style="${btn}">⏭</button>
-        <button id="pip-like" aria-label="Beğen" style="${btn}">♡</button>
-      </div>
-    </div>
-  `;
+  // The PiP document has its own <head>: copy the @font-face sources (Vite dev: <style>, build: <link>).
+  const fontNodes = document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]');
+  fontNodes.forEach((node) => {
+    if (node instanceof HTMLLinkElement) {
+      const link = doc.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = node.href;
+      doc.head.appendChild(link);
+    } else if ((node.textContent ?? '').includes('@font-face')) {
+      const style = doc.createElement('style');
+      style.textContent = node.textContent;
+      doc.head.appendChild(style);
+    }
+  });
+  const pipStyle = doc.createElement('style');
+  pipStyle.textContent = MINI_PIP_CSS;
+  doc.head.appendChild(pipStyle);
+
+  doc.body.innerHTML = buildMiniPipMarkup();
 
   const titleEl = doc.getElementById('pip-title');
   const artistEl = doc.getElementById('pip-artist');
@@ -88,7 +152,7 @@ async function openMiniPipDeckInner(): Promise<boolean> {
     const track = pb.currentTrack;
     if (titleEl) titleEl.textContent = track ? track.name : 'Parça seçilmedi';
     if (artistEl) artistEl.textContent = track ? track.artist : '—';
-    if (playBtn) playBtn.textContent = pb.isPlaying ? '⏸' : '▶';
+    if (playBtn) playBtn.innerHTML = pb.isPlaying ? ICON_PAUSE : ICON_PLAY;
     if (likeBtn) {
       const isLocalTrack = Boolean(track?.localUrl || track?.isLocal);
       const liked = track
@@ -96,7 +160,7 @@ async function openMiniPipDeckInner(): Promise<boolean> {
           ? st.localLikedIds.has(track.id)
           : st.savedTrackIds.has(track.id)
         : false;
-      likeBtn.textContent = liked ? '♥' : '♡';
+      likeBtn.innerHTML = liked ? ICON_HEART_FILLED : ICON_HEART;
       likeBtn.setAttribute('aria-pressed', String(liked));
     }
   };

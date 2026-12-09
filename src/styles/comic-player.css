@@ -285,7 +285,7 @@
   box-sizing: border-box;
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
   pointer-events: none;
 }
 
@@ -373,11 +373,11 @@
 
 :root:root:root:root .cp-key:hover:not(:disabled) {
   transform: translate(-1px, -1px) rotate(-1deg);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root:root:root .cp-key--play:hover:not(:disabled) {
-  box-shadow: 7px 7px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-7) var(--sh-7) 0 var(--line, var(--ink));
 }
 
 :root:root:root:root .cp-key:active:not(:disabled) {
@@ -527,7 +527,7 @@
   box-sizing: border-box;
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   border-radius: 0;
 }
 
@@ -687,7 +687,7 @@
 
 :root .cp-btn:hover:not(:disabled) {
   transform: translate(-1px, -1px) rotate(-1deg);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root .cp-btn:active:not(:disabled) {
@@ -826,7 +826,7 @@
   padding: 8px 2px;
   background: var(--color-surface-elevated);
   border: var(--ink-w-thin) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root .cp-band--pre {
@@ -879,7 +879,7 @@
   background: var(--color-accent);
   border: var(--ink-w) solid var(--line, var(--ink));
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root input.cp-vslider::-moz-range-thumb {
@@ -888,7 +888,7 @@
   background: var(--color-accent);
   border: var(--ink-w) solid var(--line, var(--ink));
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root input.cp-vslider:focus-visible {
@@ -930,7 +930,7 @@
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root input.cp-hslider::-moz-range-thumb {
@@ -939,7 +939,7 @@
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root input.cp-hslider:focus-visible {
@@ -1070,14 +1070,14 @@
 }
 
 :root .cp-device__item:hover:not(:disabled) {
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
 }
 
 :root .cp-device__item[data-active] {
   background: var(--c-yellow);
   color: var(--ink);
   border-width: var(--ink-w);
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
 }
 
 :root .cp-device__item:disabled {
@@ -1379,7 +1379,7 @@
 
   :root .cp-dock .cp-art .comic-cover-frame {
     border-width: 2px;
-    box-shadow: 2px 2px 0 var(--line, var(--ink));
+    box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   }
 
   :root .cp-dock .cp-readout .cp-title {
@@ -1403,7 +1403,7 @@
     width: 14px;
     height: 20px;
     margin: -10px 0 0 -7px;
-    box-shadow: 2px 2px 0 var(--line, var(--ink));
+    box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   }
 
   :root .cp-dock .cp-time {

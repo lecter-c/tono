@@ -225,7 +225,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--cl-edge);
-  box-shadow: 4px 4px 0 var(--cl-edge);
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--cl-edge);
   transform: rotate(-1.2deg) skewX(-3deg);
 }
 
@@ -292,7 +292,7 @@
 }
 
 :root:root .cl-tool:active:not(:disabled) {
-  box-shadow: inset 3px 3px 0 var(--cl-edge);
+  box-shadow: inset var(--sh-3) var(--sh-3) 0 var(--cl-edge);
 }
 
 :root:root .cl-tool:focus-visible {
@@ -534,7 +534,7 @@
   color: var(--paper-white);
   background: color-mix(in srgb, var(--c-red) 82%, var(--ink));
   border: var(--ink-w-thin) solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
   transform: rotate(-3deg);
 }
 
@@ -569,7 +569,7 @@
   color: var(--ink);
   border-color: var(--cl-edge);
   transform: rotate(-1deg);
-  box-shadow: 2px 2px 0 var(--cl-edge);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--cl-edge);
 }
 
 :root:root .cl-act:active:not(:disabled) {
@@ -964,7 +964,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--cl-edge);
-  box-shadow: 4px 4px 0 var(--cl-edge);
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--cl-edge);
   transform: rotate(-2deg) skewX(-3deg);
 }
 
@@ -984,7 +984,7 @@
 
 :root:root .cl-close:hover {
   transform: rotate(-1deg);
-  box-shadow: 4px 4px 0 var(--cl-edge);
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--cl-edge);
 }
 
 :root:root .cl-close:active {
@@ -1116,7 +1116,7 @@
   color: var(--paper-white);
   background: var(--c-red);
   border: var(--ink-w-thin) solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
   transform: rotate(-2deg);
 }
 
@@ -1246,7 +1246,7 @@
   }
   .cl-title__band {
     padding: 2px 14px 1px;
-    box-shadow: 3px 3px 0 var(--cl-edge);
+    box-shadow: var(--sh-3) var(--sh-3) 0 var(--cl-edge);
   }
   .cl-count {
     font-size: 0.85rem;
@@ -1345,7 +1345,7 @@
 
   .cl-head__cover .comic-cover-frame {
     border-width: 2px;
-    box-shadow: 2px 2px 0 var(--cl-edge);
+    box-shadow: var(--sh-2) var(--sh-2) 0 var(--cl-edge);
   }
 
   :root:root .cl-title {
@@ -1353,7 +1353,7 @@
   }
 
   .cl-title__band {
-    box-shadow: 3px 3px 0 var(--cl-edge);
+    box-shadow: var(--sh-3) var(--sh-3) 0 var(--cl-edge);
   }
 
   .cl-count {

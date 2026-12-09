@@ -119,7 +119,7 @@
   z-index: 0;
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
   transform: rotate(-1.6deg);
 }
 
@@ -162,7 +162,7 @@
   color: var(--ink);
   background: var(--c-red);
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root .tm-close:active {
@@ -281,7 +281,7 @@
 
 :root:root .tm-btn:hover:not(:disabled) {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root .tm-btn:active:not(:disabled) {
@@ -368,7 +368,7 @@
 :root:root:root .tm-head__tools .tk-icon[data-variant='ghost']:hover:not(:disabled) {
   --tk-bg: var(--c-yellow);
   color: var(--ink);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 /* Basit / Gelişmiş: belirgin segment tuşu */
@@ -618,7 +618,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border: var(--ink-w-thin) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   transform: rotate(-2deg);
 }
 
@@ -691,7 +691,7 @@
   background: var(--tm-bg);
   border: var(--ink-w) solid var(--line, var(--ink));
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   cursor: grab;
 }
 
@@ -755,7 +755,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border-width: var(--ink-w);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 /* Genel: stüdyodaki eski seçili/segment/swatch biçimleri */
@@ -781,7 +781,7 @@
 }
 
 :root .tm-studio button[class*='rounded-lg'] {
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root .tm-studio button[aria-label^='Vurgu rengi'] {
@@ -789,7 +789,7 @@
   height: 28px;
   border-width: var(--ink-w);
   border-radius: 0;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root .tm-studio button[aria-label^='Vurgu rengi'][aria-pressed='true'] {
@@ -828,7 +828,7 @@
 
 :root:root .tm-pick:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root .tm-pick:active {
@@ -842,7 +842,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border-width: var(--ink-w-bold);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 .tm-pick__name {
@@ -895,7 +895,7 @@
   padding: 1px 7px 2px;
   font-size: 10px;
   clip-path: none;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
 }
 
 .tm-chosen .comic-sticker__peel,
@@ -957,7 +957,7 @@
   color: var(--tm-fg);
   background: var(--tm-bg);
   border: var(--ink-w-thin) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   cursor: pointer;
 }
 
@@ -1032,7 +1032,7 @@
 
 :root:root .tg-card__btn:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root .tg-card__btn:active {
@@ -1045,7 +1045,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border-width: var(--ink-w-bold);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 :root:root .tg-card[data-active][data-size='big'] .tg-card__btn {
@@ -1462,7 +1462,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   border: var(--ink-w) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 .tm-step:nth-child(2) .tm-step__num {

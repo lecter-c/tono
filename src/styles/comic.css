@@ -31,6 +31,15 @@
   --shadow-hard-sm: calc(3px * var(--shadow-scale)) calc(3px * var(--shadow-scale)) 0 var(--line, var(--ink));
   --shadow-hard: calc(5px * var(--shadow-scale)) calc(5px * var(--shadow-scale)) 0 var(--line, var(--ink));
   --shadow-hard-lg: calc(8px * var(--shadow-scale)) calc(8px * var(--shadow-scale)) 0 var(--line, var(--ink));
+  /* Ölçek duyarlı ofset token'ları: --sh-N = N px × --shadow-scale */
+  --sh-1: calc(1px * var(--shadow-scale));
+  --sh-2: calc(2px * var(--shadow-scale));
+  --sh-3: calc(3px * var(--shadow-scale));
+  --sh-4: calc(4px * var(--shadow-scale));
+  --sh-5: calc(5px * var(--shadow-scale));
+  --sh-6: calc(6px * var(--shadow-scale));
+  --sh-7: calc(7px * var(--shadow-scale));
+  --sh-8: calc(8px * var(--shadow-scale));
 
   --font-comic: "Bangers", "Impact", "Arial Narrow Bold", system-ui, sans-serif;
   --font-ui: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -397,12 +406,12 @@ body {
   background-color: var(--color-surface-elevated);
   border: var(--ink-w-thin) solid var(--line, var(--ink));
   border-radius: 3px !important;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root:root .uiverse-toggle[data-state='checked'] {
   background-color: var(--color-accent);
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 :root:root .uiverse-toggle > span {
@@ -429,7 +438,7 @@ svg.lucide[class*='size-3'] {
   letter-spacing: 0.02em;
   line-height: 1.05;
   -webkit-text-stroke: 0;
-  text-shadow: 2px 2px 0 var(--comic-shadow, var(--color-accent-2, var(--c-yellow)));
+  text-shadow: var(--sh-2) var(--sh-2) 0 var(--comic-shadow, var(--color-accent-2, var(--c-yellow)));
 }
 
 .comic-kicker {

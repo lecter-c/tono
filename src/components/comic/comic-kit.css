@@ -25,7 +25,7 @@
 
 .comic-sticker {
   position: relative; display: inline-block; padding: 4px 12px 5px; color: var(--ink, #15120F);
-  border: 2px solid var(--line, var(--ink, #15120F)); box-shadow: 3px 3px 0 var(--ink, #15120F);
+  border: 2px solid var(--line, var(--ink, #15120F)); box-shadow: var(--sh-3) var(--sh-3) 0 var(--ink, #15120F);
   font-family: var(--font-ui, 'Archivo', sans-serif); font-weight: 800; text-transform: uppercase;
   letter-spacing: 0.04em; font-size: 0.8rem; line-height: 1.2; border-radius: 3px 6px 3px 5px;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
@@ -57,7 +57,7 @@
 }
 .comic-cover-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (prefers-reduced-motion: no-preference) {
-  .comic-cover-frame:hover { transform: rotate(-1deg); box-shadow: 8px 8px 0 var(--ink, #15120F); }
+  .comic-cover-frame:hover { transform: rotate(-1deg); box-shadow: var(--sh-8) var(--sh-8) 0 var(--ink, #15120F); }
 }
 @media (prefers-reduced-motion: reduce) {
   .comic-cover-frame { transition: none; }

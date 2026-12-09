@@ -49,7 +49,7 @@
   inset: 4px 0 -1px 0;
   background: var(--c-yellow);
   border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
   transform: rotate(-2deg) translate(2px, 2px);
   z-index: 0;
 }
@@ -63,7 +63,7 @@
   letter-spacing: 0.04em;
   color: var(--ink);
   -webkit-text-stroke: 0;
-  text-shadow: 2px 2px 0 var(--c-red);
+  text-shadow: var(--sh-2) var(--sh-2) 0 var(--c-red);
 }
 
 .comic-brand__word > span {
@@ -80,7 +80,7 @@
 .comic-brand__issue .comic-sticker {
   font-size: 0.62rem;
   padding: 2px 18px 3px 8px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
 }
 
 /* Bağlantı noktası: düz, konturlu */
@@ -105,7 +105,7 @@
   height: 14px;
   border-radius: 50%;
   border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   transition: transform 90ms ease-out;
 }
 
@@ -298,13 +298,13 @@
   color: var(--ink);
   font-weight: 800;
   font-size: 11px;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   transition: transform 90ms ease-out, box-shadow 90ms ease-out;
 }
 
 .comic-caption__btn:hover {
   transform: translate(-1px, -1px) rotate(-1deg);
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
 }
 
 .comic-caption__btn:active {
@@ -421,13 +421,13 @@
   border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
   background: var(--paper-white);
   color: var(--ink);
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
   transition: transform 90ms ease-out, box-shadow 90ms ease-out;
 }
 
 .comic-hello__close:hover {
   transform: translate(-1px, -1px) rotate(-3deg);
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
 }
 
 .comic-hello__close:active {
@@ -563,7 +563,7 @@
 
 .comic-keys-toggle:hover {
   transform: translate(-1px, -1px) rotate(-1deg);
-  box-shadow: 4px 4px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-4) var(--sh-4) 0 var(--line, var(--ink));
 }
 
 .comic-keys-toggle:active {
@@ -739,7 +739,7 @@
   width: 30px;
   height: 30px;
   border-width: var(--ink-w, 3px);
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
 
 @media (max-width: 639px) {
@@ -795,7 +795,7 @@
   background: var(--c-yellow);
   color: var(--ink);
   border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
-  box-shadow: 3px 3px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
   font-family: var(--font-ui);
   font-weight: 800;
   font-size: 12px;
@@ -824,5 +824,5 @@
 .comic-headline .comic-caption__btn {
   min-height: 22px;
   width: 24px;
-  box-shadow: 2px 2px 0 var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
 }
