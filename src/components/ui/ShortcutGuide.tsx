@@ -3,6 +3,7 @@ import { PLAYBACK_SHORTCUT_COUNT, SHORTCUTS } from '../../lib/shortcuts';
 import { useThemeStore } from '../../store/themeStore';
 import { InkRule } from '../comic';
 import '../../styles/comic-shell.css';
+import '../../styles/comic-keys.css';
 
 interface ShortcutGuideProps {
   expanded: boolean;
@@ -16,7 +17,7 @@ const PANEL_SHORTCUTS = SHORTCUTS.slice(PLAYBACK_SHORTCUT_COUNT);
 function ShortcutList({ title, items }: { title: string; items: typeof SHORTCUTS }) {
   return (
     <div>
-      <div className="comic-kicker">{title}</div>
+      <div className="comic-kicker comic-keys__col-title">{title}</div>
       {items.map((item) => (
         <div key={item.keys} className="comic-keys__row">
           <span>{item.label}</span>
@@ -34,7 +35,7 @@ export function ShortcutGuide({ expanded, onToggleExpanded, hiddenByOverlay = fa
   return (
     <aside
       aria-label="Klavye Kısayolları Rehberi"
-      className="fixed bottom-3 left-3 z-30 hidden max-w-[92vw] flex-col items-start gap-3 md:flex"
+      className="comic-keys-drawer fixed right-3 z-30 hidden max-w-[92vw] flex-col items-end gap-3 md:flex"
     >
       {expanded && (
         <div className="comic-keys">

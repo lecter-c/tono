@@ -156,7 +156,9 @@ export function TransportDock({
           <Slider.Track className="cp-vol__track">
             <Slider.Range className="cp-vol__range" />
           </Slider.Track>
-          <Slider.Thumb className="cp-vol__thumb" />
+          <Slider.Thumb className="cp-vol__thumb" aria-label="Ses">
+            <span className="cp-vol__tip" aria-hidden="true">{muted ? 0 : Math.round(volume * 100)}%</span>
+          </Slider.Thumb>
         </Slider.Root>
       </div>
   );

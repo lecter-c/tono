@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, Check, Heart, ListPlus, Play, Trash2 } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
@@ -13,6 +13,8 @@ interface TrackListProps {
   contextUri: string | null;
   emptyText: string;
   emptyArt?: boolean;
+  /** Boş durum sanat alanının altında gösterilen eylem düğmeleri. */
+  emptyActions?: ReactNode;
   scrollSignal?: number;
   selectedIds?: Set<string>;
   onToggleSelect?: (trackId: string) => void;
@@ -52,6 +54,7 @@ export function TrackList({
   contextUri,
   emptyText,
   emptyArt = false,
+  emptyActions,
   scrollSignal = 0,
   selectedIds,
   onToggleSelect,
@@ -258,6 +261,7 @@ export function TrackList({
           </svg>
           <p className="cl-empty__says comic-title">HENÜZ KAYIT YOK!</p>
           <p className="cl-empty__text">{emptyText}</p>
+          {emptyActions && <div className="cl-empty__actions">{emptyActions}</div>}
         </div>
       );
     }

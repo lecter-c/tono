@@ -23,15 +23,16 @@
 
 :root[data-tone='dark'] .paper-bg,
 :root[data-tone='oled'] .paper-bg {
-  --pb-kraft: #4a3820;
+  /* Koyu tonda kahverengi karton değil: zemin renginden türer (Gece/Manga'da gri, Mocha'da kahve). */
+  --pb-kraft: color-mix(in srgb, var(--color-bg) 80%, var(--line, var(--color-text)));
   --pb-kraft-fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cpath d='M106 269Q108 272 110 275M186 217Q183 222 181 224M288 6Q290 2 292 -2M231 220Q227 218 220 218M113 137Q108 136 105 133M142 270Q144 265 142 263M76 120Q74 116 71 114M252 100Q258 100 264 98M119 226Q126 225 132 224M52 139Q57 134 62 130M175 20Q173 20 166 24M127 87Q123 89 116 95M238 239Q233 236 232 230M4 111Q6 112 13 109M203 48Q207 52 212 55M268 26Q275 27 282 29' fill='none' stroke='%23e6c896' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
   --pb-kraft-speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.03 0 0 0 0 0.01 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pb-kraft-speck2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0 0.55 0.5 0 0 0 -0.26'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pb-news: #2b2823;
   --pb-news-rule: 243, 233, 210;
-  --pb-sheet-1: #3a342b;
-  --pb-sheet-2: #54402a;
-  --pb-sheet-3: #26231f;
+  --pb-sheet-1: color-mix(in srgb, var(--color-bg) 80%, var(--line, var(--color-text)));
+  --pb-sheet-2: color-mix(in srgb, var(--color-bg) 74%, var(--line, var(--color-text)));
+  --pb-sheet-3: color-mix(in srgb, var(--color-bg) 86%, var(--line, var(--color-text)));
 }
 
 /* ---- kraft: yönsüz ince gürültü + seyrek kısa lifler (ahşap damarı yok) ---- */

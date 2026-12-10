@@ -120,12 +120,12 @@ export function LocalCatalogSidebar({ smartLongOnly, onToggleSmartLong }: LocalC
         <button type="button" onClick={() => setLocalCatalogFilter('all')} data-active={localCatalogFilter === 'all' && !smartLongOnly ? 'true' : undefined}
           className="cl-nav flex items-center justify-between px-2.5 py-1.5 text-left">
           <span>Tüm Parçalar</span>
-          <span className="cl-nav__count tabular-nums">{localTracks.length}</span>
+          <span className="cl-nav__count cl-nav__badge tabular-nums">{localTracks.length}</span>
         </button>
         <button type="button" onClick={() => setLocalCatalogFilter('liked')} data-active={localCatalogFilter === 'liked' ? 'true' : undefined}
           className="cl-nav flex items-center justify-between px-2.5 py-1.5 text-left">
           <span className="flex items-center gap-1.5"><Heart className="h-3.5 w-3.5" /> Beğenilenler</span>
-          <span className="cl-nav__count tabular-nums">{localLikedIds.size}</span>
+          <span className="cl-nav__count cl-nav__badge tabular-nums">{localLikedIds.size}</span>
         </button>
         <button type="button" onClick={onToggleSmartLong} data-active={smartLongOnly ? 'true' : undefined}
           className="cl-nav flex items-center justify-between px-2.5 py-1.5 text-left">

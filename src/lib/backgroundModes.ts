@@ -16,9 +16,9 @@ export const PAPER_BG_MODES: readonly PaperBackgroundMode[] = [
 export const PAPER_BG_LABELS: Record<PaperBackgroundMode, string> = {
   paper: 'Kâğıt (Zine)',
   kraft: 'Kraft Karton',
-  newsprint: 'Gazete Kağıdı',
+  newsprint: 'Gazete Kâğıdı',
   halftoneDrift: 'Kayan Tram',
-  tornLayers: 'Yırtık Kağıt',
+  tornLayers: 'Yırtık Kâğıt',
   inkSplatter: 'Mürekkep Lekesi',
   speedLines: 'Hız Çizgileri',
   confetti: 'Kâğıt Konfeti',

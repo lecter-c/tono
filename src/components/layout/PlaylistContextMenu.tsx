@@ -37,13 +37,15 @@ export function PlaylistContextMenu({ target, onClose, onTogglePin, onMoveToStar
       <Popover.Portal>
         <Popover.Content ref={content} role="menu" aria-label={`${target.name} işlemleri`} align="start" sideOffset={4} onKeyDown={onKeyDown} className="tono-context-menu"
           onOpenAutoFocus={(e) => { e.preventDefault(); content.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus(); }}>
+          <div className="tono-context-head" aria-hidden="true" title={target.name}>{target.name}</div>
           <button type="button" role="menuitem" onClick={run(() => onTogglePin(target.id))}>
-            {target.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+            {target.pinned ? <PinOff className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> : <Pin className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
             {target.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}
           </button>
-          <button type="button" role="menuitem" onClick={run(() => onMoveToStart(target.id))}><ArrowUpToLine className="h-3.5 w-3.5" />Başa taşı</button>
-          <button type="button" role="menuitem" onClick={run(() => onMoveToEnd(target.id))}><ArrowDownToLine className="h-3.5 w-3.5" />Sona taşı</button>
-          {onChangeCover && <button type="button" role="menuitem" onClick={run(() => onChangeCover(target.id))}><ImagePlus className="h-3.5 w-3.5" />Kapağı değiştir…</button>}
+          <button type="button" role="menuitem" onClick={run(() => onMoveToStart(target.id))}><ArrowUpToLine className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />Başa taşı</button>
+          <button type="button" role="menuitem" onClick={run(() => onMoveToEnd(target.id))}><ArrowDownToLine className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />Sona taşı</button>
+          {onChangeCover && <button type="button" role="menuitem" onClick={run(() => onChangeCover(target.id))}><ImagePlus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />Kapağı değiştir…</button>}
+          <div className="tono-context-sep" role="separator" aria-hidden="true" />
           <div className="tono-context-label" id="tono-cover-color-label">Kapak rengi</div>
           <div className="tono-context-swatches" role="group" aria-labelledby="tono-cover-color-label">
             {COVER_COLORS.map((color, i) => (

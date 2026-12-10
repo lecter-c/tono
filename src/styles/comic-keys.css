@@ -1,0 +1,50 @@
+/* Tur 14H: kısayol paneli sağ üstten kayan çekmece (dock'u örtmez). comic-shell.css'i geçersiz kılar. */
+:root .comic-keys-drawer {
+  top: 96px;
+  bottom: auto;
+  left: auto;
+}
+
+:root:root .comic-keys {
+  width: min(580px, 92vw);
+  max-height: calc(100dvh - 96px - 200px);
+  overflow-y: auto;
+  transform: none;
+  animation: comic-keys-slide 180ms steps(4) both;
+}
+
+@keyframes comic-keys-slide {
+  from { transform: translateX(110%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root .comic-keys { animation: none; }
+}
+
+:root[data-reduce-motion='true'] .comic-keys { animation: none; }
+
+:root:root .comic-keys__grid {
+  align-items: start;
+  grid-template-rows: auto;
+}
+
+:root:root .comic-keys__col-title {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+
+:root:root .comic-keys__row {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+:root:root .comic-keys .comic-keycap {
+  min-width: 28px;
+  font-size: 12px;
+}

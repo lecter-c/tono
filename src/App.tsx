@@ -9,7 +9,7 @@ import { TransportDock } from './components/player/TransportDock';
 import { SpotifyConnectModal } from './components/spotify/SpotifyConnectModal';
 import { DiagnosticsModal } from './components/ui/DiagnosticsModal';
 import { ShortcutGuide } from './components/ui/ShortcutGuide';
-import { ToastBanner, ToastStack } from './components/ui/Toast';
+import { OfflineBand, ToastBanner, ToastStack } from './components/ui/Toast';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { initMediaSessionHandlers, syncMediaSessionState } from './lib/mediaSessionBridge';
 import { acquirePlaybackOwnerLock } from './lib/tabCoordinator';
@@ -55,6 +55,22 @@ let windowStartupChecked = false;
 let windowStartupMounts = 0;
 const windowStartupTimers = new Set<number>();
 let windowStartupCancelled = false;
+
+const OWNER_ELSEWHERE_MESSAGE = 'Tono başka bir pencerede aktif; bu pencere kumanda modunda.';
+/** Kilit StrictMode çift bağlanmasında geç gelebilir; bant ancak bu süreden sonra gösterilir. */
+const OWNER_GRACE_MS = 300;
+
+function dismissOwnerElsewhereToast() {
+  const st = usePlayerStore.getState();
+  st.toasts.filter((t) => t.message === OWNER_ELSEWHERE_MESSAGE).forEach((t) => st.dismissToast(t.id));
+}
+
+function focusPlayerControl() {
+  const el =
+    document.querySelector<HTMLElement>('.cp-key--play') ??
+    document.querySelector<HTMLElement>('[data-testid="flat-transport"] button');
+  el?.focus();
+}
 
 const DROP_LABELS: Record<ListDockPosition, string> = {
   top: 'Oynatıcı altta · liste üstte',
@@ -180,6 +196,13 @@ export default function App() {
       onSeekTo: (ms) => void usePlayerStore.getState().seekTo(ms),
     });
     let stopBridge: () => void = () => {};
+    let ownerNoticeTimer: number | null = null;
+    const clearOwnerNoticeTimer = () => {
+      if (ownerNoticeTimer !== null) {
+        window.clearTimeout(ownerNoticeTimer);
+        ownerNoticeTimer = null;
+      }
+    };
     const releaseTabLock = acquirePlaybackOwnerLock((isOwner) => {
       setIsPlaybackOwner(isOwner);
       // Only the playback-owner window listens to tray/hotkey commands, so a
@@ -188,10 +211,14 @@ export default function App() {
         stopBridge();
         stopBridge = startLauncherBridge();
       }
-      if (!isOwner) {
-        usePlayerStore
-          .getState()
-          .pushToast('Tono başka bir pencerede aktif; bu pencere kumanda modunda.', 'info');
+      if (isOwner) {
+        clearOwnerNoticeTimer();
+        dismissOwnerElsewhereToast();
+      } else if (ownerNoticeTimer === null) {
+        ownerNoticeTimer = window.setTimeout(() => {
+          ownerNoticeTimer = null;
+          usePlayerStore.getState().pushToast(OWNER_ELSEWHERE_MESSAGE, 'info');
+        }, OWNER_GRACE_MS);
       }
     });
 
@@ -204,6 +231,7 @@ export default function App() {
       stopBridge();
       cleanMediaHandlers();
       releaseTabLock();
+      clearOwnerNoticeTimer();
     };
   }, []);
 
@@ -458,6 +486,16 @@ export default function App() {
 
   return (
     <div className="relative flex h-full w-full flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      <a
+        href="#tono-player"
+        className="comic-skip"
+        onClick={(e) => {
+          e.preventDefault();
+          focusPlayerControl();
+        }}
+      >
+        Oynatıcıya atla
+      </a>
       <AmbientBackground zenMode={zenMode} />
 
       {zenMode ? (
@@ -489,6 +527,7 @@ export default function App() {
           />
         )}
         <ToastBanner />
+        <OfflineBand />
         <SuccessorBanner />
         <GettingStartedCard onOpenConnect={() => setConnectOpen(true)} />
 
@@ -553,7 +592,7 @@ export default function App() {
         onToggleExpanded={toggleShortcutGuide}
         hiddenByOverlay={paletteOpen}
       />
-      <ToastStack onOpenQueue={() => setQueueOpen(true)} />
+      <ToastStack onOpenQueue={() => setQueueOpen(true)} onReconnect={() => setConnectOpen(true)} />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { Button, IconButton } from '../ui/kit';
 import { ThemeGallery } from '../ui/ThemeGallery';
 import { Sticker } from '../comic';
 import '../../styles/comic-shell.css';
+import '../../styles/comic-topbar.css';
 
 const BRAND_LETTERS = ['T', 'O', 'N', 'O'];
 const BRAND_TILTS = [-3, 2, -2, 3];
@@ -111,12 +112,19 @@ export function TopBar({
   };
 
   const activePresetId = useThemeStore((s) => s.activePresetId);
+  const basePresetId = useThemeStore((s) => s.basePresetId);
+  const revertToBasePreset = useThemeStore((s) => s.revertToBasePreset);
+  const saveCustomPreset = useThemeStore((s) => s.saveCustomPreset);
   const customPresets = useThemeStore((s) => s.customPresets);
   const currentColors = useThemeStore((s) => s.theme.colors);
   const animatedBorder = useThemeStore((s) => s.theme.surface.animatedBorder);
 
   const allPresets = [...BUILT_IN_PRESETS, ...customPresets];
   const activePreset = allPresets.find((p) => p.id === activePresetId);
+  // Hazır tema sonradan elle değiştirildiyse: "<Preset adı> +" (türediği tema bilinir).
+  const basePreset = !activePreset && basePresetId ? allPresets.find((p) => p.id === basePresetId) : undefined;
+  const themeLabel = activePreset ? activePreset.name : basePreset ? basePreset.name : 'Özel';
+  const themeModified = Boolean(basePreset);
 
   const hasSpotify = sessionMode === 'spotify' || mode === 'spotify';
   const isLive = hasSpotify && sdkReady && !needsReconnect;
@@ -243,8 +251,13 @@ export function TopBar({
                 <span className="h-2 w-2 rounded-full border border-[var(--color-border)]" style={{ backgroundColor: currentColors.accent }} />
                 <span className="h-2 w-2 rounded-full border border-[var(--color-border)]" style={{ backgroundColor: currentColors.accentSecondary }} />
               </span>
-              <span className="hidden max-w-[118px] truncate sm:inline">
-                {activePreset ? activePreset.name : 'Özel'}
+              <span className="hidden min-w-0 items-baseline gap-0.5 sm:inline-flex">
+                <span className="max-w-[118px] truncate">{themeLabel}</span>
+                {themeModified && (
+                  <span className="shrink-0 font-bold" title="Hazır tema elle değiştirildi">
+                    +
+                  </span>
+                )}
               </span>
               <ChevronDown className="h-3 w-3 text-[var(--color-muted)]" />
             </Button>
@@ -265,6 +278,36 @@ export function TopBar({
                   {allPresets.length} tema
                 </span>
               </div>
+              {!activePreset && (
+                <div className="topbar-theme-actions" data-testid="topbar-theme-actions">
+                  <span className="topbar-theme-actions__note">
+                    {basePreset ? `${basePreset.name} elle değiştirildi.` : 'Özel tema kullanıyorsun.'}
+                  </span>
+                  {basePreset && (
+                    <button
+                      type="button"
+                      className="topbar-theme-actions__btn"
+                      onClick={() => {
+                        revertToBasePreset();
+                        setThemeOpen(false);
+                      }}
+                    >
+                      Presete dön
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="topbar-theme-actions__btn"
+                    onClick={() => {
+                      const saved = saveCustomPreset(basePreset ? `${basePreset.name} (özel)` : '');
+                      pushToast(`"${saved.name}" kaydedildi.`, 'success');
+                      setThemeOpen(false);
+                    }}
+                  >
+                    Kaydet
+                  </button>
+                </div>
+              )}
               <ThemeGallery onSelect={() => setThemeOpen(false)} />
             </Popover.Content>
           </Popover.Portal>
@@ -276,9 +319,10 @@ export function TopBar({
           <Popover.Trigger asChild>
             <IconButton
               label="Araçlar"
-              title="Araçlar (Yerel Ses, PiP, Komut Paleti, MIDI)"
+              title="Araçlar (Yerel Kütüphane, PiP, Komut Paleti, MIDI)"
               size="sm"
-              style={activeView === 'local' ? ({ '--tk-fg': 'var(--color-accent)' } as CSSProperties) : undefined}
+              className="comic-topbar-tools"
+              data-active={activeView === 'local' ? 'true' : undefined}
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={2.5} />
             </IconButton>
@@ -327,7 +371,7 @@ export function TopBar({
               >
                 <span className="flex items-center gap-2">
                   <FileAudio className="h-4 w-4" strokeWidth={2.5} />
-                  Yerel Ses (FFT)
+                  Yerel Kütüphane
                 </span>
               </button>
 

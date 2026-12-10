@@ -29,6 +29,15 @@ describe('TransportDock', () => {
     expect(screen.getByLabelText('Ses Seviyesi')).toBeInTheDocument();
   });
 
+  it('ses kaydırıcısının tutamacı "Ses" adıyla slider rolünde', () => {
+    act(() => {
+      useThemeStore.getState().setDesign({ material: 'flat' });
+    });
+    render(<TransportDock />);
+    const sliders = screen.getAllByRole('slider', { name: 'Ses' });
+    expect(sliders.length).toBeGreaterThan(0);
+  });
+
   it('yan modda büyük başlık bölgesi, FlatTransport ve kuyruk varken Sıradaki bölümü görünür', () => {
     act(() => {
       useThemeStore.getState().setDesign({ material: 'flat' });

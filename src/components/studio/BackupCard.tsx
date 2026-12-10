@@ -47,7 +47,7 @@ export function BackupCard({ searchQuery }: { searchQuery: string }) {
 
   return (
     <StudioCard title="Yedekle & Geri Yükle" defaultOpen={false} searchQuery={searchQuery} keywords="yedek backup geri yükle içe aktar dışa aktar">
-      <p className="text-[11px] text-[var(--color-muted)]">Temalar, ayarlar, EQ, geçmiş ve yerel liste düzenin tek dosyada. Ses dosyaları ve Spotify girişin yedeğe dahil değil.</p>
+      <p className="text-xs text-[var(--color-muted)]">Temalar, ayarlar, EQ, geçmiş ve yerel liste düzenin tek dosyada. Ses dosyaları ve Spotify girişin yedeğe dahil değil.</p>
       <div className="flex gap-1.5">
         <Button size="sm" className="flex-1" icon={<Download className="h-3.5 w-3.5" />} onClick={() => void handleDownload()}>
           Yedeği indir

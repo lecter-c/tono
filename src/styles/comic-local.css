@@ -1,0 +1,270 @@
+/* ============================================================================
+   TONO — Yerel katalog (Tur 14): boş durum, kenar çubuğu çipleri, araç çubuğu.
+   comic-library.css'ten sonra yüklenir; yalnız yerel katalog seçicileri.
+   Gölge yalnız var(--sh-N) / var(--shadow-hard*) ile.
+   ============================================================================ */
+
+/* ---------- Boş durum: kaydırılabilir, CTA'lar içinde ---------- */
+.cl-empty--art {
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: flex-start;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.cl-empty--art > :first-child {
+  margin-top: auto;
+}
+
+.cl-empty--art > :last-child {
+  margin-bottom: auto;
+}
+
+.cl-empty--art .cl-empty__text {
+  text-align: center;
+  font-size: 14px;
+}
+
+.cl-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cl-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  font-family: var(--font-comic);
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper-white);
+  border: var(--ink-w) solid var(--cl-edge);
+  box-shadow: var(--shadow-hard-sm);
+  cursor: pointer;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.cl-empty-btn--hot {
+  background: var(--c-yellow);
+}
+
+.cl-empty-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(-1deg);
+  box-shadow: var(--shadow-hard);
+}
+
+.cl-empty-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.cl-empty-btn:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-empty-btn {
+    transition: none;
+  }
+  .cl-empty-btn:hover:not(:disabled),
+  .cl-empty-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+:root[data-reduce-motion='true'] .cl-empty-btn:is(:hover, :active) {
+  transform: none;
+}
+
+@media (max-height: 760px) {
+  .cl-empty--art .cl-empty__box {
+    width: 72px;
+    height: 58px;
+  }
+}
+
+/* ---------- Kenar çubuğu: sayaç rozeti + boşluk ---------- */
+:root:root .cl-nav {
+  gap: 8px;
+}
+
+.cl-nav__badge {
+  min-width: 1.6em;
+  padding: 0 6px;
+  text-align: center;
+  background: var(--paper-white);
+  color: var(--ink);
+  border: var(--ink-w-thin) solid var(--cl-edge);
+  border-radius: 10px;
+  line-height: 1.25;
+}
+
+/* ---------- Mobil: kenar çubuğu yatay çip satırı, araç çubuğu kırpılmaz ---------- */
+@media (max-width: 767px) {
+  :root:root .cl-side {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 10px;
+    scrollbar-width: none;
+  }
+
+  .cl-side::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cl-side > div {
+    flex: 0 0 auto;
+  }
+
+  .cl-side > div:first-child {
+    flex-wrap: nowrap;
+  }
+
+  .cl-side .cl-nav,
+  .cl-side .cl-side__link {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  .cl-side .cl-side__sec {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 10px;
+    border-top: 0;
+    border-left: var(--ink-w-thin) dashed var(--cl-edge);
+  }
+
+  .cl-side .cl-side__sec:has(> p.cl-sub) {
+    display: none;
+  }
+
+  .cl-side .cl-side__sec > ul {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .cl-side .cl-side__item {
+    flex: 0 0 auto;
+    border-color: var(--cl-edge);
+    border-radius: 12px;
+    background: var(--paper-white);
+  }
+
+  .cl-side > .cl-box {
+    flex: 0 0 240px;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup,
+  .cl-toolbar--wrap .cl-tgroup--actions {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    justify-content: flex-start;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--actions .cl-tool {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Arama + sıralama tek satır; çöp kutusu satır doldurmaz. */
+  .cl-toolbar--wrap .cl-tgroup--search {
+    flex-wrap: nowrap;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--search .cl-tool--filter {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--search .cl-tool--select {
+    flex: 0 0 auto;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--actions:has(.cl-tool--danger) {
+    grid-template-columns: 1fr 1fr 52px;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--actions .cl-tool--danger {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .cl-toolbar--wrap .cl-tgroup--actions .cl-confirm {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Yerel kütüphane boşken liste şeridi katlanır ---------- */
+/* Şerit data-collapsed ile işaretlenir (yerel görünüm + liste/parça yok). */
+.tono-workspace-carousel:has(> [data-collapsed='true']) {
+  display: none;
+}
+
+.tono-workspace:has(> .tono-workspace-carousel > [data-collapsed='true']) {
+  --shelf-row: 0px;
+}
+
+.tono-workspace[data-workspace-layout='ring']:has(> .tono-workspace-carousel > [data-collapsed='true']) {
+  grid-template-rows: minmax(0, 1fr) 0 auto;
+}
+
+@media (max-width: 640px) {
+  /* Boş kütüphanede araç çubuğu CTA'larla tekrarlanır; alan boş duruma kalır. */
+  main[data-empty='true'] .cl-toolbar--wrap {
+    display: none;
+  }
+
+  main[data-empty='true'] .cl-head__rule {
+    display: none;
+  }
+
+  .cl-empty--art {
+    gap: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .cl-empty--art .cl-empty__box {
+    width: 64px;
+    height: 52px;
+  }
+
+  .cl-empty--art .cl-empty__says {
+    font-size: 1.5rem;
+  }
+
+  .cl-empty__actions {
+    width: 100%;
+  }
+
+  .cl-empty__actions .cl-empty-btn {
+    flex: 1 1 100%;
+  }
+
+  :root:root:root:root .cl-toolbar--wrap .cl-tool {
+    border: var(--ink-w) solid var(--cl-edge);
+  }
+}

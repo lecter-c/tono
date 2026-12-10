@@ -46,3 +46,11 @@ export const COMIC_PRESET_COPY: Readonly<Record<string, ComicPresetCopy>> = {
   'solar-clay': { name: 'Solar Clay Baskı', shell: 'hardware', tagline: 'Kil rengi gece, sarı mürekkep, pembe not.' },
   'binary-lime': { name: 'Binary Lime Afiş', shell: 'tactical', tagline: 'Siyah sayfa, limon sarısı: ikili kod afişi.' },
 };
+
+/** Ton tablosunun vermediği, adı gereği farklı olması gereken zeminler (yalnızca renk üç değeri). */
+export const COMIC_PRESET_PAPER_OVERRIDES: Readonly<
+  Record<string, { bg: string; surface: string; surfaceElevated: string }>
+> = {
+  // Kahve zemin: lacivert değil, adına uygun koyu kahve (krem metinle yüksek kontrast).
+  'catppuccin-mocha': { bg: '#2A1F1A', surface: '#382B24', surfaceElevated: '#45362D' },
+};

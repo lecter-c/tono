@@ -1,9 +1,10 @@
 import { applyDesign, inferDesign } from '../lib/designSystem';
-import { COMIC_PRESET_COPY } from './comicPresetCopy';
+import { COMIC_PRESET_COPY, COMIC_PRESET_PAPER_OVERRIDES } from './comicPresetCopy';
 import { toComicPreset, type ComicPreset } from './comicPresetConvert';
 import type {
   DesignConfig,
   LayoutConfig,
+  ShellDesign,
   SurfaceConfig,
   ThemeConfig,
   ThemePreset,
@@ -1229,6 +1230,8 @@ interface ZineColors {
   buttonBase?: string;
   buttonHousing?: string;
   buttonGlyph?: string;
+  /** Kabuk; verilmezse varsayılan kabuk. */
+  shell?: ShellDesign;
 }
 
 function makeZinePreset(id: string, name: string, c: ZineColors): ThemePreset {
@@ -1262,7 +1265,7 @@ function makeZinePreset(id: string, name: string, c: ZineColors): ThemePreset {
       borderWidth: 3,
       rowHeight: 40,
       progressStyle: 'block',
-      shellDesign: DEFAULT_LAYOUT.shellDesign,
+      shellDesign: c.shell ?? DEFAULT_LAYOUT.shellDesign,
     },
     surface: {
       ...DEFAULT_SURFACE,
@@ -1289,6 +1292,7 @@ export const ZINE_PRESETS: ThemePreset[] = [
     bg: '#F3E9D2',
     accent: '#E2402C',
     accentSecondary: '#FFCC1A',
+    shell: 'editorial',
   }),
   makeZinePreset('zine-sari', 'Süper Sarı', {
     bg: '#FFCC1A',
@@ -1393,11 +1397,15 @@ const LEGACY_SOURCE_PRESETS: ThemePreset[] = [
 /** "Baskı Atölyesi": eski 35 hazır tema, aynı kimliklerle çizgi roman diline çevrilmiş hâli. */
 export const COMIC_CONVERTED_PRESETS: ComicPreset[] = LEGACY_SOURCE_PRESETS.map((source) => {
   const copy = COMIC_PRESET_COPY[source.id];
-  return toComicPreset(source, {
+  const converted = toComicPreset(source, {
     name: copy?.name,
     shell: copy?.shell ?? 'hardware',
     tagline: copy?.tagline ?? 'Eski sayfa, yeni baskı.',
   });
+  // Ada uyan zemin: ör. Mocha Fanzin lacivert değil kahve (bkz. COMIC_PRESET_PAPER_OVERRIDES).
+  const paper = COMIC_PRESET_PAPER_OVERRIDES[source.id];
+  if (paper) converted.theme.colors = { ...converted.theme.colors, ...paper };
+  return converted;
 });
 
 /** Çevrilmiş (eski kimlikli) hazır temaların kimlikleri; geçiş ve galeri gruplaması bunları kullanır. */

@@ -356,7 +356,7 @@ body {
   transform: none;
 }
 
-/* Odak: tek, ortak çizgi roman halkası. 3px cyan; tarayıcı varsayılanı kapalı.
+/* Odak: tek, ortak çift mürekkep halka (sarı çizgi + mürekkep gölge halkası); tarayıcı varsayılanı kapalı.
    Girdiler kendi sarı-şerit odağını kullanır (aşağıda, daha yüksek özgüllük). */
 :root:root .tk-btn:focus-visible,
 :root:root .tk-icon:focus-visible,
@@ -367,8 +367,9 @@ body {
 :root:root [role='button']:focus-visible,
 :root:root [role='slider']:focus-visible,
 :root:root a:focus-visible {
-  outline: 3px solid var(--c-cyan);
+  outline: 3px solid var(--c-yellow);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 /* Hareketi azalt: kayma yok, geri bildirim gölgeden gelir */

@@ -669,8 +669,10 @@
 }
 
 /* ============================================================================
-   Tur 2: kompakt karşılama. Sola yaslı tek balon: gövde solda, eylemler tek
-   satır, kapatma tuşu balonun içinde sağ üstte. Masaüstü <= 120px, mobil <= 200px.
+   Tur 2 + Tur 14: kompakt karşılama. Sola yaslı tek balon: gövde solda (başlık +
+   "İLK ADIM" çıkartması + en çok 3 satır metin), eylemler sağda, kapatma tuşu
+   balonun İÇİNDE sağ üstte. Metin kesilmez (üç nokta yok).
+   Masaüstü/tablet <= 120px; mobil: iki düğme + atla görünür.
    ============================================================================ */
 .comic-hello {
   max-width: 880px;
@@ -690,7 +692,7 @@
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 18px;
-  padding: 20px 14% 28px 9%;
+  padding: 18px 64px 24px 9%;
 }
 
 .comic-hello__body {
@@ -698,21 +700,33 @@
   min-width: 0;
 }
 
+.comic-hello__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .comic-hello__title {
   font-size: 28px;
   line-height: 1;
 }
 
-.comic-hello__text {
-  margin: 4px 0 0;
-  max-width: 52ch;
+.comic-hello__step {
   font-size: 12px;
+  white-space: nowrap;
+}
+
+:root .comic-hello .comic-hello__text {
+  margin: 4px 0 0;
+  max-width: 56ch;
+  font-size: 13px;
   line-height: 1.3;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  text-overflow: clip;
 }
 
 .comic-hello__actions {
@@ -734,12 +748,41 @@
 }
 
 .comic-hello__close {
-  top: 22px;
-  right: 10.5%;
+  top: 20px;
+  right: 30px;
   width: 30px;
   height: 30px;
   border-width: var(--ink-w, 3px);
   box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+}
+
+/* Tablet: gövde daralınca eylemler iki satıra sığar, kart <= 120px kalır. */
+@media (max-width: 900px) and (min-width: 601px) {
+  .comic-hello .comic-bubble__content {
+    gap: 12px;
+    padding: 14px 58px 20px 7%;
+  }
+  .comic-hello__title {
+    font-size: 24px;
+  }
+  :root .comic-hello .comic-hello__text {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .comic-hello__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 230px;
+    gap: 4px 8px;
+  }
+  :root:root:root .comic-hello__primary .tk-btn {
+    --tk-h: 34px;
+    --tk-pad: 12px;
+    font-size: 13px;
+  }
+  .comic-hello__actions > .tk-btn {
+    --tk-h: 30px;
+  }
 }
 
 @media (max-width: 639px) {
@@ -756,16 +799,9 @@
     font-size: 24px;
     padding-right: 30px;
   }
-  .comic-hello__text {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
   .comic-hello__actions {
     flex-wrap: wrap;
     gap: 6px 10px;
-  }
-  .comic-hello__primary .comic-burst {
-    display: none;
   }
   .comic-hello__close {
     top: 16px;
@@ -773,7 +809,8 @@
   }
 }
 
-/* Mobil: tek satırlık kompakt bant (<= 56px). Paragraf, kuyruk ve ikincil eylemler gizli. */
+/* Mobil (<= 600): paragraf gizli; "Müzik klasörü ekle", "Spotify'ı bağla" ve
+   "Şimdilik atla" üç hedefi de 44px, kart iki satır. */
 @media (max-width: 600px) {
   .comic-hello {
     margin: 0 0 6px;
@@ -786,48 +823,64 @@
     box-shadow: var(--sh-3) var(--sh-3) 0 var(--ink);
   }
   .comic-hello .comic-bubble__bg,
-  .comic-hello__text,
-  .comic-hello__actions > .tk-btn,
-  .comic-hello__link,
-  .comic-hello__primary .comic-burst {
+  .comic-hello .comic-bubble__tail,
+  .comic-hello .comic-hello__text {
     display: none;
   }
   .comic-hello .comic-bubble__content {
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     flex-wrap: nowrap;
     gap: 8px;
     min-height: 0;
-    padding: 6px 8px 6px 12px;
+    padding: 8px 10px 10px 12px;
   }
   .comic-hello__body {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    padding-right: 44px;
   }
   .comic-hello__title {
-    font-size: 20px;
+    font-size: 22px;
     padding-right: 0;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .comic-hello__actions {
     flex: 0 0 auto;
-    flex-wrap: nowrap;
-    gap: 0;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .comic-hello__primary {
+    flex: 1 1 100%;
+  }
+  .comic-hello__primary .tk-btn {
+    width: 100%;
   }
   :root:root:root .comic-hello__primary .tk-btn {
-    --tk-h: 34px;
-    --tk-pad: 10px;
-    font-size: 12px;
+    --tk-h: 44px;
+    --tk-pad: 12px;
+    font-size: 14px;
     box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
   }
+  :root:root:root .comic-hello__actions > .tk-btn {
+    --tk-h: 44px;
+    flex: 1 1 0;
+    font-size: 14px;
+  }
+  .comic-hello__link {
+    flex: 1 1 0;
+    min-height: 44px;
+    border: var(--ink-w-thin, 2px) solid var(--line, var(--ink));
+    background: var(--paper-white, #fffbf0);
+    text-decoration: none;
+    font-size: 13px;
+  }
   .comic-hello__close {
-    position: static;
-    order: 3;
-    flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 44px;
+    height: 44px;
   }
 }
 

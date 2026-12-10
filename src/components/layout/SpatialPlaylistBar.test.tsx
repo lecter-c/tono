@@ -224,6 +224,21 @@ describe('SpatialPlaylistBar', () => {
     expect(setPlaylistBadge).toHaveBeenCalledWith(DEMO_PLAYLISTS[0].id, { glyph: 'none', accent: '#DE4479' });
   });
 
+  it('opens the context menu from the keyboard via the cover "…" button and applies a color', async () => {
+    const user = userEvent.setup();
+    const setPlaylistBadge = vi.fn();
+    useUiPreferencesStore.setState({ setPlaylistBadge });
+    render(<SpatialPlaylistBar layout="showcase" />);
+    const more = screen.getByRole('button', { name: `${DEMO_PLAYLISTS[0].name} işlemleri` });
+    more.focus();
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitemradio', { name: 'Macenta' })).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitemradio', { name: 'Macenta' }));
+    expect(setPlaylistBadge).toHaveBeenCalledWith(DEMO_PLAYLISTS[0].id, { glyph: 'none', accent: '#DE4479' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('supports every layout through the store without changing the selected library', () => {
     const { container } = render(<SpatialPlaylistBar />);
     for (const mode of ['leftFlow', 'rightFlow', 'ring', 'compact', 'showcase'] as const) {

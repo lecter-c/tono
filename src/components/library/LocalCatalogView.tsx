@@ -7,6 +7,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { useUiPreferencesStore, type LocalSortBy } from '../../store/uiPreferencesStore';
 import type { Track } from '../../types/spotify';
 import '../../styles/comic-library.css';
+import '../../styles/comic-local.css';
 import { InkRule, Sticker } from '../comic';
 import { LocalCatalogSidebar } from './LocalCatalogSidebar';
 import { TrackList } from './TrackList';
@@ -127,7 +128,7 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
   const contextUri = activeLocalPlaylist ? `local:playlist:${activeLocalPlaylist.id}` : activeLocalFolder ? `local:folder:${activeLocalFolder.id}` : 'local:files';
 
   return (
-    <main onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files); }} className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${animatedBorder ? 'deck-panel-animated' : ''}`}>
+    <main data-empty={localTracks.length === 0 ? 'true' : undefined} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files?.length) void addLocalFiles(e.dataTransfer.files); }} className={`deck-panel deck-library-panel spatial-stage-transition flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${animatedBorder ? 'deck-panel-animated' : ''}`}>
       <div className="cl-head">
         <div className="cl-head__top">
           {onStartDragList && <button type="button" aria-label="Listeyi sürükle ve yerleştir" title="Listeyi sürükle ve yerleştir" onPointerDown={(e) => { e.preventDefault(); onStartDragList(); }} className="cl-grip"><GripHorizontal className="h-4 w-4" /></button>}
@@ -138,7 +139,6 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             </span>
           </h2>
           <Sticker color="white" rotate={-3} comic className="cl-count tabular-nums">{displayedTracks.length} parça</Sticker>
-          <p className="cl-head__note cl-sub text-xs">Web Audio FFT &amp; 10 Bant EQ aktif</p>
         </div>
         <InkRule seed="yerel" height={10} className="cl-head__rule" />
         <div className="cl-toolbar cl-toolbar--wrap" role="group" aria-label="Yerel liste araçları">
@@ -229,7 +229,24 @@ export function LocalCatalogView({ onStartDragList }: { onStartDragList?: () => 
             onRemoveTrack={activeLocalPlaylist ? (t) => removeTracksFromLocalPlaylist(activeLocalPlaylist.id, [t.id]) : undefined}
             onMoveTrack={activeLocalPlaylist && sortBy === 'default' && !filterText.trim() ? (id, targetId) => reorderLocalPlaylistTrack(activeLocalPlaylist.id, id, targetId) : undefined}
             emptyArt={localTracks.length === 0}
-            emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak, 'Klasör Bağla' ya da 'Dosya Seç' butonuna tıkla."
+            emptyText="MP3, WAV, FLAC veya OGG dosyalarını buraya sürükleyip bırak ya da aşağıdan ekle."
+            emptyActions={
+              <>
+                <label className="cl-empty-btn cl-empty-btn--hot">
+                  <FileAudio className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+                  <span>Dosya ekle</span>
+                  <input type="file" accept="audio/*" multiple className="hidden" aria-label="Ses dosyası ekle" onChange={(e) => { if (e.target.files?.length) void addLocalFiles(e.target.files); }} />
+                </label>
+                {(isDirectoryPickerSupported() || nativeFiles) && (
+                  <button type="button" disabled={scanning} onClick={() => void handleConnectFolder()} className="cl-empty-btn">
+                    <Folder className="h-5 w-5" strokeWidth={3} aria-hidden="true" /><span>Klasör ekle</span>
+                  </button>
+                )}
+                <button type="button" onClick={() => setNewItemMode('playlist')} className="cl-empty-btn">
+                  <Plus className="h-5 w-5" strokeWidth={3} aria-hidden="true" /><span>Yeni liste</span>
+                </button>
+              </>
+            }
           />
         </div>
       </div>

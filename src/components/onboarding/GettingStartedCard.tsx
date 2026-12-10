@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { isDirectoryPickerSupported } from '../../lib/localCatalogDb';
 import { hasNativeFiles, peekShellInfo } from '../../lib/nativeShell';
-import { InkBurst, SpeechBubble } from '../comic';
+import { SpeechBubble, Sticker } from '../comic';
 import { Button } from '../ui/kit';
 import '../../styles/comic-shell.css';
 import { usePlayerStore } from '../../store/playerStore';
@@ -56,9 +56,13 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
           <X className="h-4 w-4" strokeWidth={3} />
         </button>
         <div className="comic-hello__body min-w-0">
-          <h2 className="comic-hello__title">Sahne senin.</h2>
+          <div className="comic-hello__head">
+            <h2 className="comic-hello__title">Sahne senin.</h2>
+            <Sticker color="yellow" rotate={-4} comic className="comic-hello__step">İLK ADIM</Sticker>
+          </div>
           <p className="comic-hello__text">
-            Müzik klasörünü göster ya da Spotify'ı bağla, gerisini biz hallederiz. Ctrl+K ile her şeyi arayabilirsin.
+            Müzik klasörünü göster ya da Spotify'ı bağla, gerisini biz hallederiz.
+            {' '}Ctrl+K ile her şeyi arayabilirsin.
           </p>
         </div>
         <div className="comic-hello__actions">
@@ -66,11 +70,8 @@ export function GettingStartedCard({ onOpenConnect }: { onOpenConnect: () => voi
             <Button variant="primary" size="lg" onClick={() => void handleAddMusic()}>
               Müzik klasörü ekle
             </Button>
-            <InkBurst color="yellow" size={36} rotate={10} seed="one">
-              <span style={{ fontSize: '1rem' }}>1!</span>
-            </InkBurst>
           </span>
-          <Button variant="secondary" onClick={onOpenConnect}>
+          <Button variant="secondary" className="comic-hello__connect" onClick={onOpenConnect}>
             Spotify'ı bağla
           </Button>
           <button type="button" onClick={dismissOnboarding} className="comic-hello__link">

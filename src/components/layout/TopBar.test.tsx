@@ -58,3 +58,38 @@ describe('TopBar Araçlar menüsü', () => {
     expect(onToggleZen).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TopBar tema etiketi', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.getState().resetTheme();
+  });
+
+  it('hazır tema elle değişince "<Ad> +" gösterir; Presete dön temayı geri getirir', async () => {
+    const user = userEvent.setup();
+    useThemeStore.getState().applyPreset('catppuccin-mocha');
+    const original = structuredClone(useThemeStore.getState().theme);
+    useThemeStore.getState().setDesign({ tone: 'light' });
+    render(<TopBar onOpenStudio={() => {}} onOpenConnect={() => {}} />);
+
+    const trigger = screen.getByTestId('topbar-theme-trigger');
+    expect(trigger).toHaveTextContent('Mocha Fanzin');
+    expect(trigger).toHaveTextContent('+');
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: 'Presete dön' }));
+    expect(useThemeStore.getState().theme).toEqual(original);
+    expect(useThemeStore.getState().activePresetId).toBe('catppuccin-mocha');
+    expect(screen.getByTestId('topbar-theme-trigger')).not.toHaveTextContent('+');
+  });
+
+  it('Araçlar menüsünde madde adı "Yerel Kütüphane"', async () => {
+    const user = userEvent.setup();
+    render(<TopBar onOpenStudio={() => {}} onOpenConnect={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Araçlar' }));
+    const item = screen
+      .getAllByRole('button', { name: /Yerel Kütüphane/ })
+      .find((el) => el.classList.contains('tono-comic-menu__item'));
+    expect(item).toBeDefined();
+  });
+});

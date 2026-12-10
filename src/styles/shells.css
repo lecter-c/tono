@@ -23,9 +23,9 @@
   padding: 3px 12px 2px;
   font-family: var(--font-ui);
   font-weight: 800;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-stretch: 75%;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -33,6 +33,14 @@
   background: var(--color-surface);
   border-top: 2px solid var(--line, var(--ink));
   border-bottom: 5px double var(--line, var(--ink));
+}
+
+/* Dar ekranda manşet kısalır (kesik "FİYATI: B" yerine tam cümle) */
+@media (max-width: 600px) {
+  :root:root[data-shell='editorial'] .deck-library-panel::before {
+    content: 'TONO GAZETESİ  ·  SAYI 01  ·  GÜNLÜK BASKI';
+    letter-spacing: 0.1em;
+  }
 }
 
 /* Panel: kalın kutu yerine çift ince çizgi (üst/alt) */
@@ -205,6 +213,13 @@
   background: var(--c-red);
 }
 
+/* Manga: DEMO / durum çipi ink + baskı sarısına kilitli (gri ekran tonuna karışmaz) */
+:root:root:root[data-shell='tactical'] .comic-status__label[data-state='demo'] {
+  background: var(--ink);
+  color: #ffcc1a;
+  border-color: var(--line, var(--ink));
+}
+
 /* ---------- 4. KOLAJ ---------- */
 :root:root[data-shell='spatial'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel) {
   position: relative;
@@ -214,13 +229,14 @@
     calc(var(--sh-8) * -1) calc(var(--sh-7)) 0 var(--color-accent-2);
 }
 
-/* Her panel farklı yöne yatar: -1.2° / 0.8° / -0.5° */
+/* Her panel farklı yöne yatar: -1.2° / 0.3° / -0.5°. Kütüphane paneli (satırlar) neredeyse düz:
+   başlık/sanatçı sütunları kaymasın, son satır kırpılmasın. */
 :root:root[data-shell='spatial'] .comic-masthead {
   transform: rotate(-0.5deg);
 }
 
 :root:root[data-shell='spatial'] .deck-library-panel {
-  transform: rotate(0.8deg);
+  transform: rotate(0.3deg);
 }
 
 :root:root[data-shell='spatial'] .deck-transport-panel {
@@ -229,7 +245,7 @@
 
 @media (max-width: 640px) {
   :root:root[data-shell='spatial'] .deck-library-panel {
-    transform: rotate(0.5deg);
+    transform: rotate(0.3deg);
   }
 
   :root:root[data-shell='spatial'] .deck-transport-panel {

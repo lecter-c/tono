@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import type { ToastItem } from '../../types/spotify';
 import '../../styles/comic-shell.css';
+import '../../styles/comic-feedback.css';
 
 const LABELS: Record<string, string> = { error: 'EYVAH!', success: 'TAMAM!' };
 const TILTS = [-0.7, 0.5, -0.4];
@@ -16,6 +18,42 @@ function isElsewhereToast(t: Pick<ToastItem, 'message'>): boolean {
 export function isHeadlineToast(t: Pick<ToastItem, 'message'>): boolean {
   const m = t.message.toLowerCase();
   return HEADLINE_PATTERNS.some((p) => m.includes(p));
+}
+
+const AUTH_ERROR_RE = /oturum|yetkilendirme|token|yeniden bağlan|client id/i;
+
+export function isAuthErrorToast(t: Pick<ToastItem, 'message' | 'tone'>): boolean {
+  return t.tone === 'error' && AUTH_ERROR_RE.test(t.message);
+}
+
+/** Tarayıcının çevrimiçi durumunu `online`/`offline` olaylarıyla izler. */
+export function useOnlineStatus(): boolean {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+}
+
+/** Bağlantı koptuğunda üst çubuğun altında çıkan mürekkep bant; `online` olunca kendiliğinden kaybolur. */
+export function OfflineBand() {
+  const online = useOnlineStatus();
+  if (online) return null;
+  return (
+    <div role="status" aria-live="polite" className="comic-offline" data-testid="offline-band">
+      <span className="comic-offline__label" aria-hidden="true">
+        !
+      </span>
+      <span className="comic-offline__msg">ÇEVRİMDIŞI — bağlantı bekleniyor</span>
+    </div>
+  );
 }
 
 /** Üst çubuğun altında, akış içinde 32px'lik ince sarı şerit. */
@@ -47,21 +85,34 @@ export function ToastBanner() {
   );
 }
 
-export function ToastStack({ onOpenQueue }: { onOpenQueue?: () => void } = {}) {
+export function ToastStack({
+  onOpenQueue,
+  onReconnect,
+}: { onOpenQueue?: () => void; onReconnect?: () => void } = {}) {
   const allToasts = usePlayerStore((s) => s.toasts);
   const dismissToast = usePlayerStore((s) => s.dismissToast);
+  const online = useOnlineStatus();
   const toasts = allToasts.filter((t) => !isHeadlineToast(t));
+  const bands = allToasts.filter(isHeadlineToast).length > 0 ? 1 : 0;
+  const bandCount = bands + (online ? 0 : 1);
 
   if (toasts.length === 0) return null;
 
   return (
-    <div aria-live="polite" className="comic-toasts">
+    <div
+      aria-live="polite"
+      className="comic-toasts"
+      style={{ ['--fb-bands' as string]: bandCount }}
+      data-testid="toast-stack"
+    >
       {toasts.map((t, i) => {
         const isQueueToast = Boolean(onOpenQueue && t.message.toLowerCase().includes('sıraya eklendi'));
         const tone = t.tone === 'error' || t.tone === 'success' ? t.tone : 'info';
+        const canReconnect = Boolean(onReconnect) && isAuthErrorToast(t);
         return (
           <div
             key={t.id}
+            role={tone === 'error' ? 'alert' : undefined}
             className="comic-caption"
             data-tone={tone}
             style={{ ['--tilt' as string]: `${TILTS[i % TILTS.length]}deg` }}
@@ -81,6 +132,18 @@ export function ToastStack({ onOpenQueue }: { onOpenQueue?: () => void } = {}) {
                   className="comic-caption__btn"
                 >
                   Sırayı Aç
+                </button>
+              )}
+              {canReconnect && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReconnect?.();
+                    dismissToast(t.id);
+                  }}
+                  className="comic-caption__btn"
+                >
+                  Yeniden bağlan
                 </button>
               )}
               <button

@@ -65,6 +65,8 @@ const DEFAULT_AUTO_THEME: AutoThemeConfig = {
 interface PersistedThemeState {
   theme: ThemeConfig;
   activePresetId: string | null;
+  /** Tema bir hazır temadan sonra elle değiştirildiyse o hazır temanın kimliği; yoksa null. */
+  basePresetId: string | null;
   customPresets: ThemePreset[];
   autoTheme: AutoThemeConfig;
   favoritePresetIds: string[];
@@ -86,7 +88,7 @@ function applyBuiltInTheme(
     next.layout = { ...next.layout, ...pickPreservedLayout(state.theme.layout) };
   }
   return {
-    state: { ...state, theme: next, activePresetId: preset ? preset.id : DEFAULT_PRESET_ID, designEra: CURRENT_DESIGN_ERA },
+    state: { ...state, theme: next, activePresetId: preset ? preset.id : DEFAULT_PRESET_ID, basePresetId: null, designEra: CURRENT_DESIGN_ERA },
     previousTheme: state.theme,
   };
 }
@@ -128,6 +130,10 @@ function migrateToComicEra(state: PersistedThemeState): {
   const valid = (id: string) => knownBuiltIn.has(id) || knownCustom.has(id);
   const cleaned: PersistedThemeState = {
     ...result.state,
+    basePresetId:
+      result.state.basePresetId && valid(result.state.basePresetId) && result.state.activePresetId === null
+        ? result.state.basePresetId
+        : null,
     favoritePresetIds: result.state.favoritePresetIds.filter(valid),
     recentPresetIds: result.state.recentPresetIds.filter(valid),
     autoTheme: {
@@ -140,6 +146,7 @@ function migrateToComicEra(state: PersistedThemeState): {
     result.state !== state ||
     cleaned.favoritePresetIds.length !== state.favoritePresetIds.length ||
     cleaned.recentPresetIds.length !== state.recentPresetIds.length ||
+    cleaned.basePresetId !== state.basePresetId ||
     cleaned.autoTheme.dayPresetId !== state.autoTheme.dayPresetId ||
     cleaned.autoTheme.nightPresetId !== state.autoTheme.nightPresetId;
   return { state: cleaned, previousTheme: result.previousTheme, changed };
@@ -165,6 +172,7 @@ function freshState(): PersistedThemeState {
   return {
     theme: structuredClone(DEFAULT_THEME),
     activePresetId: DEFAULT_PRESET_ID,
+    basePresetId: null,
     customPresets: [],
     autoTheme: { ...DEFAULT_AUTO_THEME },
     favoritePresetIds: [],
@@ -215,6 +223,7 @@ function readPersisted(rawOverride?: string): PersistedThemeState {
           return {
             theme: migrated,
             activePresetId: typeof legacy.activePresetId === 'string' ? legacy.activePresetId : null,
+            basePresetId: null,
             customPresets,
             autoTheme: { ...DEFAULT_AUTO_THEME },
             favoritePresetIds: [],
@@ -255,6 +264,7 @@ function readPersisted(rawOverride?: string): PersistedThemeState {
     return {
       theme,
       activePresetId: typeof parsed.activePresetId === 'string' ? parsed.activePresetId : null,
+      basePresetId: typeof parsed.basePresetId === 'string' ? parsed.basePresetId : null,
       customPresets,
       autoTheme,
       favoritePresetIds,
@@ -293,6 +303,7 @@ function persistState(state: PersistedThemeState): void {
 export interface ThemeStoreState {
   theme: ThemeConfig;
   activePresetId: string | null;
+  basePresetId: string | null;
   customPresets: ThemePreset[];
   autoTheme: AutoThemeConfig;
   favoritePresetIds: string[];
@@ -312,6 +323,8 @@ export interface ThemeStoreState {
   setAutoTheme: (patch: Partial<AutoThemeConfig>) => void;
   applyAutoThemeForHour: (hour: number) => void;
   applyPreset: (presetId: string) => void;
+  /** Elle değiştirilmiş temayı türediği hazır temanın birebir kendisine döndürür. */
+  revertToBasePreset: () => void;
   toggleFavoritePreset: (presetId: string) => void;
   setPreserveLayoutOnPreset: (preserve: boolean) => void;
   undoTheme: () => void;
@@ -362,10 +375,18 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       nextFuture = [];
     }
 
+    // Hazır tema elle bozulunca (activePresetId -> null) türediği hazır temayı hatırla.
+    const nextActive = partial.activePresetId !== undefined ? partial.activePresetId : cur.activePresetId;
+    let nextBase: string | null;
+    if (partial.basePresetId !== undefined) nextBase = partial.basePresetId;
+    else if (nextActive !== null) nextBase = null;
+    else nextBase = cur.basePresetId ?? cur.activePresetId;
+
     const nextPersisted: PersistedThemeState = {
       theme: partial.theme ?? cur.theme,
       activePresetId:
         partial.activePresetId !== undefined ? partial.activePresetId : cur.activePresetId,
+      basePresetId: nextBase,
       customPresets: partial.customPresets ?? cur.customPresets,
       autoTheme: partial.autoTheme ?? cur.autoTheme,
       favoritePresetIds: partial.favoritePresetIds ?? cur.favoritePresetIds,
@@ -529,6 +550,14 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       applyPresetInternal(presetId, true);
     },
 
+    revertToBasePreset: () => {
+      const { basePresetId, customPresets } = get();
+      if (!basePresetId) return;
+      const preset = [...BUILT_IN_PRESETS, ...customPresets].find((p) => p.id === basePresetId);
+      if (!preset) return;
+      commit({ theme: structuredClone(preset.theme), activePresetId: preset.id, basePresetId: null, customPresets }, 'force');
+    },
+
     toggleFavoritePreset: (presetId) => {
       const { favoritePresetIds } = get();
       const exists = favoritePresetIds.includes(presetId);
@@ -598,6 +627,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
       commit({
         theme,
         activePresetId: activePresetId === presetId ? null : activePresetId,
+        ...(activePresetId === presetId || get().basePresetId === presetId ? { basePresetId: null } : {}),
         customPresets: nextPresets,
       });
     },
@@ -608,7 +638,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => {
         return { ok: false, error: 'Geçersiz tema JSON formatı.' };
       }
       const { customPresets } = get();
-      commit({ theme: parsed, activePresetId: null, customPresets }, 'force');
+      commit({ theme: parsed, activePresetId: null, basePresetId: null, customPresets }, 'force');
       let warning: string | undefined;
       try {
         const rawCss = (JSON.parse(raw) as { customCss?: unknown }).customCss;

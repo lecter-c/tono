@@ -478,9 +478,11 @@
   z-index: 1;
 }
 
-.cl-row:hover:not(.cl-row--active)::before {
-  background-image: radial-gradient(circle at 50% 50%, var(--cl-dots) 1.5px, transparent 2px);
-  background-size: 8px 8px;
+@media (hover: hover) and (pointer: fine) {
+  .cl-row:hover:not(.cl-row--active)::before {
+    background-image: radial-gradient(circle at 50% 50%, var(--cl-dots) 1.5px, transparent 2px);
+    background-size: 8px 8px;
+  }
 }
 
 :root:root:root .cl-row:focus-visible {
@@ -1520,19 +1522,22 @@
 }
 
 /* Hover: solda 6px kırmızı dikiş, numara rozeti sarı */
-.cl-row:hover:not(.cl-row--active)::after {
-  width: 6px;
-  background: var(--c-red);
-  border-right: 2px dashed var(--paper-white);
-  box-sizing: border-box;
-}
+/* Yalnızca gerçek fare cihazlarında: dokunmatikte "yapışık hover" numara kutusunu takılı bırakıyordu. */
+@media (hover: hover) and (pointer: fine) {
+  .cl-row:hover:not(.cl-row--active)::after {
+    width: 6px;
+    background: var(--c-red);
+    border-right: 2px dashed var(--paper-white);
+    box-sizing: border-box;
+  }
 
-.cl-row:hover:not(.cl-row--active) .cl-num {
-  color: var(--ink);
-  background: var(--c-yellow);
-  border: var(--ink-w-thin) solid var(--cl-edge);
-  border-radius: 2px;
-  margin: 4px 2px;
+  .cl-row:hover:not(.cl-row--active) .cl-num {
+    color: var(--ink);
+    background: var(--c-yellow);
+    border: var(--ink-w-thin) solid var(--cl-edge);
+    border-radius: 2px;
+    margin: 4px 2px;
+  }
 }
 
 /* Sütun başlığı: mürekkep dolgu, kâğıt renkli Bangers */

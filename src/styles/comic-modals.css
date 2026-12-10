@@ -2150,3 +2150,35 @@
 .tm-pal__empty .comic-bubble__content {
   padding: 18px 30px 16px;
 }
+
+/* ---------- Spotify bağlan modalı (Tur 14) ---------- */
+/* URL kod kutusu: uzun adres kelime ortasından bile olsa taşmadan kırılır. */
+.tm-spotify .tm-uri__text {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Alt şerit: tek satır, >= 12px. */
+.tm-spotify .tm-hint--foot {
+  max-width: none;
+  flex: 1 1 auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tm-spotify .tm-connect__reason {
+  font-size: 12px;
+}
+
+/* Pasif CTA: mürekkep rengi ve opaklık korunur (>= 3:1), "pasif" şerit deseni ayırt eder. */
+:root:root:root .tm-spotify .tm-btn:disabled {
+  opacity: 1;
+  color: var(--ink);
+  background-color: var(--paper-2, #f1e9d6);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' stroke='%2315120f' stroke-opacity='0.22' stroke-width='2'/%3E%3C/svg%3E");
+  border: var(--ink-w-thin, 2px) dashed var(--ink);
+}

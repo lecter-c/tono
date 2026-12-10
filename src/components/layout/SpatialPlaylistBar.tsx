@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type WheelEvent } from 'react';
-import { ChevronLeft, ChevronRight, ImagePlus, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, MoreHorizontal, RotateCcw, Search, X } from 'lucide-react';
 import { useElementSize } from '../../hooks/useElementSize';
 import { orderPlaylists } from '../../lib/playlistOrder';
 import { playWheelTick } from '../../lib/tactileSound';
@@ -38,6 +38,7 @@ function CoverPickerHost({ target, onClose }: { target: CoverTarget | null; onCl
 export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}) {
   const { source, items } = usePlaylistSource();
   const playingContext = usePlayerStore((s) => s.playback.contextUri);
+  const localLibraryEmpty = usePlayerStore((s) => s.localTracks.length === 0 && s.localPlaylists.length === 0);
   const carouselAnimation = useThemeStore((s) => s.theme.layout.carouselAnimation);
   const preferred = useUiPreferencesStore((s) => s.playlistBarMode);
   const setMode = useUiPreferencesStore((s) => s.setPlaylistBarMode);
@@ -177,7 +178,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
 
   return (
     <section data-testid="spatial-playlist-carousel" data-source={source}
-      data-focused-id={focused?.id ?? ''} data-animation={carouselAnimation} data-bar-mode={mode} data-axis={axis}
+      data-focused-id={focused?.id ?? ''} data-collapsed={source === 'local' && localLibraryEmpty ? 'true' : undefined} data-animation={carouselAnimation} data-bar-mode={mode} data-axis={axis}
       aria-label={source === 'local' ? 'Yerel Çalma Listeleri' : 'Çalma Listeleri'}
       onWheel={onWheel} className={`tono-playlist-stage tono-playlist-${mode}`} onKeyDown={onKeyDown}>
       <div className="tono-playlist-toolbar">
@@ -234,6 +235,8 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
                   onDragEnd={clearDrag} />
                 <button type="button" className="tcv-edit" aria-label={`${item.name} kapağını değiştir`} title="Kapağı değiştir"
                   onClick={() => setCoverTarget(toCoverTarget(item))}><ImagePlus strokeWidth={2.5} aria-hidden="true" /></button>
+                <button type="button" className="tcv-more" aria-label={`${item.name} işlemleri`} title="İşlemler" aria-haspopup="menu"
+                  onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ id: item.id, name: item.name, x: r.left, y: r.bottom, pinned: pinnedIds.includes(item.id), accent: badges[item.id]?.accent }); }}><MoreHorizontal strokeWidth={2.5} aria-hidden="true" /></button>
               </div>
             ))}
             {!isEdge && count <= 6 && <div className="tono-shelf-hint" aria-hidden="true">

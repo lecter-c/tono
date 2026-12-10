@@ -295,3 +295,39 @@
     inset: -12px;
   }
 }
+
+/* ============================================================================
+   Tur 14H: "…" menü düğmesi, bağlam menüsü çizgi roman dili, kapak seçici sekmeleri.
+   comic-shell.css'e dokunmadan, daha yüksek özgüllükle geçersiz kılar.
+   ============================================================================ */
+.tcv-more { position: absolute; top: 12px; left: 14px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  color: var(--ink); background: var(--paper-white, #fffbf0); border: 2px solid var(--line, var(--ink)); box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); border-radius: 0; opacity: 0; pointer-events: none; }
+.tcv-more svg { width: 16px; height: 16px; }
+.tcv-more::after { content: ''; position: absolute; inset: -8px; }
+.tono-pcard-slot:hover .tcv-more, .tono-pcard-slot:focus-within .tcv-more { opacity: 1; pointer-events: auto; }
+.tcv-more:hover { background: var(--c-yellow, #ffcc1a); }
+@media (hover: none), (max-width: 600px) { .tcv-more { opacity: 1; pointer-events: auto; } .tcv-edit::after { content: ''; position: absolute; inset: -8px; } }
+.tono-pcard-slot[data-variant='small'] .tcv-more { top: 4px; left: 4px; width: 22px; height: 22px; }
+.tono-pcard-slot[data-variant='small'] .tcv-more svg { width: 12px; height: 12px; }
+.tono-pcard-slot[data-variant='edge'] .tcv-more { top: 50%; left: auto; right: 40px; margin-top: -14px; }
+.tono-pcard-slot[data-variant='shelf'] .tcv-more { top: 14px; left: 16px; }
+
+:root:root:root .tono-context-menu { width: 236px; padding: 0 0 6px; gap: 0; }
+:root:root:root .tono-context-head { padding: 8px 12px 6px; font-family: var(--font-comic, 'Bangers', sans-serif); font-size: 22px; line-height: 1.05; letter-spacing: .05em; color: var(--ink);
+  background: var(--c-yellow, #ffcc1a); border-bottom: 2px solid var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
+:root:root:root .tono-context-sep { height: 2px; margin: 4px 8px; background: var(--ink); }
+:root:root:root .tono-context-menu button[role='menuitem'] { min-height: 36px; margin: 0 6px; width: calc(100% - 12px); font-size: 14px; border: 2px solid transparent; }
+:root:root:root .tono-context-menu button[role='menuitem']:hover,
+:root:root:root .tono-context-menu button[role='menuitem']:focus-visible { background: var(--c-yellow, #ffcc1a); border-color: var(--ink); box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); outline: none; }
+:root:root:root .tono-context-menu button[role='menuitem'][data-checked='true'] { background: var(--c-yellow, #ffcc1a); border-color: var(--ink); }
+:root:root:root .tono-context-label { padding: 2px 12px 0; font-size: 15px; }
+:root:root:root .tono-context-swatches { gap: 6px; padding: 6px 12px 8px; flex-wrap: nowrap; }
+:root:root:root .tono-context-swatch { width: 28px; height: 28px; border: 2px solid var(--ink); }
+:root:root:root .tono-context-swatch svg { width: 16px; height: 16px; }
+:root:root:root .tono-context-swatch[aria-checked='true'] { border-width: 2px; transform: none; box-shadow: 0 0 0 2px var(--paper-white, #fffbf0), 0 0 0 5px var(--ink); }
+:root:root:root .tono-context-swatch:focus-visible { outline: 3px solid var(--c-yellow); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
+
+/* Kapak seçici sekmeleri: mobilde de 2 satıra sarılır, kaydırma gerekmez */
+:root:root:root .cvp__tablist { flex-wrap: wrap; overflow: visible; gap: 6px; }
+:root:root:root .cvp__tab { font-size: 12px; padding: 6px 10px; min-height: 32px; }
+@media (max-width: 600px) { :root:root:root .cvp__tab { min-height: 44px; } }
