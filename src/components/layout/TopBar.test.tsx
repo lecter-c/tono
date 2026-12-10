@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useThemeStore } from '../../store/themeStore';
 import { TopBar } from './TopBar';
 
@@ -23,7 +23,7 @@ describe('TopBar visual theme gallery popover', () => {
     await user.click(trigger);
     expect(screen.getByTestId('topbar-theme-popover')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Matcha Mist.*(Kağıt|Gece) ·/i }));
+    await user.click(screen.getByRole('button', { name: /Matcha Mist.*(Kâğıt|Gece) ·/i }));
     expect(useThemeStore.getState().activePresetId).toBe('matcha-mist');
     expect(screen.queryByTestId('topbar-theme-popover')).not.toBeInTheDocument();
 
@@ -33,5 +33,28 @@ describe('TopBar visual theme gallery popover', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('topbar-theme-popover')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+});
+
+describe('TopBar Araçlar menüsü', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useThemeStore.getState().resetTheme();
+  });
+
+  it('Zen modu öğesini içerir ve tıklanınca Zen eylemini çağırır', async () => {
+    const user = userEvent.setup();
+    const onToggleZen = vi.fn();
+    render(<TopBar onOpenStudio={() => {}} onOpenConnect={() => {}} onToggleZen={onToggleZen} />);
+
+    await user.click(screen.getByRole('button', { name: 'Araçlar' }));
+    // Üst gezinmedeki Zen düğmesi mobilde gizlenir; menü öğesi her ekranda vardır.
+    const zenItem = screen
+      .getAllByRole('button', { name: /Zen/ })
+      .find((el) => el.classList.contains('tono-comic-menu__item'));
+    expect(zenItem).toBeDefined();
+    expect(zenItem).toHaveTextContent(/Zen/);
+    await user.click(zenItem!);
+    expect(onToggleZen).toHaveBeenCalledTimes(1);
   });
 });

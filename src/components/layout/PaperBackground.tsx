@@ -74,30 +74,34 @@ function TornLayers() {
   );
 }
 
-/** Bir köşe için mürekkep lekesi: ana leke, sıçrayan damlalar ve akan iki damla. */
-function splatterShapes(seed: number) {
+/** Bir leke: ana kütle, sıçrayan damlalar ve üstten (SVG y=30'dan) akan damlalar. */
+function splatterShapes(seed: number, dripCount: number) {
   const rnd = mulberry32(seed);
   const blobs: Array<{ cx: number; cy: number; r: number }> = [{ cx: 36, cy: 34, r: 54 }];
   for (let i = 0; i < 5; i++) blobs.push({ cx: 20 + rnd() * 90, cy: 20 + rnd() * 90, r: 14 + rnd() * 20 });
   const drops = Array.from({ length: 9 }, () => ({ cx: 60 + rnd() * 190, cy: 40 + rnd() * 190, r: 2 + rnd() * 7 }));
-  const drips = [0, 1].map((i) => ({ x: 28 + i * 44 + rnd() * 10, w: 7 + rnd() * 5, h: 70 + rnd() * 80 }));
+  const drips = Array.from({ length: dripCount }, (_, i) => ({ x: 22 + i * 30 + rnd() * 12, w: 7 + rnd() * 5, h: 70 + rnd() * 90 }));
   return { blobs, drops, drips };
 }
 
+/** Yedi leke: köşeler + kenar ortaları; üst kenardakiler damlar. */
+const SPLATS: ReadonlyArray<{ id: string; seed: number; drips: number }> = [
+  { id: 'tl', seed: 5, drips: 0 },
+  { id: 'tm', seed: 17, drips: 4 },
+  { id: 'tr', seed: 14, drips: 3 },
+  { id: 'ml', seed: 31, drips: 2 },
+  { id: 'mr', seed: 41, drips: 2 },
+  { id: 'bl', seed: 21, drips: 2 },
+  { id: 'br', seed: 9, drips: 2 },
+];
+
 function InkSplatter() {
-  const corners: Array<{ id: string; seed: number; style: CSSProperties }> = [
-    { id: 'tl', seed: 5, style: { top: 0, left: 0, transform: 'scale(0.5)', transformOrigin: 'top left' } },
-    { id: 'br', seed: 9, style: { bottom: 0, right: 0, transform: 'rotate(180deg)' } },
-    { id: 'tr', seed: 14, style: { top: 0, right: 0, transform: 'scaleX(-1) scale(0.7)', transformOrigin: 'top right' } },
-    { id: 'bl', seed: 21, style: { bottom: 0, left: 0, transform: 'scaleY(-1) scale(0.5)', transformOrigin: 'bottom left' } },
-    { id: 'mr', seed: 31, style: { top: '22%', right: 0, transform: 'scaleX(-1) scale(0.8)', transformOrigin: 'top right' } },
-  ];
   return (
     <div className="pb-ink" aria-hidden="true">
-      {corners.map((c) => {
-        const { blobs, drops, drips } = splatterShapes(c.seed);
+      {SPLATS.map((c) => {
+        const { blobs, drops, drips } = splatterShapes(c.seed, c.drips);
         return (
-          <svg key={c.id} className="pb-splat" width="300" height="300" viewBox="0 0 300 300" style={c.style}>
+          <svg key={c.id} className={`pb-splat pb-splat--${c.id}`} viewBox="0 0 300 300">
             {blobs.map((b, i) => (
               <circle key={`b${i}`} cx={f(b.cx)} cy={f(b.cy)} r={f(b.r)} />
             ))}
@@ -114,27 +118,30 @@ function InkSplatter() {
   );
 }
 
-const SPEED_LINES = (() => {
+/** Hız çizgileri: merkezden yayılan düz çizgiler; 2/3/4px kalınlıkta üç grup (vector-effect: ölçekten bağımsız). */
+const SPEED_GROUPS = (() => {
   const rnd = mulberry32(77);
-  const out: string[] = [];
-  const cx = 500;
-  const cy = 500;
+  const groups: string[][] = [[], [], []];
   const far = 1700;
-  for (let i = 0; i < 96; i++) {
-    const ang = (i / 96) * Math.PI * 2 + (rnd() - 0.5) * 0.05;
-    const half = 0.004 + rnd() * 0.012;
-    const inner = 120 + rnd() * 380;
-    const p = (a: number, r: number) => `${f(cx + Math.cos(a) * r)},${f(cy + Math.sin(a) * r)}`;
-    out.push(`M${p(ang - half, inner)} L${p(ang - half * 3.2, far)} L${p(ang + half * 3.2, far)} L${p(ang + half, inner)} Z`);
+  const count = 132;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + (rnd() - 0.5) * 0.04;
+    const inner = 140 + rnd() * 420;
+    const outer = far * (0.7 + rnd() * 0.3);
+    groups[i % 3].push(
+      `M${f(500 + Math.cos(ang) * inner)},${f(500 + Math.sin(ang) * inner)} L${f(500 + Math.cos(ang) * outer)},${f(500 + Math.sin(ang) * outer)}`,
+    );
   }
-  return out.join(' ');
+  return groups.map((g) => g.join(' '));
 })();
 
 function SpeedLines() {
   return (
     <div className="pb-speed" aria-hidden="true">
       <svg className="pb-speed__svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
-        <path d={SPEED_LINES} />
+        {SPEED_GROUPS.map((d, i) => (
+          <path key={i} d={d} strokeWidth={i + 2} vectorEffect="non-scaling-stroke" />
+        ))}
       </svg>
     </div>
   );
@@ -205,7 +212,7 @@ export function PaperBackground({ mode, paused = false }: { mode: PaperBackgroun
       data-testid="paper-bg"
       data-paper-mode={mode}
       data-paused={idle ? 'true' : 'false'}
-      className="paper-bg h-full w-full"
+      className={`paper-bg h-full w-full${idle ? '' : ' pb-animated'}`}
       aria-hidden="true"
     >
       {mode === 'paper' && (

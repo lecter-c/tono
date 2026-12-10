@@ -1513,3 +1513,252 @@
   transform: translate(-58%, -50%) scale(1.1);
   transform-origin: center;
 }
+
+/* ============================================================================
+   Tur 12C: mobil dock tek satır (<= 600px).
+   [kapak + başlık][önceki / oynat / sonraki][⋯]  + ince ilerleme şeridi.
+   Karıştır, tekrar, EQ, sıra, ses ve beğen "⋯" alt sayfasına taşındı (DockMoreSheet).
+   Masaüstünde ⋯ ve alt sayfa gizli; düzen değişmez.
+   ============================================================================ */
+:root .cp-more {
+  display: none;
+}
+
+@media (min-width: 601px) {
+  .cp-sheet,
+  .cp-sheet-overlay {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  :root:root:root .cp-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'readout engine more'
+      'progress progress progress';
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+    padding: 6px 8px 2px;
+  }
+
+  :root:root:root .cp-dock .cp-dock__top,
+  :root:root:root .cp-dock .cp-dock__bottom {
+    display: contents;
+  }
+
+  :root:root:root .cp-dock .cp-readout {
+    grid-area: readout;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+  }
+
+  :root:root:root .cp-dock .cp-readout > .flex.shrink-0 {
+    display: none;
+  }
+
+  :root:root:root .cp-dock .cp-art {
+    width: 44px;
+  }
+
+  :root:root:root .cp-dock .cp-readout .cp-title {
+    font-size: 18px;
+  }
+
+  :root:root:root .cp-dock .cp-readout .cp-artist {
+    font-size: 11px;
+  }
+
+  :root:root:root .cp-dock .cp-dock__progress {
+    grid-area: progress;
+    min-width: 0;
+  }
+
+  :root:root:root .cp-dock .tono-transport-engine {
+    grid-area: engine;
+    flex: 0 0 auto;
+  }
+
+  :root:root:root .cp-dock .tono-flat-transport {
+    gap: 4px;
+  }
+
+  /* Karıştır (ilk) ve tekrar (son) alt sayfaya taşındı */
+  :root:root:root .cp-dock .tono-flat-transport > :first-child,
+  :root:root:root .cp-dock .tono-flat-transport > :last-child {
+    display: none;
+  }
+
+  :root:root:root .cp-dock .cp-tools {
+    display: none;
+  }
+
+  :root:root:root .cp-dock .cp-more {
+    grid-area: more;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--color-text);
+    background: var(--color-surface-elevated);
+    border: var(--ink-w-thin) solid var(--line, var(--ink));
+    box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+    border-radius: 0;
+    cursor: pointer;
+  }
+
+  :root:root:root .cp-dock .cp-more svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 3;
+  }
+
+  /* İlerleme şeridi: görsel ince, dokunma alanı >= 44 (::after) */
+  :root:root:root .cp-dock .cp-progress {
+    gap: 6px;
+  }
+
+  :root:root:root .cp-dock .cp-bar {
+    height: 32px;
+  }
+
+  :root:root:root .cp-dock .cp-bar::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+
+  :root:root:root .cp-dock .cp-time--end {
+    position: relative;
+  }
+
+  :root:root:root .cp-dock .cp-time--end::after {
+    content: '';
+    position: absolute;
+    inset: -14px -9px;
+  }
+
+  :root:root:root .cp-dock .cp-time--now {
+    min-width: 2.6ch;
+  }
+}
+
+/* ---------- Dock "⋯" alt sayfası ---------- */
+.cp-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in srgb, var(--ink, #15120f) 55%, transparent);
+}
+
+.cp-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 81;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  color: var(--color-text);
+  background: var(--color-surface-elevated);
+  border: var(--ink-w) solid var(--line, var(--ink));
+  border-bottom: 0;
+  box-shadow: 0 calc(var(--sh-4) * -1) 0 var(--line, var(--ink));
+  outline: none;
+}
+
+.cp-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cp-sheet__title {
+  margin: 0;
+  padding: 2px 12px 0;
+  font-family: var(--font-comic);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--c-yellow);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+  transform: rotate(-1deg);
+}
+
+.cp-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--ink-w-thin) solid var(--line, var(--ink));
+  box-shadow: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+  cursor: pointer;
+}
+
+.cp-sheet__close svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 3;
+}
+
+.cp-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+:root:root .cp-sheet__btn {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.cp-sheet__volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cp-sheet__volume .cp-vol {
+  flex: 1 1 auto;
+  height: 44px;
+}
+
+/* Başlık 14x22: dokunma alanı 44x44 (::after) */
+.cp-sheet__volume .cp-vol__thumb {
+  position: relative;
+}
+
+.cp-sheet__volume .cp-vol__thumb::after {
+  content: '';
+  position: absolute;
+  inset: -20px -20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root .cp-dock .cp-more {
+    transition: none;
+  }
+}

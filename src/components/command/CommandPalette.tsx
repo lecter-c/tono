@@ -30,6 +30,7 @@ import { useUiPreferencesStore } from '../../store/uiPreferencesStore';
 import type { Track } from '../../types/spotify';
 import { SpeechBubble } from '../comic';
 import '../../styles/comic-modals.css';
+import '../../styles/comic-studio.css';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -68,6 +69,17 @@ export function CommandPalette({
   onToggleStudio,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 600px)').matches
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 600px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
   const [activeIdx, setActiveIdx] = useState(0);
   const [remoteResults, setRemoteResults] = useState<Track[]>([]);
   const [remoteSearching, setRemoteSearching] = useState(false);
@@ -463,7 +475,7 @@ export function CommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="tm-overlay fixed inset-0 z-50" />
+        <Dialog.Overlay className="tm-overlay tm-overlay--pal fixed inset-0 z-50" />
         <Dialog.Content
           aria-modal="true"
           aria-label="Hızlı Komut Paleti"
@@ -505,7 +517,7 @@ export function CommandPalette({
                   execute(filtered[safeActiveIdx], e.shiftKey);
                 }
               }}
-              placeholder="Parça, liste, tema veya komut ara…"
+              placeholder={narrow ? 'Komut ara…' : 'Parça, liste, tema veya komut ara…'}
               className="tm-pal__input"
             />
             <kbd className="tm-kbd hidden sm:inline-flex">

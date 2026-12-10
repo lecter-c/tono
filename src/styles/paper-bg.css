@@ -6,8 +6,10 @@
    ============================================================================ */
 
 .paper-bg {
-  --pb-kraft: #c59a62;
-  --pb-kraft-fiber: 70, 44, 18;
+  --pb-kraft: #d9c29a;
+  --pb-kraft-fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cpath d='M106 269Q108 272 110 275M186 217Q183 222 181 224M288 6Q290 2 292 -2M231 220Q227 218 220 218M113 137Q108 136 105 133M142 270Q144 265 142 263M76 120Q74 116 71 114M252 100Q258 100 264 98M119 226Q126 225 132 224M52 139Q57 134 62 130M175 20Q173 20 166 24M127 87Q123 89 116 95M238 239Q233 236 232 230M4 111Q6 112 13 109M203 48Q207 52 212 55M268 26Q275 27 282 29' fill='none' stroke='%23735231' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pb-kraft-speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.30 0 0 0 0 0.20 0 0 0 0 0.09 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pb-kraft-speck2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.84 0.8 0 0 0 -0.36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pb-news: #ece4cd;
   --pb-news-rule: 21, 18, 15;
   --pb-sheet-1: #e8dbbe;
@@ -22,7 +24,9 @@
 :root[data-tone='dark'] .paper-bg,
 :root[data-tone='oled'] .paper-bg {
   --pb-kraft: #4a3820;
-  --pb-kraft-fiber: 230, 200, 150;
+  --pb-kraft-fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cpath d='M106 269Q108 272 110 275M186 217Q183 222 181 224M288 6Q290 2 292 -2M231 220Q227 218 220 218M113 137Q108 136 105 133M142 270Q144 265 142 263M76 120Q74 116 71 114M252 100Q258 100 264 98M119 226Q126 225 132 224M52 139Q57 134 62 130M175 20Q173 20 166 24M127 87Q123 89 116 95M238 239Q233 236 232 230M4 111Q6 112 13 109M203 48Q207 52 212 55M268 26Q275 27 282 29' fill='none' stroke='%23e6c896' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  --pb-kraft-speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.03 0 0 0 0 0.01 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pb-kraft-speck2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.78 0 0 0 0 0.55 0.5 0 0 0 -0.26'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pb-news: #2b2823;
   --pb-news-rule: 243, 233, 210;
   --pb-sheet-1: #3a342b;
@@ -30,13 +34,12 @@
   --pb-sheet-3: #26231f;
 }
 
-/* ---- kraft ---- */
+/* ---- kraft: yönsüz ince gürültü + seyrek kısa lifler (ahşap damarı yok) ---- */
 .pb-kraft {
   background-color: var(--pb-kraft);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.42' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.27 0 0 0 0 0.17 0 0 0 0 0.07 0 0 0 1.5 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.13 0 0 0 0 0.06 0 0 0 0.7 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 420px 420px, 180px 180px;
+  background-image: var(--pb-kraft-fibers), var(--pb-kraft-speck), var(--pb-kraft-speck2);
+  background-size: 300px 300px, 240px 240px, 240px 240px;
+  background-position: 0 0, 0 0, 97px 61px;
 }
 
 /* ---- gazete kağıdı: kayık CMYK tram + sütun çizgileri ---- */
@@ -61,7 +64,14 @@
 .pb-drift__b {
   position: absolute;
   inset: -40px;
+}
+
+.pb-animated .pb-drift__a {
   animation: pb-drift 90s linear infinite;
+}
+
+.pb-animated .pb-drift__b {
+  animation: pb-drift 140s linear infinite reverse;
 }
 
 .pb-drift__a {
@@ -76,8 +86,6 @@
   --ht-size: 21px;
   --ht-color: var(--color-accent-2);
   opacity: 0.7;
-  animation-duration: 140s;
-  animation-direction: reverse;
   -webkit-mask-image: linear-gradient(295deg, #000 0%, transparent 55%);
   mask-image: linear-gradient(295deg, #000 0%, transparent 55%);
 }
@@ -171,19 +179,39 @@
   }
 }
 
-/* ---- mürekkep lekesi ---- */
+/* ---- mürekkep lekesi: 7 leke, yalnız kenar/köşe/boşluk bölgelerinde (paneller üstte) ---- */
 .pb-ink {
   position: absolute;
   inset: 0;
 }
 
 .pb-splat {
+  --pb-s: clamp(150px, 19vw, 270px);
   position: absolute;
+  width: var(--pb-s);
+  height: var(--pb-s);
   fill: var(--pb-splat);
-  opacity: 0.88;
+  opacity: 0.85;
+  overflow: visible;
 }
 
-/* ---- hız çizgileri ---- */
+.pb-splat--tl { top: -70px; left: -64px; }
+.pb-splat--tm { top: -46px; left: 41%; --pb-s: clamp(150px, 16vw, 230px); }
+.pb-splat--tr { top: -30px; right: -34px; transform: scaleX(-1); }
+.pb-splat--ml { top: 40%; left: -86px; transform: rotate(-90deg); }
+.pb-splat--mr { top: 21%; right: -80px; transform: scaleX(-1) rotate(8deg); --pb-s: clamp(140px, 17vw, 240px); }
+.pb-splat--bl { bottom: -44px; left: -28px; transform: scaleY(-1); }
+.pb-splat--br { bottom: -48px; right: -34px; transform: rotate(180deg); --pb-s: clamp(170px, 20vw, 260px); }
+
+@media (max-width: 640px) {
+  .pb-splat { --pb-s: 150px; }
+  .pb-splat--tm { top: -40px; left: 56%; --pb-s: 140px; }
+  .pb-splat--ml { top: 27%; left: -66px; }
+  .pb-splat--mr { top: 19%; right: -60px; --pb-s: 150px; }
+  .pb-splat--br { --pb-s: 170px; }
+}
+
+/* ---- hız çizgileri: 2-4px mürekkep çizgi, odak sol altta ---- */
 .pb-speed {
   position: absolute;
   inset: 0;
@@ -192,16 +220,24 @@
 
 .pb-speed__svg {
   position: absolute;
-  /* merkez (50%/50%) görünümün 68%/38% noktasına gelir: merkez dışı kaçış noktası */
-  left: -2%;
-  top: -32%;
-  width: 140%;
-  height: 140%;
-  fill: var(--line, var(--ink));
-  opacity: 0.13;
-  animation: pb-spin 220s linear infinite;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 48%);
-  mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 48%);
+  /* svg merkezi görünümün %20 / %80 noktasına oturur: sol alt kaçış noktası */
+  width: 160%;
+  height: 160%;
+  left: calc(20% - 80%);
+  top: calc(80% - 80%);
+  fill: none;
+  stroke: var(--line, var(--ink));
+  opacity: 0.14;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 6%, #000 22%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 6%, #000 22%);
+}
+
+.pb-speed__svg path {
+  stroke-linecap: butt;
+}
+
+.pb-animated .pb-speed__svg {
+  animation: pb-spin 260s linear infinite;
 }
 
 @keyframes pb-spin {
@@ -221,6 +257,9 @@
   display: block;
   border: 2px solid var(--line, var(--ink));
   transform: rotate(var(--r, 0deg));
+}
+
+.pb-animated .pb-bit {
   animation: pb-fall linear infinite;
 }
 

@@ -189,3 +189,109 @@
   :root .tono-pcard-small .tono-pcard-body { min-width: 0; flex: 1 1 auto; }
   :root .tono-pcard-small .tono-pcard-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 }
+
+/* ============================================================================
+   Tur 12C: mobil çalma listesi kartları (<= 600px, küçük raf).
+   Ad kapağın altında (2 satır), parça sayısı rozeti kapağın üst köşesinde,
+   kapak değiştir düğmesi görsel 24px ama dokunma alanı >= 44x44 (::after).
+   ============================================================================ */
+@media (max-width: 600px) {
+  :root:root .tono-shelf-compact { gap: 6px; padding: 2px 10px 4px; }
+
+  /* Çalma listesi şeridi araçları: 44px dokunma alanı (görsel 28px) */
+  :root:root:root .tono-playlist-toolbar .tono-stage-tool,
+  :root:root:root .tono-playlist-toolbar .tk-icon {
+    position: relative;
+  }
+  /* Düzen seçici: mobilde genişlik < 600 olduğundan düzen zaten "küçük raf"a zorlanır */
+  :root:root:root .tono-playlist-toolbar .tk-icon[aria-label='Liste yerleşimi'] {
+    display: none;
+  }
+  /* Araç şeridi 44px: dokunma alanı üstten kırpılmasın */
+  :root:root .tono-playlist-toolbar {
+    min-height: 44px;
+    padding-top: 0;
+  }
+  :root:root .tono-workspace {
+    gap: 8px;
+  }
+  :root:root:root .tono-playlist-toolbar .tono-stage-tool::after,
+  :root:root:root .tono-playlist-toolbar .tk-icon::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+  :root:root .tono-shelf-compact .tono-pcard-slot { flex: 0 0 88px; max-width: 88px; }
+
+  :root:root:root .tono-pcard.tono-pcard-small {
+    flex-direction: column;
+    align-items: center;
+    width: 88px;
+    max-width: 88px;
+    padding: 4px 4px 4px;
+    gap: 4px;
+  }
+
+  :root:root:root .tono-pcard-small .tono-cover.tcv {
+    --cover-size: 56px;
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+  }
+
+  :root:root:root .tono-pcard-small .tono-pcard-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  :root:root:root .tono-pcard-small .tono-pcard-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow: hidden;
+    height: auto;
+    max-height: 2.3em;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* Rozet: kapağın sağ üst köşesi */
+  :root:root:root .tono-pcard-small .tono-pcard-meta {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    z-index: 4;
+    height: auto;
+    pointer-events: none;
+  }
+
+  :root:root:root .tono-pcard-small .tcv-count {
+    font-size: 10px;
+    padding: 0 5px 1px;
+  }
+
+  /* Kapak değiştir: kapağın sol altı; görsel 24px, tıklama alanı 44px */
+  :root:root:root .tono-pcard-slot[data-variant='small'] .tcv-edit {
+    top: 38px;
+    right: auto;
+    left: 14px;
+    z-index: 6;
+    width: 24px;
+    height: 24px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  :root:root:root .tono-pcard-slot[data-variant='small'] .tcv-edit::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}

@@ -5,7 +5,7 @@ import { InkRule } from '../comic';
 import { BUILT_IN_PRESETS, COMIC_CONVERTED_PRESET_IDS, PRESET_TAGLINES, ZINE_PRESET_IDS } from '../../data/presets';
 import { isLightTheme, matchesThemeQuery } from '../../data/themeCatalogMeta';
 import { useThemeStore } from '../../store/themeStore';
-import type { ThemePreset } from '../../types/theme';
+import type { ShellDesign, ThemePreset } from '../../types/theme';
 import { ThemeGalleryCard } from './ThemeGalleryCard';
 
 type ThemeFilter = 'all' | 'favorites' | 'dark' | 'light' | 'custom';
@@ -14,8 +14,18 @@ const FILTER_TABS: Array<{ id: ThemeFilter; label: string }> = [
   { id: 'all', label: 'Tümü' },
   { id: 'favorites', label: 'Favoriler' },
   { id: 'dark', label: 'Gece' },
-  { id: 'light', label: 'Kağıt' },
+  { id: 'light', label: 'Kâğıt' },
   { id: 'custom', label: 'Özel' },
+];
+
+type ShellFilter = 'all' | ShellDesign;
+
+const SHELL_FILTER_TABS: Array<{ id: ShellFilter; label: string }> = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'hardware', label: 'Klasik' },
+  { id: 'editorial', label: 'Gazete' },
+  { id: 'tactical', label: 'Manga' },
+  { id: 'spatial', label: 'Kolaj' },
 ];
 
 export function ThemeGallery({
@@ -41,6 +51,7 @@ export function ThemeGallery({
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ThemeFilter>('all');
+  const [shellFilter, setShellFilter] = useState<ShellFilter>('all');
   const effectiveQuery = externalSearch || query;
 
   const allPresets = useMemo<ThemePreset[]>(
@@ -64,9 +75,10 @@ export function ThemeGallery({
       if (filter === 'dark' && isLightTheme(p.theme)) return false;
       if (filter === 'light' && !isLightTheme(p.theme)) return false;
       if (filter === 'custom' && p.builtIn) return false;
+      if (shellFilter !== 'all' && p.theme.layout.shellDesign !== shellFilter) return false;
       return matchesThemeQuery(p, effectiveQuery);
     });
-  }, [allPresets, filter, favSet, effectiveQuery]);
+  }, [allPresets, filter, shellFilter, favSet, effectiveQuery]);
 
   const handlePick = (id: string) => {
     applyPreset(id);
@@ -146,6 +158,21 @@ export function ThemeGallery({
             </button>
           );
         })}
+      </div>
+
+      <div className="tg-filters tg-filters--shell" role="group" aria-label="Kabuk filtreleri">
+        {SHELL_FILTER_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={shellFilter === tab.id}
+            onClick={() => setShellFilter(tab.id)}
+            className="tg-filter"
+            data-shell-filter={tab.id}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {filter === 'all' && !effectiveQuery && recentPresets.length > 0 && (

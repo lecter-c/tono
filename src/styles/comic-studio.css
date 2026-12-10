@@ -1,0 +1,222 @@
+/* Tur 12 / Paket D: stüdyo anahtarı, düzen şablon çizimleri, EQ ve komut paleti ayrıntıları.
+   Özgüllük bilerek yüksek (:root:root...): yükleme sırasından bağımsız kazanır. Glow/blur/gradyan yok. */
+
+/* ---------- Anahtar: AÇIK / KAPALI yazısı içinde ---------- */
+:root:root:root .tm-switch {
+  position: relative;
+  width: 66px;
+  height: 28px;
+  background-color: var(--paper, #f3e9d2);
+}
+:root:root:root .tm-switch[data-state='checked'] {
+  background-color: var(--c-green, #2e9e5b);
+}
+:root:root:root .tm-switch::before {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-ui, 'Archivo', sans-serif);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ink, #15120f);
+  pointer-events: none;
+}
+:root:root:root .tm-switch[data-state='unchecked']::before {
+  content: 'KAPALI';
+  right: 6px;
+}
+:root:root:root .tm-switch[data-state='checked']::before {
+  content: 'AÇIK';
+  left: 8px;
+}
+:root:root:root .tm-switch .tm-switch__thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--ink, #15120f);
+  transform: translateX(3px);
+}
+:root:root:root .tm-switch .tm-switch__thumb[data-state='checked'] {
+  background: var(--paper-white, #fffbf0);
+  transform: translateX(41px);
+}
+
+/* ---------- Düzen şablonları: 2px mürekkep, kare köşe, baskı renkleri ---------- */
+.ls-sketch {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  height: 60px;
+  padding: 3px;
+  background: var(--paper-white, #fffbf0);
+  border: 2px solid var(--ink, #15120f);
+  border-radius: 0;
+}
+.ls-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ls-col--row {
+  flex-direction: row;
+}
+.ls-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid var(--ink, #15120f);
+  border-radius: 0;
+  background: var(--paper, #f3e9d2);
+}
+.ls-box--side {
+  flex: none;
+  width: 14px;
+  background: var(--c-cyan, #1b98d5);
+}
+.ls-box--head {
+  flex: none;
+  height: 12px;
+  background: var(--c-yellow, #ffcc1a);
+}
+.ls-box--head-tall {
+  height: 16px;
+}
+.ls-box--head-side {
+  width: 34%;
+  height: auto;
+}
+.ls-box--main {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  background: var(--paper-white, #fffbf0);
+}
+.ls-box--dock {
+  flex: none;
+  height: 9px;
+  background: var(--c-red, #e2402c);
+}
+.ls-box--dock-side {
+  width: 26%;
+  height: auto;
+}
+.ls-box--float {
+  margin: 0 8px;
+}
+.ls-ring {
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink, #15120f);
+  border-radius: 50%;
+  background: var(--c-red, #e2402c);
+}
+
+/* Beş şablon: tek kalan son kart ızgarayı doldurur. */
+:root:root .tm-pickgrid--layout > .tm-pick:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+:root:root .tm-pickgrid--layout .tm-pick__desc {
+  font-size: 12px;
+}
+
+/* ---------- EQ: eğri alanı ---------- */
+:root:root .cp-curve {
+  background-color: var(--paper-white, #fffbf0);
+  background-image: radial-gradient(circle at 50% 50%, var(--ink-soft, #4a4339) 1px, transparent 1.4px);
+  background-size: 6px 6px;
+  padding: 10px 10px 8px;
+}
+:root:root .cp-curve .cp-curve__tick {
+  stroke: var(--ink, #15120f);
+  stroke-width: 1;
+  opacity: 0.25;
+}
+:root:root .cp-curve .cp-curve__grid {
+  stroke: var(--ink, #15120f);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+:root:root .cp-curve .cp-curve__zero {
+  stroke: var(--ink, #15120f);
+  stroke-width: 2.5;
+}
+:root:root .cp-curve .cp-curve__label {
+  font-family: var(--font-ui, 'Archivo', sans-serif);
+  font-size: 9px;
+  font-weight: 900;
+  fill: var(--ink, #15120f);
+  paint-order: stroke;
+  stroke: var(--paper-white, #fffbf0);
+  stroke-width: 3px;
+}
+
+/* Dar ekran: PRE kendi satırında, 10 bant 5+5. */
+:root:root .cp-bands {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+:root:root .cp-bands .cp-band--pre {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 10px;
+  padding: 8px 12px;
+}
+:root:root .cp-bands .cp-band--pre input.cp-vslider {
+  flex: 1 1 auto;
+  width: auto;
+  height: 22px;
+  writing-mode: horizontal-tb;
+  direction: ltr;
+}
+@media (min-width: 640px) {
+  :root:root .cp-bands {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+  :root:root .cp-bands .cp-band--pre {
+    grid-column: auto;
+    flex-direction: column;
+    padding: 8px 2px;
+  }
+  :root:root .cp-bands .cp-band--pre input.cp-vslider {
+    flex: none;
+    width: 22px;
+    height: 100px;
+    writing-mode: vertical-lr;
+    direction: rtl;
+  }
+}
+
+/* Yerel Çıkış: çizgi roman oku (cp-select deseni). */
+:root:root .cp-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='M1 1.5L7 8.5L13 1.5Z' fill='%2315120F' stroke='%2315120F' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 14px 10px;
+  cursor: pointer;
+}
+
+/* ---------- Komut paleti ---------- */
+:root:root .tm-overlay.tm-overlay--pal {
+  position: fixed;
+  background-color: color-mix(in srgb, var(--ink, #15120f) 55%, transparent);
+  background-image: none;
+}
+:root:root .tm-overlay.tm-overlay--pal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  background-image: radial-gradient(circle at 50% 50%, var(--ink, #15120f) 1.1px, transparent 1.5px);
+  background-size: 8px 8px;
+}
+:root:root .tm-pal__foot {
+  font-size: 12px;
+}

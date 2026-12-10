@@ -584,26 +584,52 @@
   opacity: 0.18;
 }
 
+/* Dar ekranda mod + arama kaydırılan gövdeye taşınır (CustomizationStudio) */
+.tm-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
 @media (max-width: 600px) {
   .tm-sub {
     display: none;
   }
 
+  /* Sabit başlık: yalnız başlık satırı + tek satır sekme (<= 140px) */
+  .tm-head {
+    gap: 0;
+    padding: 8px 10px 8px 12px;
+  }
+
   .tm-tabs {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: end;
+    gap: 4px;
+    padding: 8px 8px 0;
     overflow: visible;
-    row-gap: 6px;
-    padding-bottom: 10px;
   }
 
   .tm-tab {
-    flex: 1 1 28%;
-    margin-bottom: 0;
+    min-width: 0;
+    margin-bottom: 4px;
+    padding: 5px 2px 4px;
+    gap: 2px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .tm-tab svg {
+    width: 14px;
+    height: 14px;
   }
 
   .tm-tab[data-state='active'] {
-    padding-bottom: 6px;
-    border-bottom-color: var(--line, var(--ink));
+    margin-bottom: 0;
+    padding-bottom: 8px;
   }
 }
 
@@ -1014,6 +1040,10 @@
   color: var(--tm-fg);
 }
 
+.tg-filters--shell {
+  padding-top: 2px;
+}
+
 .tg-filters,
 .tg-recent {
   display: flex;
@@ -1075,11 +1105,23 @@
 }
 
 .tg-grid--small {
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Galeri geniş olduğunda (>= 520px) 2 sütun; stüdyo/popover gibi dar yüzeylerde tek sütun */
+.tg {
+  container-type: inline-size;
+}
+
+@container (min-width: 520px) {
+  .tg-grid--small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .tg-card {
   position: relative;
+  min-width: 0;
 }
 
 :root:root .tg-card__btn {
@@ -1101,8 +1143,9 @@
 :root:root .tg-card[data-size='small'] .tg-card__btn {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
-  padding: 6px 38px 6px 6px;
+  gap: 10px;
+  min-height: 92px;
+  padding: 8px 48px 8px 8px;
 }
 
 :root:root .tg-card__btn:hover {
@@ -1128,11 +1171,34 @@
 }
 
 :root:root .tg-card[data-active][data-size='small'] .tg-card__btn {
-  padding: 5px 38px 5px 5px;
+  padding: 5px 48px 5px 5px;
 }
 
 .tg-preview {
   border-radius: 2px;
+}
+
+.tg-preview__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  align-self: stretch;
+  margin: 5px 0;
+  padding: 0 4px;
+}
+
+.tg-preview__row {
+  display: block;
+  height: 4px;
+}
+
+.tg-preview__cover {
+  display: block;
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 
 .tg-card__palette {
@@ -1166,7 +1232,7 @@
 
 .tg-card__name {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -1182,9 +1248,18 @@
   white-space: normal;
 }
 
+.tg-card[data-size='small'] .tg-card__name,
+.tg-card[data-size='small'] .tg-card__sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+
 .tg-card__sub {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--tm-soft);
   text-overflow: ellipsis;
@@ -1231,17 +1306,16 @@
 }
 
 .tg-card[data-size='small'] .tg-card__tools {
-  top: 50%;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   bottom: auto;
-  transform: translateY(-50%);
 }
 
 .tg-card__tool {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   color: var(--tm-fg);
   background: transparent;
   border: var(--ink-w-thin) solid transparent;
@@ -1957,13 +2031,13 @@
   }
 
   .tm-tab {
-    min-width: 62px;
-    padding-right: 6px;
-    padding-left: 6px;
+    min-width: 0;
+    padding-right: 2px;
+    padding-left: 2px;
   }
 
   .tm-head {
-    padding: 12px 10px 10px 12px;
+    padding: 8px 10px 8px 12px;
   }
 
   .tm-body {

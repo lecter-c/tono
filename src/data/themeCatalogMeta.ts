@@ -18,7 +18,7 @@ export function isLightTheme(theme: ThemeConfig): boolean {
 }
 
 export function getThemeSubtitle(theme: ThemeConfig): string {
-  const tone = isLightTheme(theme) ? 'Kağıt' : 'Gece';
+  const tone = isLightTheme(theme) ? 'Kâğıt' : 'Gece';
   return `${tone} · ${SHELL_LABELS[theme.layout.shellDesign] ?? SHELL_LABELS.hardware}`;
 }
 
@@ -33,7 +33,7 @@ export function matchesThemeQuery(preset: ThemePreset, rawQuery: string): boolea
     t.layout.shellDesign,
     t.surface.backgroundMode,
     t.typography.fontFamily,
-    isLightTheme(t) ? 'açık light kağıt' : 'koyu dark gece',
+    isLightTheme(t) ? 'açık light kağıt kâğıt' : 'koyu dark gece',
     t.colors.accent,
   ]
     .join(' ')

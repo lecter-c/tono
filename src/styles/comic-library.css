@@ -1690,3 +1690,103 @@
   translate: none;
   max-width: 100%;
 }
+
+/* ============================================================================
+   Tur 12C: mobil liste alanı (<= 600px). Filtre bloğu tek satır, başlık sıkı,
+   satır eylemleri 44px. Masaüstü (>= 1024) etkilenmez.
+   ============================================================================ */
+@media (max-width: 600px) {
+  /* Sürükle-yerleştir tutacağı mobilde anlamsız; yer açar */
+  :root:root .cl-head .cl-grip {
+    display: none;
+  }
+
+  :root:root .cl-head__cover {
+    width: 32px;
+  }
+
+  :root:root:root .cl-head .cl-title {
+    font-size: 20px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  :root:root .cl-head .cl-count {
+    font-size: 0.68rem;
+    flex: 0 0 auto;
+  }
+
+  :root:root .cl-head .cl-more,
+  :root:root .cl-head .cl-btn--icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Araç çubuğu tek satır: [süzgeç][sırala ikon][çalan parça ikon] */
+  :root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  :root:root:root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool {
+    flex: 0 0 44px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+    border-bottom: 0;
+  }
+
+  :root:root:root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool > span {
+    display: none;
+  }
+
+  :root:root:root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool--dir {
+    flex: 0 0 auto;
+    padding: 0 10px;
+  }
+
+  :root:root:root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool--filter {
+    order: -1;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px 0 10px;
+    border-left: 0;
+    justify-content: flex-start;
+  }
+
+  :root:root:root:root:root .cl-head:not(.cl-head--search) > .cl-toolbar:not(.cl-toolbar--wrap) .cl-tool--filter > span {
+    display: inline-flex;
+  }
+
+  :root:root:root:root input.cl-filter-input {
+    height: 44px;
+  }
+
+  :root:root .cl-head .cl-head__rule {
+    height: 4px;
+    margin-top: 2px;
+  }
+
+  :root:root .cl-tool--filter .cl-clear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Satır eylemleri: 44px dokunma hedefi (satır yüksekliği JS ile 44) */
+  :root:root:root .cl-row .cl-act {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cl-row .cl-actions {
+    gap: 0;
+  }
+
+  /* Seçim çubuğu düğmeleri */
+  :root:root .cl-selbar .cl-btn,
+  :root:root .cl-selbar select {
+    min-height: 44px;
+  }
+}

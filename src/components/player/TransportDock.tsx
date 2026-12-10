@@ -1,12 +1,13 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import * as Slider from '@radix-ui/react-slider';
-import { Heart, HelpCircle, ListOrdered, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
+import { Heart, HelpCircle, ListOrdered, MoreHorizontal, SlidersHorizontal, SlidersVertical, Volume2, VolumeX } from 'lucide-react';
 import { IconButton } from '../ui/kit';
 import { CoverImage, HalftonePatch, Sticker } from '../comic';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
 import { PlayerEngineHost } from './PlayerEngineHost';
 import { AddToPlaylistPopover } from '../library/AddToPlaylistPopover';
+import { DockMoreSheet } from './DockMoreSheet';
 import { ProgressBar } from './ProgressBar';
 import { VuMeterWidget } from './VuMeterWidget';
 import '../../styles/comic-player.css';
@@ -28,6 +29,7 @@ export function TransportDock({
   onToggleShortcuts,
   sideBySide = false,
 }: TransportDockProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const mode = usePlayerStore((s) => s.mode);
   const connectionStatus = usePlayerStore((s) => s.connectionStatus);
   const devices = usePlayerStore((s) => s.devices);
@@ -318,7 +320,32 @@ export function TransportDock({
           {studioButton}
           {keysButton}
         </div>
+
+        {/* Mobil (<= 600px): ikincil kontroller alt sayfada; masaüstünde CSS ile gizli. */}
+        <button
+          type="button"
+          className="cp-more comic-press"
+          aria-label="Daha fazla kontrol"
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          data-testid="dock-more-btn"
+          onClick={() => setMoreOpen(true)}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </button>
       </div>
+
+      {moreOpen && (
+        <DockMoreSheet
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          onOpenQueue={onOpenQueue}
+          onOpenEq={onOpenEq}
+          eqOpen={eqOpen}
+          queueCount={queueCount}
+          onOpenStudio={!showTopBar ? onOpenStudio : undefined}
+        />
+      )}
     </footer>
   );
 }

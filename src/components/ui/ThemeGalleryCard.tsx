@@ -32,7 +32,7 @@ export function ThemeGalleryCard({
   const { colors } = preset.theme;
   const big = size === 'big';
   return (
-    <div className="tg-card" data-size={size} data-active={active || undefined}>
+    <div className="tg-card" data-size={size} data-shell={preset.theme.layout.shellDesign} data-active={active || undefined}>
       <button type="button" aria-pressed={active} onClick={() => onPick(preset.id)} className="tg-card__btn" title={tagline}>
         {big ? (
           <>

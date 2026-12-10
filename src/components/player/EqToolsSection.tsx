@@ -4,6 +4,7 @@ import { localAudioEngine } from '../../lib/localAudioEngine';
 import { extractWaveformPeaks } from '../../lib/waveformAnalyzer';
 import { useEqAndMacroStore } from '../../store/eqAndMacroStore';
 import { usePlayerStore } from '../../store/playerStore';
+import '../../styles/comic-studio.css';
 
 export function EqToolsSection({ open }: { open: boolean }) {
   const currentTrack = usePlayerStore((s) => s.playback.currentTrack);

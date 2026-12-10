@@ -10,7 +10,7 @@ import type {
 } from '../../types/theme';
 
 const TONES: Array<{ value: UiTone; label: string }> = [
-  { value: 'light', label: 'Kağıt (açık)' },
+  { value: 'light', label: 'Kâğıt (açık)' },
   { value: 'dark', label: 'Gece (koyu)' },
 ];
 const CORNERS: Array<{ value: DesignCorners; label: string }> = [
@@ -26,17 +26,15 @@ const DENSITIES: Array<{ value: DesignDensity; label: string }> = [
 // Çizgi roman dilinde "Çizgi Roman" ilk sırada ve önerilen.
 const FONT_ORDER: FontPairId[] = ['comic', ...FONT_PAIR_IDS.filter((id) => id !== 'comic')];
 
+// Yalnız baskı mürekkepleri (kâğıt paleti): kırmızı, sarı, camgöbeği, magenta, yeşil + siyah.
+// Eski kayıtlı vurgu değerleri geçerli kalır; normalize onları değiştirmez.
 const ACCENT_SWATCHES: Array<{ value: string; label: string }> = [
-  { value: '#ef4444', label: 'Kırmızı' },
-  { value: '#f97316', label: 'Turuncu' },
-  { value: '#facc15', label: 'Sarı' },
-  { value: '#22c55e', label: 'Yeşil' },
-  { value: '#2dd4bf', label: 'Camgöbeği' },
-  { value: '#38bdf8', label: 'Gök mavisi' },
-  { value: '#3b82f6', label: 'Mavi' },
-  { value: '#a855f7', label: 'Mor' },
-  { value: '#ec4899', label: 'Pembe' },
-  { value: '#e5e7eb', label: 'Gri' },
+  { value: '#e2402c', label: 'Kırmızı' },
+  { value: '#ffcc1a', label: 'Sarı' },
+  { value: '#1b98d5', label: 'Camgöbeği' },
+  { value: '#de4479', label: 'Magenta' },
+  { value: '#2e9e5b', label: 'Yeşil' },
+  { value: '#15120f', label: 'Mürekkep siyahı' },
 ];
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -128,10 +126,10 @@ export function DesignControls() {
         renderOption={(opt) => (
           <span className="flex flex-col items-center leading-tight">
             <span style={{ fontFamily: `"${FONT_PAIRS[opt.value].display}", sans-serif` }} className="text-base">
-              Aa
+              Aa{opt.value === 'comic' ? ' ★' : ''}
             </span>
-            <span className="text-[10px]">{opt.label}</span>
-            {opt.value === 'comic' && <span className="text-[9px] uppercase tracking-[0.08em]">Önerilen</span>}
+            <span className="max-w-[52px] text-center text-[10px] leading-[1.05] whitespace-normal">{opt.label}</span>
+            {opt.value === 'comic' && <span className="sr-only">Önerilen</span>}
           </span>
         )}
       />

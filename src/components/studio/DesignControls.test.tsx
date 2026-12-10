@@ -37,7 +37,7 @@ describe('DesignControls', () => {
     expect(useThemeStore.getState().theme.design.tone).toBe('dark');
     await user.keyboard('{ArrowLeft}');
     expect(useThemeStore.getState().theme.design.tone).toBe('light');
-    expect(screen.getByRole('radio', { name: 'Kağıt (açık)' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Kâğıt (açık)' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('neon/cam dilinden kalan seçenekler görünmez; Malzeme (3D Tuş dahil) kaldırıldı; Gölge ve önerilen Çizgi Roman var', () => {
@@ -65,7 +65,7 @@ describe('DesignControls', () => {
     act(() => useThemeStore.getState().applyPreset('zine-gece'));
     render(<DesignControls />);
     expect(screen.getByRole('radio', { name: 'Gece (koyu)' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Kağıt (açık)' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: 'Kâğıt (açık)' })).toHaveAttribute('aria-checked', 'false');
     const el = document.createElement('div');
     applyThemeToDocument(useThemeStore.getState().theme, el);
     expect(el.dataset.tone).toBe('dark');
@@ -91,7 +91,14 @@ describe('DesignControls', () => {
   it('vurgu rengi butonu aksanı değiştirir', async () => {
     const user = userEvent.setup();
     render(<DesignControls />);
-    await user.click(screen.getByRole('button', { name: 'Vurgu rengi: Pembe' }));
-    expect(useThemeStore.getState().theme.design.accent).toBe('#ec4899');
+    await user.click(screen.getByRole('button', { name: 'Vurgu rengi: Magenta' }));
+    expect(useThemeStore.getState().theme.design.accent).toBe('#de4479');
+  });
+
+  it('vurgu örnekleri yalnız baskı mürekkepleridir (mor/mavi/turuncu/gri yok)', () => {
+    render(<DesignControls />);
+    const labels = screen.getAllByRole('button', { name: /^Vurgu rengi:/ }).map((b) => b.getAttribute('aria-label'));
+    expect(labels).toHaveLength(6);
+    for (const bad of ['Mor', 'Mavi', 'Turuncu', 'Gri']) expect(labels).not.toContain(`Vurgu rengi: ${bad}`);
   });
 });

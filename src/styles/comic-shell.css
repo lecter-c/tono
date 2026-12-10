@@ -1045,3 +1045,120 @@
 :root .tono-context-swatch[aria-checked='true'] { border-width: 3px; }
 :root .tono-context-menu button[role='menuitem'][data-checked='true'] { background: var(--paper-2, #f1e9d6); }
 :root .tono-context-check { margin-left: auto; }
+
+/* ============================================================================
+   Tur 12C: tema popover'ı + mobil dokunma hedefleri.
+   ============================================================================ */
+/* Tema popover'ı: alt kenardan taşmaz, içeride kayar. Radix'in ölçtüğü boşluk kullanılır. */
+:root .topbar-theme-pop {
+  max-height: calc(var(--radix-popover-content-available-height, 100dvh) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 600px) {
+  /* Dar ekranda dock'u örtmesin: yükseklik üst çubuk + tek satır dock payı kadar kısılır. */
+  :root .topbar-theme-pop {
+    max-height: min(
+      calc(var(--radix-popover-content-available-height, 100dvh) - 8px),
+      calc(100dvh - 210px)
+    );
+  }
+
+  /* Üst çubuk: her düğme >= 44x44 */
+  :root:root:root .comic-masthead :is(.tk-btn, .tk-icon) {
+    --tk-h: 44px;
+    min-height: 44px;
+  }
+
+  :root:root:root .comic-keypad .tk-icon {
+    width: 44px;
+    min-width: 44px;
+    --tk-h: 44px;
+  }
+
+  :root:root:root .comic-masthead .tk-icon {
+    min-width: 44px;
+  }
+
+  :root:root:root .comic-masthead .tk-btn[data-testid='topbar-theme-trigger'] {
+    min-width: 44px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+
+  /* Bağlantı durumu 375'te yalnızca renkli nokta (aria-label durumu söyler); 44x44 */
+  :root:root .comic-masthead .comic-status {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  :root:root .comic-masthead .comic-status__label {
+    display: none;
+  }
+
+  /* 44px hedef, markanın sağ ucunun üstüne biner (marka etkileşimsiz): üst çubuk 375'e sığar */
+  :root:root .comic-masthead .comic-status {
+    position: relative;
+    z-index: 2;
+    margin-left: -10px;
+  }
+
+  :root:root .comic-masthead .comic-brand {
+    padding: 0;
+  }
+
+  :root:root .comic-masthead > div:first-child {
+    gap: 0;
+    flex: 0 0 auto;
+  }
+
+  :root:root .comic-masthead .tk-btn[data-testid='topbar-theme-trigger'] > svg:last-child {
+    display: none;
+  }
+
+  :root:root .comic-masthead {
+    padding: 4px 4px 9px;
+    gap: 2px;
+  }
+
+  :root:root .comic-masthead .comic-masthead__right {
+    gap: 2px;
+  }
+
+  /* Araç menüsü öğeleri >= 44px */
+  :root:root .tono-comic-menu__item {
+    min-height: 44px;
+  }
+
+  :root:root .comic-masthead .cp-device-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  :root:root .comic-masthead {
+    gap: 4px;
+  }
+
+  :root:root .comic-masthead .comic-brand__mark {
+    padding: 0 4px;
+  }
+
+  :root:root .comic-masthead .comic-brand__word {
+    font-size: 20px;
+  }
+
+  /* Bildirim kapat düğmesi: görsel 28px kalır, dokunma alanı >= 44 (::after) */
+  :root:root .comic-caption__close {
+    position: relative;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  :root:root .comic-caption__close::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}

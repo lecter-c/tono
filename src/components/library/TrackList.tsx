@@ -21,6 +21,24 @@ interface TrackListProps {
   onMoveTrack?: (trackId: string, targetTrackId: string) => void;
 }
 
+const MOBILE_QUERY = '(max-width: 600px)';
+
+/** <= 600px: dokunma hedefi 44px olsun diye satır ve eylem sütunu büyür. */
+function useMobileViewport(): boolean {
+  const [mobile, setMobile] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(MOBILE_QUERY).matches)
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.(MOBILE_QUERY);
+    if (!mq) return;
+    const onChange = () => setMobile(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return mobile;
+}
+
 export function formatDuration(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const min = Math.floor(totalSec / 60);
@@ -74,14 +92,18 @@ export function TrackList({
       Boolean(playlists.find((p) => p.id === selectedPlaylistId)?.isWritable));
 
   const tabular = useThemeStore((s) => s.theme.typography.tabularNumbers);
-  const rowHeight = useThemeStore((s) => s.theme.layout.rowHeight);
+  const themeRowHeight = useThemeStore((s) => s.theme.layout.rowHeight);
+  const mobile = useMobileViewport();
+  const rowHeight = mobile ? Math.max(themeRowHeight, 44) : themeRowHeight;
   const showRowIndex = useThemeStore((s) => s.theme.layout.showRowIndex);
   const showArtist = useThemeStore((s) => s.theme.layout.showArtist);
   const showDuration = useThemeStore((s) => s.theme.layout.showDuration);
 
   const gridCols = useMemo(() => {
     const actionCol = canRemoveFromActivePlaylist ? '136px' : '102px';
-    const touchCol = canRemoveFromActivePlaylist ? '164px' : '124px';
+    const touchCol = mobile
+      ? canRemoveFromActivePlaylist ? '176px' : '132px'
+      : canRemoveFromActivePlaylist ? '164px' : '124px';
     const wide: string[] = [];
     const compact: string[] = [];
     const tiny: string[] = [];
@@ -102,7 +124,7 @@ export function TrackList({
       tiny.push('48px');
     }
     return { wide: wide.join(' '), compact: compact.join(' '), tiny: tiny.join(' ') };
-  }, [showRowIndex, showArtist, showDuration, canRemoveFromActivePlaylist]);
+  }, [showRowIndex, showArtist, showDuration, canRemoveFromActivePlaylist, mobile]);
 
   const rowVirtualizer = useVirtualizer({
     count: tracks.length,
@@ -111,6 +133,14 @@ export function TrackList({
     overscan: 8,
     initialRect: { width: 800, height: 520 },
   });
+
+  // Satır yüksekliği değişince (mobil <-> masaüstü) ölçüm önbelleği yenilenir.
+  const lastRowHeightRef = useRef(rowHeight);
+  useEffect(() => {
+    if (lastRowHeightRef.current === rowHeight) return;
+    lastRowHeightRef.current = rowHeight;
+    rowVirtualizer.measure?.();
+  }, [rowHeight, rowVirtualizer]);
 
   const virtualItems = rowVirtualizer.getVirtualItems();
   const tabbableIndex = virtualItems.some((v) => v.index === safeActiveIndex)

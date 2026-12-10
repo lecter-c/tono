@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayerStore } from '../../store/playerStore';
 import { useThemeStore } from '../../store/themeStore';
@@ -54,5 +55,27 @@ describe('TransportDock', () => {
     });
     render(<TransportDock sideBySide />);
     expect(screen.queryByTestId('now-playing-next')).not.toBeInTheDocument();
+  });
+  it('mobil "⋯" düğmesi alt sayfayı açar; EQ ve sıra eylemleri çağrılır', async () => {
+    const user = userEvent.setup();
+    const onOpenEq = vi.fn();
+    const onOpenQueue = vi.fn();
+    render(<TransportDock onOpenEq={onOpenEq} onOpenQueue={onOpenQueue} />);
+
+    // Alt sayfa kapalıyken dock'ta yinelenen karıştır/tekrar yok
+    expect(screen.queryByTestId('dock-more-sheet')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('dock-more-btn'));
+    const sheet = screen.getByTestId('dock-more-sheet');
+    expect(sheet).toBeInTheDocument();
+    expect(sheet).toHaveTextContent(/Karıştır/);
+    expect(sheet).toHaveTextContent(/Tekrar/);
+
+    await user.click(screen.getByTestId('sheet-eq-btn'));
+    expect(onOpenEq).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('dock-more-sheet')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('dock-more-btn'));
+    await user.click(screen.getByTestId('sheet-queue-btn'));
+    expect(onOpenQueue).toHaveBeenCalledTimes(1);
   });
 });

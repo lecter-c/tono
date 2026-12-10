@@ -253,8 +253,9 @@ export function TopBar({
             <Popover.Content
               align="end"
               sideOffset={8}
+              collisionPadding={16}
               data-testid="topbar-theme-popover"
-              className="deck-panel tono-panel-pop z-50 max-h-[75vh] w-[min(94vw,470px)] overflow-y-auto p-3 shadow-2xl outline-none"
+              className="deck-panel tono-panel-pop topbar-theme-pop z-50 w-[min(94vw,470px)] overflow-y-auto p-3 shadow-2xl outline-none"
             >
               <div className="mb-2 flex items-center justify-between px-0.5">
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--color-muted)]">

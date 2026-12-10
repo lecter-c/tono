@@ -356,7 +356,8 @@ body {
   transform: none;
 }
 
-/* Odak: net, kalın mürekkep halka (sarı halo değil) */
+/* Odak: tek, ortak çizgi roman halkası. 3px cyan; tarayıcı varsayılanı kapalı.
+   Girdiler kendi sarı-şerit odağını kullanır (aşağıda, daha yüksek özgüllük). */
 :root:root .tk-btn:focus-visible,
 :root:root .tk-icon:focus-visible,
 :root:root .tk-seg-item:focus-visible,
@@ -364,8 +365,9 @@ body {
 :root:root .uiverse-toggle:focus-visible,
 :root:root button:focus-visible,
 :root:root [role='button']:focus-visible,
+:root:root [role='slider']:focus-visible,
 :root:root a:focus-visible {
-  outline: 3px solid var(--line, var(--ink));
+  outline: 3px solid var(--c-cyan);
   outline-offset: 2px;
 }
 

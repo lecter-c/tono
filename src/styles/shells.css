@@ -9,9 +9,30 @@
 
 /* ---------- 2. GAZETE SAYFASI ---------- */
 :root[data-shell='editorial'] {
-  --shadow-hard: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+  /* Gölgeler yarıya iner (klasik: 4/3/6 -> burada 1/1/2) */
+  --shadow-hard: var(--sh-1) var(--sh-1) 0 var(--line, var(--ink));
   --shadow-hard-sm: var(--sh-1) var(--sh-1) 0 var(--line, var(--ink));
-  --shadow-hard-lg: var(--sh-3) var(--sh-3) 0 var(--line, var(--ink));
+  --shadow-hard-lg: var(--sh-2) var(--sh-2) 0 var(--line, var(--ink));
+}
+
+/* Manşet bandı: kütüphane panelinin en üstünde çift çizgi + küçük büyük harfli sayı satırı */
+:root:root[data-shell='editorial'] .deck-library-panel::before {
+  content: 'TONO GAZETESİ  ·  SAYI 01  ·  GÜNLÜK BASKI  ·  FİYATI: BİR PARÇA';
+  display: block;
+  flex: 0 0 auto;
+  padding: 3px 12px 2px;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 0.66rem;
+  font-stretch: 75%;
+  letter-spacing: 0.24em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-top: 2px solid var(--line, var(--ink));
+  border-bottom: 5px double var(--line, var(--ink));
 }
 
 /* Panel: kalın kutu yerine çift ince çizgi (üst/alt) */
@@ -26,7 +47,7 @@
 }
 
 /* Başlıklar: dar, büyük harfli Archivo; çizgi roman başlık fontu bırakılır */
-:root:root[data-shell='editorial'] :is(h1, h2, h3, .comic-title, .tono-heading, .tono-playlist-name) {
+:root:root[data-shell='editorial'] :is(h1, h2, h3, .comic-title, .tono-heading, .tono-playlist-name, .cl-head-row) {
   font-family: var(--font-ui);
   font-weight: 800;
   font-stretch: 75%;
@@ -35,11 +56,26 @@
   text-shadow: none;
 }
 
-/* Satır ve bölüm ayırıcılar: ince düz çizgi, sütun çizgisi hissi */
+/* Satır ayırıcı ince düz çizgi; tek sütun çizgisi sanatçı ile süre arasında, bilerek 2px */
 :root:root[data-shell='editorial'] .deck-track-row {
   border-radius: 0;
   border-bottom: 1px solid var(--line, var(--ink));
-  background-image: linear-gradient(90deg, transparent calc(50% - 1px), color-mix(in srgb, var(--line, var(--ink)) 35%, transparent) 50%, transparent calc(50% + 1px));
+  background-image: none;
+}
+
+:root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true']) {
+  align-self: stretch;
+  border-left: 2px solid var(--line, var(--ink));
+}
+
+:root:root[data-shell='editorial'] .tono-col-artist + .cl-actions {
+  padding-left: 8px;
+}
+
+@container library (max-width: 520px) {
+  :root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true']) {
+    border-left-width: 0;
+  }
 }
 
 :root:root[data-shell='editorial'] .deck-track-row-active {
@@ -93,7 +129,7 @@
 }
 
 :root:root[data-shell='tactical'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel, .tk-panel) {
-  border-width: calc(var(--ink-w) + 1px);
+  border-width: 4px;
   background-image: radial-gradient(color-mix(in srgb, var(--line, var(--ink)) 20%, transparent) 0.9px, transparent 1.4px);
   background-size: 5px 5px;
 }
@@ -113,7 +149,21 @@
   filter: grayscale(1) contrast(1.15);
 }
 
-:root:root[data-shell='tactical'] .deck-track-row-active {
+/* Çalma listesi kapakları gri tonlu; yalnız çalan / açık liste renkli kalır */
+:root:root[data-shell='tactical'] .tono-pcard:not([data-playing='true']):not([data-opened='true']) .tcv .comic-cover-frame {
+  filter: grayscale(1) contrast(1.12);
+}
+
+/* Panel başlığı: soldan yayılan hız çizgisi bandı */
+:root:root[data-shell='tactical'] .cl-head {
+  background-image: repeating-conic-gradient(
+    from 0deg at 4% 55%,
+    color-mix(in srgb, var(--line, var(--ink)) 26%, transparent) 0 0.9deg,
+    transparent 0.9deg 5deg
+  );
+}
+
+:root:root[data-shell='tactical'] .deck-track-row-active:not(.cl-row) {
   background: var(--color-accent);
   color: #fff;
 }
@@ -122,7 +172,16 @@
    zemin gri ekran tonunda kalır. */
 :root:root:root[data-shell='tactical'] .cl-row--active {
   background-color: transparent;
-  color: var(--ink);
+  color: #0b0b0b;
+}
+
+/* Sarı dolgu kalır (ekran tonuna doğru hafif karışık), kırmızı 10px şerit üstüne biner */
+:root:root:root[data-shell='tactical'] .cl-row--active::before {
+  background: color-mix(in srgb, #ffcc1a 78%, #d8d8d8);
+}
+
+:root:root:root[data-shell='tactical'] .cl-row--active :is(.cl-name, .cl-sub, .cl-dur) {
+  color: #0b0b0b;
 }
 
 :root:root:root[data-shell='tactical'] .cl-row--active::after {
@@ -148,16 +207,41 @@
     calc(var(--sh-8) * -1) calc(var(--sh-7)) 0 var(--color-accent-2);
 }
 
+/* Her panel farklı yöne yatar: -1.2° / 0.8° / -0.5° */
 :root:root[data-shell='spatial'] .comic-masthead {
   transform: rotate(-0.5deg);
 }
 
 :root:root[data-shell='spatial'] .deck-library-panel {
-  transform: rotate(0.35deg);
+  transform: rotate(0.8deg);
 }
 
 :root:root[data-shell='spatial'] .deck-transport-panel {
-  transform: rotate(-0.4deg);
+  transform: rotate(-1.2deg);
+}
+
+@media (max-width: 640px) {
+  :root:root[data-shell='spatial'] .deck-library-panel {
+    transform: rotate(0.5deg);
+  }
+
+  :root:root[data-shell='spatial'] .deck-transport-panel {
+    transform: rotate(-0.7deg);
+  }
+}
+
+/* Çalma listesi kapakları: alt kenarı tırtıklı, "yırtılıp çıkarılmış" kâğıt */
+:root:root[data-shell='spatial'] .tono-pcard .tcv .comic-cover-frame {
+  clip-path: polygon(
+    0 0, 100% 0, 100% 93%, 94% 97%, 88% 93%, 81% 98%, 74% 94%, 66% 99%, 58% 94%, 50% 98%, 42% 93%, 34% 98%,
+    26% 94%, 18% 99%, 10% 94%, 4% 98%, 0 94%
+  );
+}
+
+:root:root[data-shell='spatial'] .tono-pcard:nth-child(even) .tcv .comic-cover-frame {
+  clip-path: polygon(
+    0 4%, 6% 0, 14% 5%, 22% 0, 31% 4%, 40% 0, 50% 5%, 60% 0, 70% 4%, 80% 0, 90% 5%, 100% 1%, 100% 100%, 0 100%
+  );
 }
 
 /* Bant şeritleri: içeriği kapatmayacak kenar/üst noktalar */
@@ -195,4 +279,8 @@
   :root:root[data-shell='spatial'] :is(.comic-masthead, .deck-library-panel, .deck-transport-panel) {
     transform: none;
   }
+}
+
+:root[data-reduce-motion='true']:root[data-shell='spatial'] :is(.comic-masthead, .deck-library-panel, .deck-transport-panel) {
+  transform: none;
 }

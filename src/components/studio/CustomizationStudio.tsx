@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import { LayoutGrid, Palette, Redo2, RotateCcw, Search, Sparkles, Undo2, Wrench, X } from 'lucide-react';
@@ -29,6 +29,24 @@ const MODE_OPTIONS: Array<{ value: StudioMode; label: string }> = [
   { value: 'advanced', label: 'Gelişmiş' },
 ];
 
+const COMPACT_QUERY = '(max-width: 600px)';
+
+/** Dar ekranda mod ve arama satırı sabit başlıktan kaydırılan gövdeye taşınır. */
+function useCompactStudio(): boolean {
+  const [compact, setCompact] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(COMPACT_QUERY).matches
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(COMPACT_QUERY);
+    const onChange = () => setCompact(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return compact;
+}
+
 export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioProps) {
   const resetTheme = useThemeStore((s) => s.resetTheme);
   const undoTheme = useThemeStore((s) => s.undoTheme);
@@ -38,11 +56,39 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
   const studioMode = useUiPreferencesStore((s) => s.studioMode);
   const setStudioMode = useUiPreferencesStore((s) => s.setStudioMode);
   const simple = studioMode === 'simple';
+  const compact = useCompactStudio();
   const [searchQuery, setSearchQuery] = useState('');
   const bodyRef = useRef<HTMLDivElement>(null);
   const resetBodyScroll = () => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   };
+
+  const controls = (
+    <>
+      <div className="tm-mode">
+        <span className="tm-mode__label">Mod</span>
+        <Segmented ariaLabel="Stüdyo modu" value={studioMode} options={MODE_OPTIONS} onChange={setStudioMode} className="tm-mode__seg" />
+      </div>
+
+      {!simple && (
+      <div className="tm-search">
+        <Search className="tm-search__icon" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Ayar ara (örn: rocker, font, renk, kısayol)..."
+          className="tm-search__input"
+        />
+        {searchQuery && (
+          <button type="button" onClick={() => setSearchQuery('')} aria-label="Aramayı temizle" className="tm-search__clear">
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+      )}
+    </>
+  );
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
@@ -77,32 +123,11 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
               </div>
             </div>
 
-            <div className="tm-mode">
-              <span className="tm-mode__label">Mod</span>
-              <Segmented ariaLabel="Stüdyo modu" value={studioMode} options={MODE_OPTIONS} onChange={setStudioMode} className="tm-mode__seg" />
-            </div>
-
-            {!simple && (
-            <div className="tm-search">
-              <Search className="tm-search__icon" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ayar ara (örn: rocker, font, renk, kısayol)..."
-                className="tm-search__input"
-              />
-              {searchQuery && (
-                <button type="button" onClick={() => setSearchQuery('')} aria-label="Aramayı temizle" className="tm-search__clear">
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-            )}
+            {!compact && controls}
           </div>
 
           {simple ? (
-          <SimpleStudioPanel onShowAdvanced={() => setStudioMode('advanced')} />
+          <SimpleStudioPanel onShowAdvanced={() => setStudioMode('advanced')} header={compact ? <div className="tm-controls">{controls}</div> : undefined} />
           ) : (
           <Tabs.Root defaultValue="design" onValueChange={resetBodyScroll} className="flex min-h-0 flex-1 flex-col">
             <Tabs.List className="tm-tabs">
@@ -119,6 +144,7 @@ export function CustomizationStudio({ open, onOpenChange }: CustomizationStudioP
             </Tabs.List>
 
             <div ref={bodyRef} className="tm-body min-h-0 flex-1 overflow-y-auto">
+              {compact && <div className="tm-controls">{controls}</div>}
               <Tabs.Content value="design" className="outline-none"><DesignTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="layout" className="outline-none"><LayoutTab searchQuery={searchQuery} /></Tabs.Content>
               <Tabs.Content value="visual" className="outline-none"><VisualTab searchQuery={searchQuery} /></Tabs.Content>
