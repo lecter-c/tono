@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/layout/TopBar';
 import { Sidebar } from './components/layout/Sidebar';
 import { SpatialPlaylistBar } from './components/layout/SpatialPlaylistBar';
+import { StageSplitter } from './components/layout/StageSplitter';
 import { AmbientBackground } from './components/layout/AmbientBackground';
 import { LibraryView } from './components/library/LibraryView';
 import { QueueDrawer } from './components/library/QueueDrawer';
@@ -433,6 +434,15 @@ export default function App() {
   const playlistLayout = resolvePlaylistLayout(playlistBarMode, workspaceSize.width, workspaceSize.height);
   const isStageLayout = playlistLayout === 'leftFlow' || playlistLayout === 'rightFlow' || playlistLayout === 'ring';
   const isSideBySide = !isStageLayout && workspaceSize.width >= 940 && (listDockPosition === 'left' || listDockPosition === 'right');
+  const stageSplitRatio = useUiPreferencesStore((s) => s.stageSplitRatio);
+  const vsplitMode: 'ring' | null = playlistLayout === 'ring' ? 'ring' : null;
+  const vsplitStyle: CSSProperties | undefined =
+    vsplitMode === 'ring'
+      ? {
+          gridTemplateRows: `minmax(var(--vsplit-min-a, 120px), ${stageSplitRatio}fr) 14px minmax(var(--vsplit-min-b, 160px), ${1 - stageSplitRatio}fr) auto`,
+          gridTemplateAreas: "'library' 'vsplit' 'carousel' 'player'",
+        }
+      : undefined;
   const maxWidthClass = 'max-w-none';
   const dockSideDockReserve =
     viewportWidth >= 1200
@@ -538,16 +548,22 @@ export default function App() {
           data-workspace-layout={playlistLayout}
           data-workspace-density={workspaceDensity}
           data-side-by-side={isSideBySide}
+          data-vsplit={vsplitMode ?? undefined}
           className={`tono-workspace relative mx-auto min-h-0 min-w-0 w-full ${maxWidthClass} flex-1`}
-          style={isSideBySide ? {
+          style={vsplitStyle ?? (isSideBySide ? {
             gridTemplateColumns: listDockPosition === 'right'
               ? `minmax(300px, ${1 - sideSplitRatio}fr) 8px minmax(320px, ${sideSplitRatio}fr)`
               : `minmax(320px, ${sideSplitRatio}fr) 8px minmax(300px, ${1 - sideSplitRatio}fr)`,
-          } : undefined}
+          } : undefined)}
         >
           <div className="tono-workspace-carousel"><SpatialPlaylistBar layout={playlistLayout} /></div>
           <div className="tono-workspace-library">{libraryBlock}</div>
           <div className="tono-workspace-split">{splitResizer}</div>
+          {vsplitMode && (
+            <div className="tono-workspace-vsplit">
+              <StageSplitter workspaceRef={workspaceRef} listPlacement="top" />
+            </div>
+          )}
           <div className="tono-workspace-player">{playerBlock}</div>
 
           {/* Magnetic non-overlapping drop zone preview while dragging list */}

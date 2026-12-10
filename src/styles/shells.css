@@ -107,41 +107,7 @@
 }
 
 /* ---------- 3. MANGA ---------- */
-:root[data-shell='tactical'] {
-  /* Siyah/beyaz + tek kırmızı vurgu: dolgu renkleri gri tonlara iner */
-  --c-yellow: #e2e2e2;
-  --c-cyan: #c3c3c3;
-  --c-magenta: #a9a9a9;
-  --c-green: #8f8f8f;
-  --paper: #ececec;
-  --paper-2: #dcdcdc;
-  --paper-white: #ffffff;
-  --color-accent: var(--c-red) !important;
-  --color-accent-2: #d2d2d2 !important;
-}
-
-:root[data-shell='tactical'][data-tone='light'] {
-  --color-bg: #e9e9e9 !important;
-  --color-surface: #ffffff !important;
-  --color-surface-elevated: #f0f0f0 !important;
-  --color-text: #0b0b0b !important;
-  --color-muted: #4a4a4a !important;
-  --line: #0b0b0b !important;
-  --ink: #0b0b0b;
-}
-
-:root[data-shell='tactical']:is([data-tone='dark'], [data-tone='oled']) {
-  --color-bg: #0b0b0b !important;
-  --color-surface: #161616 !important;
-  --color-surface-elevated: #222222 !important;
-  --color-text: #f4f4f4 !important;
-  --color-muted: #b0b0b0 !important;
-  --line: #f4f4f4 !important;
-  --c-yellow: #6a6a6a;
-  --c-cyan: #565656;
-  --c-magenta: #444444;
-  --c-green: #383838;
-}
+/* Manga kimliği yalnızca yapısal: tema renkleri (--color-*, --line, --ink, --paper*, --c-*) ezilmez. */
 
 :root:root[data-shell='tactical'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel, .tk-panel) {
   border-width: 4px;

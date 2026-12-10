@@ -34,6 +34,20 @@ describe('uiPreferencesStore', () => {
     expect(localStorage.getItem(UI_PREFS_STORAGE_KEY)).toContain('"workspaceDensity":"wide"');
   });
 
+  it('clamps stageSplitRatio to [0.2, 0.8], falls back on NaN, and persists', () => {
+    expect(useUiPreferencesStore.getState().stageSplitRatio).toBe(0.44);
+    useUiPreferencesStore.getState().setStageSplitRatio(0.95);
+    expect(useUiPreferencesStore.getState().stageSplitRatio).toBe(0.8);
+    useUiPreferencesStore.getState().setStageSplitRatio(0.01);
+    expect(useUiPreferencesStore.getState().stageSplitRatio).toBe(0.2);
+    useUiPreferencesStore.getState().setStageSplitRatio(NaN);
+    expect(useUiPreferencesStore.getState().stageSplitRatio).toBe(0.44);
+    useUiPreferencesStore.getState().setStageSplitRatio(0.55);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).stageSplitRatio).toBe(0.55);
+    useUiPreferencesStore.getState().setStageSplitRatio(0.3, false);
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY)!).stageSplitRatio).toBe(0.55);
+  });
+
   it('persists motion preference and guard toggle', () => {
     useUiPreferencesStore.getState().setMotionPreference('reduced');
     useUiPreferencesStore.getState().setPerformanceGuardEnabled(false);

@@ -1,6 +1,7 @@
 import { applyDesign, inferDesign } from '../lib/designSystem';
-import { COMIC_PRESET_COPY, COMIC_PRESET_PAPER_OVERRIDES } from './comicPresetCopy';
+import { COMIC_PRESET_COPY } from './comicPresetCopy';
 import { toComicPreset, type ComicPreset } from './comicPresetConvert';
+import { isLightTheme } from './themeCatalogMeta';
 import type {
   DesignConfig,
   LayoutConfig,
@@ -1397,15 +1398,17 @@ const LEGACY_SOURCE_PRESETS: ThemePreset[] = [
 /** "Baskı Atölyesi": eski 35 hazır tema, aynı kimliklerle çizgi roman diline çevrilmiş hâli. */
 export const COMIC_CONVERTED_PRESETS: ComicPreset[] = LEGACY_SOURCE_PRESETS.map((source) => {
   const copy = COMIC_PRESET_COPY[source.id];
-  const converted = toComicPreset(source, {
+  return toComicPreset(source, {
     name: copy?.name,
     shell: copy?.shell ?? 'hardware',
     tagline: copy?.tagline ?? 'Eski sayfa, yeni baskı.',
+    // Ailesiz (kopyası olmayan) kaynak: kaynağın tonuna göre varsayılan aile.
+    family: copy?.family ?? (isLightTheme(source.theme) ? 'GAZETE' : 'GECE'),
+    bg: copy?.bg,
+    lines: copy?.lines,
+    backgroundMode: copy?.backgroundMode,
+    fontPair: copy?.fontPair,
   });
-  // Ada uyan zemin: ör. Mocha Fanzin lacivert değil kahve (bkz. COMIC_PRESET_PAPER_OVERRIDES).
-  const paper = COMIC_PRESET_PAPER_OVERRIDES[source.id];
-  if (paper) converted.theme.colors = { ...converted.theme.colors, ...paper };
-  return converted;
 });
 
 /** Çevrilmiş (eski kimlikli) hazır temaların kimlikleri; geçiş ve galeri gruplaması bunları kullanır. */

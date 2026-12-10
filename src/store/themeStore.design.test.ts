@@ -44,7 +44,7 @@ describe('themeStore setDesign', () => {
     useThemeStore.getState().applyPreset('tono-paper');
     const t = useThemeStore.getState().theme;
     expect(t.design.tone).toBe('light');
-    expect(t.design.fontPair).toBe('comic');
+    expect(t.design.fontPair).toBe('editorial');
     expect(useThemeStore.getState().activePresetId).toBe('tono-paper');
   });
 });

@@ -1,0 +1,15 @@
+/* Sahne / raf yatay ayırıcısı: çizgi roman tutamağı. */
+.comic-splitter { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 14px; cursor: row-resize; touch-action: none; user-select: none; outline: none; }
+.comic-splitter::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.comic-splitter__grip { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; width: 72px; height: 8px; box-sizing: border-box; background: var(--c-yellow, #ffcc1a); border: 2px solid var(--line, var(--ink, #111)); transition: transform 90ms linear, box-shadow 90ms linear, background-color 90ms linear; }
+.comic-splitter__grip i { display: block; width: 2px; height: 4px; background: var(--line, var(--ink, #111)); }
+.comic-splitter:hover .comic-splitter__grip,
+.comic-splitter:focus-visible .comic-splitter__grip { transform: translateY(-1px); box-shadow: var(--sh-2, 2px) var(--sh-2, 2px) 0 var(--ink, #111); }
+.comic-splitter[data-dragging='true'] .comic-splitter__grip { background: var(--c-red, #e63323); transform: translateY(-1px); box-shadow: var(--sh-2, 2px) var(--sh-2, 2px) 0 var(--ink, #111); }
+.comic-splitter:focus-visible { outline: 3px solid var(--c-yellow, #ffcc1a); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink, #111); }
+@media (prefers-reduced-motion: reduce) { .comic-splitter__grip { transition: none; } }
+.tono-workspace-vsplit { grid-area: vsplit; min-height: 0; min-width: 0; display: flex; align-items: center; }
+@media (max-width: 767px) { .tono-workspace { --vsplit-min-a: 72px; --vsplit-min-b: 90px; } }
+/* Şerit katlanınca (boş yerel kütüphane) ayırıcı gizlenir, satırlar çöker. */
+.tono-workspace[data-vsplit]:has(> .tono-workspace-carousel > [data-collapsed='true']) .tono-workspace-vsplit { display: none; }
+.tono-workspace[data-vsplit='ring']:has(> .tono-workspace-carousel > [data-collapsed='true']) { grid-template-rows: minmax(0, 1fr) 0 0 auto !important; }

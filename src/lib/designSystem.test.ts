@@ -182,7 +182,7 @@ describe('inferDesign', () => {
     ]);
     expect(BUILT_IN_PRESETS.slice(5, 10).map((p) => p.id)).toEqual(ids);
     const paper = BUILT_IN_PRESETS.find((p) => p.id === 'tono-paper')!;
-    expect(paper.theme.design).toMatchObject({ tone: 'light', fontPair: 'comic', corners: 'sharp' });
+    expect(paper.theme.design).toMatchObject({ tone: 'light', fontPair: 'editorial', corners: 'sharp' });
     for (const p of BUILT_IN_PRESETS.slice(5, 10)) {
       expect(contrastRatio(p.theme.colors.text, p.theme.colors.bg)).toBeGreaterThanOrEqual(7);
       expect(['paper', 'kraft', 'newsprint', 'halftoneDrift', 'tornLayers', 'inkSplatter', 'speedLines', 'confetti', 'solid']).toContain(
@@ -205,8 +205,10 @@ describe('inferDesign', () => {
     expect(withFont('Archivo Variable')).toBe('comic');
     expect(DEFAULT_THEME.typography.fontFamily).toBe('Archivo Variable');
     const font = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!.theme.typography.fontFamily;
-    for (const id of ['tono-graphite', 'tono-oled', 'tono-paper', 'tono-contrast', 'tono-amber']) {
+    // Baskı ailesine göre: Kâğıt Fanzin (GAZETE) editoryal yazı ikilisi taşır, diğer Tono temaları çizgi roman.
+    for (const id of ['tono-graphite', 'tono-oled', 'tono-contrast', 'tono-amber']) {
       expect(font(id)).toBe('Archivo Variable');
     }
+    expect(font('tono-paper')).toBe('Inter');
   });
 });

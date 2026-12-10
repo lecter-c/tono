@@ -1,14 +1,16 @@
-import { hexToOklch, inferDesign, isHexColor } from '../lib/designSystem';
-import { resolveBackgroundMode } from '../lib/backgroundModes';
+import { FONT_PAIRS, contrastRatio, hexToOklch, inferDesign, isHexColor } from '../lib/designSystem';
 import type {
+  CarouselAnimation,
   ColorsConfig,
+  DesignCorners,
+  FontPairId,
   PaperBackgroundMode,
+  ProgressBarStyle,
   ShellDesign,
   ThemeConfig,
   ThemePreset,
   VisualizerStyle,
 } from '../types/theme';
-import { isLightTheme } from './themeCatalogMeta';
 
 /** Baskı paleti: çizgi roman dilinin beş mürekkep rengi. */
 export const PRINT_PALETTE = {
@@ -30,8 +32,16 @@ export interface ComicPresetOptions {
   name?: string;
   /** Türkçe, kısa, çizgi roman havasında açıklama. */
   tagline: string;
-  /** Dönüştürülmüş temanın kabuğu (4 çizgi roman kabuğundan biri). */
+  /** Kopyadaki kabuk; yalnız GECE ailesinde kullanılır (diğer aileler kabuğu kendi belirler). */
   shell: ShellDesign;
+  /** Baskı ailesi: ton, zemin, doku, köşe, çizgi, yoğunluk, yazı ve hareket buradan gelir. */
+  family: PrintFamily;
+  /** Temaya özel zemin (yüzeyler verilmezse türetilir). */
+  bg?: { bg: string; surface?: string; surfaceElevated?: string };
+  /** Temaya özel çizgi/metin/muted renkleri (ailenin değerlerini ezer). */
+  lines?: { border: string; text: string; muted: string };
+  backgroundMode?: PaperBackgroundMode;
+  fontPair?: FontPairId;
 }
 
 /** `toComicPreset` çıktısı: ThemePreset + açıklama + ton. */
@@ -42,24 +52,140 @@ export interface ComicPreset extends ThemePreset {
 
 const INK = '#15120F';
 const CREAM = '#F3E9D2';
+const WHITE = '#FFFFFF';
 
-/** Kâğıt tonları: vurgu rengine göre değişen kâğıt/karton paleti (zine temalarıyla aynı aile). */
-const PAPER_TONES: Record<PrintColorName, { bg: string; surface: string; surfaceElevated: string }> = {
-  red: { bg: '#F3E9D2', surface: '#FFFBF0', surfaceElevated: '#FFF4DA' },
-  yellow: { bg: '#F6E7B0', surface: '#FFFBEA', surfaceElevated: '#FFF3C6' },
-  cyan: { bg: '#CFE6F2', surface: '#F7FCFF', surfaceElevated: '#E4F2F9' },
-  magenta: { bg: '#F7D6DF', surface: '#FFF8FA', surfaceElevated: '#FCE8EE' },
-  green: { bg: '#D9EAD3', surface: '#FAFFF6', surfaceElevated: '#E8F4E2' },
+/** İki hex rengi karıştırır: `t` = 0 -> a, 1 -> b. Saf fonksiyon, büyük harfli #RRGGBB döner. */
+export function mixHex(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.replace('#', '').slice(i * 2, i * 2 + 2), 16);
+  const out = [0, 1, 2].map((i) => {
+    const v = Math.round(ch(a, i) * (1 - t) + ch(b, i) * t);
+    return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  });
+  return `#${out.join('').toUpperCase()}`;
+}
+
+/** Baskı ailesi: kâğıt/zemin, doku, köşe, çizgi, yoğunluk, yazı, ilerleme çubuğu, rulo animasyonu ve kabuk bir arada. */
+export type PrintFamily =
+  | 'GAZETE'
+  | 'KRAFT'
+  | 'RISO'
+  | 'FOTOKOPI'
+  | 'AFIS'
+  | 'MANGA'
+  | 'GECE'
+  | 'SIYANOTIP'
+  | 'NEGATIF'
+  | 'SERIGRAF'
+  | 'KARA_KRAFT'
+  | 'GECE_MANGA';
+
+export interface FamilySpec {
+  tone: ComicTone;
+  /** Varsayılan zemin; tema kendi `bg` verirse o kullanılır. */
+  bg: string;
+  surface?: string;
+  surfaceElevated?: string;
+  /** true: tema başka bg verse de surface/elevated bu sabit değerlerdir (ör. AFIS). */
+  surfacesFixed?: boolean;
+  border: string;
+  text: string;
+  muted: string;
+  mode: PaperBackgroundMode;
+  intensity: number;
+  radius: number;
+  corners: DesignCorners;
+  borderWidth: number;
+  rowHeight: number;
+  gap: number;
+  fontPair: FontPairId;
+  letterSpacing: number;
+  progressStyle: ProgressBarStyle;
+  carouselAnimation: CarouselAnimation;
+  /** GECE ailesinde (`null`) kabuk temanın kopyasından gelir. */
+  shell: ShellDesign | null;
+}
+
+export const PRINT_FAMILIES: Readonly<Record<PrintFamily, FamilySpec>> = {
+  GAZETE: {
+    tone: 'paper', bg: '#E4DFD1', surface: '#F2EEE3', surfaceElevated: '#EAE5D8',
+    border: INK, text: INK, muted: '#5A554B',
+    mode: 'newsprint', intensity: 0.6, radius: 2, corners: 'sharp', borderWidth: 2, rowHeight: 36, gap: 8,
+    fontPair: 'editorial', letterSpacing: 0, progressStyle: 'line', carouselAnimation: 'flip', shell: 'editorial',
+  },
+  KRAFT: {
+    tone: 'paper', bg: '#C9A877', surface: '#E8D3AE', surfaceElevated: '#DCC195',
+    border: '#2A1C10', text: '#1E140B', muted: '#4E3820',
+    mode: 'kraft', intensity: 0.8, radius: 10, corners: 'cut', borderWidth: 3, rowHeight: 42, gap: 12,
+    fontPair: 'comic', letterSpacing: 0.01, progressStyle: 'block', carouselAnimation: 'cascade', shell: 'hardware',
+  },
+  RISO: {
+    tone: 'paper', bg: '#CFE3F5',
+    border: INK, text: INK, muted: '#4F4A44',
+    mode: 'halftoneDrift', intensity: 0.7, radius: 10, corners: 'soft', borderWidth: 2, rowHeight: 48, gap: 16,
+    fontPair: 'humanist', letterSpacing: 0.01, progressStyle: 'segmented', carouselAnimation: 'fan', shell: 'spatial',
+  },
+  FOTOKOPI: {
+    tone: 'paper', bg: '#F7F5F0', surface: '#FFFFFF', surfaceElevated: '#ECEAE4',
+    border: '#0D0D0D', text: '#0D0D0D', muted: '#4A4A4A',
+    mode: 'inkSplatter', intensity: 0.8, radius: 2, corners: 'sharp', borderWidth: 3, rowHeight: 38, gap: 6,
+    fontPair: 'comic', letterSpacing: 0.02, progressStyle: 'block', carouselAnimation: 'coverflow', shell: 'hardware',
+  },
+  AFIS: {
+    tone: 'paper', bg: '#FFD23F', surface: '#FFF6DC', surfaceElevated: '#FFEFC2', surfacesFixed: true,
+    border: INK, text: INK, muted: '#3E372E',
+    mode: 'confetti', intensity: 0.7, radius: 18, corners: 'round', borderWidth: 3, rowHeight: 46, gap: 14,
+    fontPair: 'comic', letterSpacing: 0.03, progressStyle: 'block', carouselAnimation: 'orbit', shell: 'spatial',
+  },
+  MANGA: {
+    tone: 'paper', bg: '#F4F4F1', surface: '#FFFFFF', surfaceElevated: '#E3E3DE',
+    border: INK, text: INK, muted: '#55554F',
+    mode: 'speedLines', intensity: 0.7, radius: 2, corners: 'sharp', borderWidth: 2, rowHeight: 40, gap: 8,
+    fontPair: 'comic', letterSpacing: 0, progressStyle: 'segmented', carouselAnimation: 'coverflow', shell: 'tactical',
+  },
+  GECE: {
+    tone: 'night', bg: '#201A18',
+    border: CREAM, text: CREAM, muted: '#B5AA97',
+    mode: 'tornLayers', intensity: 0.7, radius: 4, corners: 'sharp', borderWidth: 3, rowHeight: 42, gap: 12,
+    fontPair: 'comic', letterSpacing: 0, progressStyle: 'block', carouselAnimation: 'cascade', shell: null,
+  },
+  SIYANOTIP: {
+    tone: 'night', bg: '#123B66', surface: '#18497C', surfaceElevated: '#1F5590',
+    border: '#EAF2FA', text: '#F3F7FB', muted: '#A9C3DD',
+    mode: 'solid', intensity: 1, radius: 2, corners: 'sharp', borderWidth: 2, rowHeight: 38, gap: 10,
+    fontPair: 'terminal', letterSpacing: 0.02, progressStyle: 'segmented', carouselAnimation: 'flip', shell: 'tactical',
+  },
+  NEGATIF: {
+    tone: 'night', bg: '#0B0B0A', surface: '#161614', surfaceElevated: '#211F1C',
+    border: CREAM, text: CREAM, muted: '#A89F90',
+    mode: 'inkSplatter', intensity: 0.8, radius: 2, corners: 'sharp', borderWidth: 3, rowHeight: 36, gap: 6,
+    fontPair: 'comic', letterSpacing: 0.02, progressStyle: 'block', carouselAnimation: 'coverflow', shell: 'hardware',
+  },
+  SERIGRAF: {
+    tone: 'night', bg: '#1B2A4A',
+    border: CREAM, text: CREAM, muted: '#C2B6A2',
+    mode: 'halftoneDrift', intensity: 0.7, radius: 18, corners: 'round', borderWidth: 3, rowHeight: 50, gap: 16,
+    fontPair: 'humanist', letterSpacing: 0.01, progressStyle: 'segmented', carouselAnimation: 'fan', shell: 'spatial',
+  },
+  KARA_KRAFT: {
+    tone: 'night', bg: '#3A2A1C', surface: '#4A3725', surfaceElevated: '#59432E',
+    border: '#F0DDB8', text: '#F6E8CC', muted: '#C9B08A',
+    mode: 'kraft', intensity: 0.7, radius: 10, corners: 'cut', borderWidth: 3, rowHeight: 44, gap: 12,
+    fontPair: 'comic', letterSpacing: 0.01, progressStyle: 'block', carouselAnimation: 'cascade', shell: 'hardware',
+  },
+  GECE_MANGA: {
+    tone: 'night', bg: '#1F2128', surface: '#2A2C34', surfaceElevated: '#353842',
+    border: '#F1F1EC', text: '#F1F1EC', muted: '#A9AAA3',
+    mode: 'speedLines', intensity: 0.7, radius: 2, corners: 'sharp', borderWidth: 2, rowHeight: 40, gap: 8,
+    fontPair: 'comic', letterSpacing: 0, progressStyle: 'segmented', carouselAnimation: 'coverflow', shell: 'tactical',
+  },
 };
 
-/** Gece tonları: "Gece Baskısı" (zine-gece) değerlerinin vurgu rengine göre hafif tonlanmış hâli. */
-const NIGHT_TONES: Record<PrintColorName, { bg: string; surface: string; surfaceElevated: string }> = {
-  red: { bg: '#201A18', surface: '#2C2420', surfaceElevated: '#372E29' },
-  yellow: { bg: '#1E1B18', surface: '#2A2621', surfaceElevated: '#34302A' },
-  cyan: { bg: '#171D22', surface: '#222A30', surfaceElevated: '#2B353C' },
-  magenta: { bg: '#211A1F', surface: '#2D2429', surfaceElevated: '#382D34' },
-  green: { bg: '#171F1B', surface: '#222B26', surfaceElevated: '#2B362F' },
-};
+/** Tema başına zemin verilip yüzeyler verilmediğinde: kâğıtta beyaza %60/%30, gecede kreme %8/%14. */
+export function deriveSurfaces(bg: string, tone: ComicTone): { surface: string; surfaceElevated: string } {
+  return tone === 'paper'
+    ? { surface: mixHex(bg, WHITE, 0.6), surfaceElevated: mixHex(bg, WHITE, 0.3) }
+    : { surface: mixHex(bg, CREAM, 0.08), surfaceElevated: mixHex(bg, CREAM, 0.14) };
+}
 
 function oklabOf(hex: string): [number, number, number] {
   const { L, C, h } = hexToOklch(hex);
@@ -97,62 +223,101 @@ export function snapToPrintColor(
 
 const COMIC_VISUALIZERS: ReadonlySet<VisualizerStyle> = new Set<VisualizerStyle>(['bars', 'wave', 'halo', 'orbitRings', 'ditherOled']);
 
+/** Zeminde kaybolmayan en az kontrast (vurgu/bg). */
+const MIN_ACCENT_CONTRAST = 1.6;
+/** Vurgu zeminle aynı baskı renk ailesindeyse istenen daha yüksek kontrast. */
+const SAME_FAMILY_ACCENT_CONTRAST = 2;
+
+/** `preferred` zeminde yeterince görünmüyorsa, kontrastı yeterli başka bir baskı rengi seçer. */
+function visibleOn(bg: string, preferred: PrintColorName, fallbacks: PrintColorName[]): PrintColorName {
+  // Zeminle aynı baskı renk ailesindeki vurgu (pembe zeminde macenta) kontrast sınırına yakınsa da elenir.
+  const bgFamily = snapToPrintColor(bg, { neutral: preferred });
+  const ok = (n: PrintColorName) => {
+    const ratio = contrastRatio(PRINT_PALETTE[n], bg);
+    return ratio >= MIN_ACCENT_CONTRAST && !(n === bgFamily && ratio < SAME_FAMILY_ACCENT_CONTRAST);
+  };
+  if (ok(preferred)) return preferred;
+  const alt = fallbacks.find(ok);
+  if (alt) return alt;
+  return [preferred, ...fallbacks].sort((x, y) => contrastRatio(PRINT_PALETTE[y], bg) - contrastRatio(PRINT_PALETTE[x], bg))[0];
+}
+
 /**
  * Eski (neon/cam) bir hazır temayı çizgi roman diline çevirir. Saf fonksiyon: kaynağı değiştirmez.
- * - açık kaynak -> kâğıt tonu, koyu kaynak -> gece tonu
- * - vurgu en yakın baskı rengine, ikincil vurgu ayrı bir baskı rengine yaklaşır
- * - parıltı kapalı, çizgi roman yazı ikilisi, köşe 4, kâğıt arka plan modu
+ * - ton, zemin, doku, köşe, çizgi, yoğunluk, yazı, ilerleme çubuğu, rulo animasyonu ve kabuk BASKI AİLESİNDEN gelir
+ * - vurgu kaynaktan en yakın baskı rengine yaklaşır (zeminde kaybolursa başka baskı rengi), ikincil vurgu ayrı bir baskı rengidir
+ * - parıltı kapalı, bulanıklık 0, panel opaklığı 1
  */
 export function toComicPreset(source: ThemePreset, opts: ComicPresetOptions): ComicPreset {
   const src = source.theme;
-  const tone: ComicTone = isLightTheme(src) ? 'paper' : 'night';
-  const accentName = snapToPrintColor(src.colors.accent, { neutral: tone === 'paper' ? 'red' : 'yellow' });
-  const secondaryName = snapToPrintColor(src.colors.accentSecondary, {
+  const fam = PRINT_FAMILIES[opts.family];
+  const tone: ComicTone = fam.tone;
+
+  const bgHex = opts.bg?.bg ?? fam.bg;
+  const derived = deriveSurfaces(bgHex, tone);
+  const surface =
+    opts.bg?.surface ?? (fam.surfacesFixed ? fam.surface : opts.bg ? undefined : fam.surface) ?? derived.surface;
+  const surfaceElevated =
+    opts.bg?.surfaceElevated ??
+    (fam.surfacesFixed ? fam.surfaceElevated : opts.bg ? undefined : fam.surfaceElevated) ??
+    derived.surfaceElevated;
+
+  const lines = opts.lines ?? { border: fam.border, text: fam.text, muted: fam.muted };
+
+  const rawAccent = snapToPrintColor(src.colors.accent, { neutral: tone === 'paper' ? 'red' : 'yellow' });
+  const others = (ex: PrintColorName[]) => PRINT_COLOR_NAMES.filter((n) => !ex.includes(n));
+  const accentName = visibleOn(bgHex, rawAccent, [
+    snapToPrintColor(src.colors.accentSecondary, { exclude: rawAccent }),
+    ...others([rawAccent]),
+  ]);
+  const rawSecondary = snapToPrintColor(src.colors.accentSecondary, {
     exclude: accentName,
     neutral: accentName === 'yellow' ? 'red' : 'yellow',
   });
+  const secondaryName = visibleOn(bgHex, rawSecondary, others([accentName, rawSecondary]));
   const accent = PRINT_PALETTE[accentName];
   const accentSecondary = PRINT_PALETTE[secondaryName];
-  const base = tone === 'paper' ? PAPER_TONES[accentName] : NIGHT_TONES[accentName];
 
   // Tuş tabanı: sarı (baskı sarısı); vurgu zaten sarıysa ikincil renk.
   const buttonBase = accentName === 'yellow' ? accentSecondary : PRINT_PALETTE.yellow;
 
   const colors: ColorsConfig = {
-    bg: base.bg,
-    surface: base.surface,
-    surfaceElevated: base.surfaceElevated,
-    border: tone === 'paper' ? INK : CREAM,
-    text: tone === 'paper' ? INK : CREAM,
-    muted: tone === 'paper' ? '#5E5548' : '#B5AA97',
+    bg: bgHex,
+    surface,
+    surfaceElevated,
+    border: lines.border,
+    text: lines.text,
+    muted: lines.muted,
     accent,
     accentSecondary,
     buttonBase,
-    buttonHousing: tone === 'paper' ? INK : CREAM,
+    buttonHousing: lines.border,
     buttonGlyph: INK,
   };
 
-  const mode: PaperBackgroundMode = resolveBackgroundMode(src.surface.backgroundMode) ?? 'paper';
-  const intensity = mode === 'paper' ? 1 : Math.min(0.9, Math.max(0.5, src.surface.backgroundIntensity));
+  const mode: PaperBackgroundMode = opts.backgroundMode ?? fam.mode;
+  const intensity = mode === 'paper' ? 1 : fam.intensity;
+  const fontPair: FontPairId = opts.fontPair ?? fam.fontPair;
 
   const theme: Omit<ThemeConfig, 'design'> = {
     colors,
     glow: { enabled: false, color: accent, intensity: 0.3, spread: 12, emissive3D: 0 },
     typography: {
-      fontFamily: 'Archivo Variable',
+      fontFamily: FONT_PAIRS[fontPair].body,
       fontScale: 1,
       headingWeight: 700,
-      letterSpacing: 0,
+      letterSpacing: fam.letterSpacing,
       tabularNumbers: true,
     },
     layout: {
       ...src.layout,
-      gap: 12,
-      radius: 4,
-      borderWidth: 3,
-      rowHeight: 40,
-      progressStyle: src.layout.progressStyle === 'segmented' ? 'segmented' : 'block',
-      shellDesign: opts.shell,
+      gap: fam.gap,
+      radius: fam.radius,
+      borderWidth: fam.borderWidth,
+      rowHeight: fam.rowHeight,
+      progressStyle: fam.progressStyle,
+      carouselAnimation: fam.carouselAnimation,
+      shellDesign: fam.shell ?? opts.shell,
       visualizerStyle: COMIC_VISUALIZERS.has(src.layout.visualizerStyle) ? src.layout.visualizerStyle : 'bars',
     },
     surface: {
@@ -172,11 +337,14 @@ export function toComicPreset(source: ThemePreset, opts: ComicPresetOptions): Co
     customCss: '',
   };
 
+  // inferDesign 'cut' üretmez; köşe ve yazı ikilisi aileden açıkça yazılır.
+  const design = { ...inferDesign(theme), corners: fam.corners, fontPair };
+
   return {
     id: source.id,
     name: opts.name ?? source.name,
     builtIn: true,
-    theme: { ...theme, design: inferDesign(theme) },
+    theme: { ...theme, design },
     tagline: opts.tagline,
     tone,
   };

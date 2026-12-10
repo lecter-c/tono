@@ -75,6 +75,8 @@ export interface UiPreferencesData {
   renderQuality: RenderQuality;
   workspaceDensity: WorkspaceDensity;
   sideSplitRatio: number;
+  /** Sahne/raf düzeninde parça listesinin üst-alt bölünmedeki payı. */
+  stageSplitRatio: number;
   playlistBarMode: PlaylistBarMode;
   pinnedPlaylistIds: string[];
   playlistBadges: Record<string, PlaylistBadge>;
@@ -96,11 +98,14 @@ export interface UiPreferencesData {
   tactileVolume: number; // 0.05 .. 1
 }
 
+export const DEFAULT_STAGE_SPLIT = 0.44;
+
 function defaultData(): UiPreferencesData {
   return {
     renderQuality: 'auto',
     workspaceDensity: 'balanced',
     sideSplitRatio: 0.62,
+    stageSplitRatio: DEFAULT_STAGE_SPLIT,
     playlistBarMode: 'showcase',
     pinnedPlaylistIds: [],
     playlistBadges: {},
@@ -159,6 +164,11 @@ function clampSplit(v: number): number {
   return Math.min(0.74, Math.max(0.46, Math.round(v * 100) / 100));
 }
 
+function clampStageSplit(v: number): number {
+  if (!Number.isFinite(v)) return DEFAULT_STAGE_SPLIT;
+  return Math.min(0.8, Math.max(0.2, Math.round(v * 100) / 100));
+}
+
 // Keys other Tono stores write only after real use; any of them means this is not a first run.
 const PRIOR_USE_STORAGE_KEYS = [
   'deck.theme.v2',
@@ -196,6 +206,8 @@ function loadPersisted(): UiPreferencesData {
       workspaceDensity: parsed.workspaceDensity === 'wide' ? 'wide' : 'balanced',
       sideSplitRatio:
         typeof parsed.sideSplitRatio === 'number' ? clampSplit(parsed.sideSplitRatio) : 0.62,
+      stageSplitRatio:
+        typeof parsed.stageSplitRatio === 'number' ? clampStageSplit(parsed.stageSplitRatio) : DEFAULT_STAGE_SPLIT,
       renderQuality: parsed.renderQuality === 'sharp' || parsed.renderQuality === 'performance' ? parsed.renderQuality : 'auto',
       playlistBarMode: PLAYLIST_LAYOUT_OPTIONS.some((o) => o.value === parsed.playlistBarMode) ? parsed.playlistBarMode! : 'showcase',
       pinnedPlaylistIds: Array.isArray(parsed.pinnedPlaylistIds)
@@ -259,6 +271,7 @@ export interface UiPreferencesStore extends UiPreferencesData {
   setRenderQuality: (quality: RenderQuality) => void;
   setWorkspaceDensity: (density: WorkspaceDensity) => void;
   setSideSplitRatio: (ratio: number, save?: boolean) => void;
+  setStageSplitRatio: (ratio: number, save?: boolean) => void;
   setPlaylistBarMode: (mode: PlaylistBarMode) => void;
   togglePinPlaylist: (playlistId: string) => void;
   setPlaylistBadge: (playlistId: string, badge: PlaylistBadge) => void;
@@ -301,6 +314,7 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
       renderQuality: patch.renderQuality ?? cur.renderQuality,
       workspaceDensity: patch.workspaceDensity ?? cur.workspaceDensity,
       sideSplitRatio: patch.sideSplitRatio ?? cur.sideSplitRatio,
+      stageSplitRatio: patch.stageSplitRatio ?? cur.stageSplitRatio,
       playlistBarMode: patch.playlistBarMode ?? cur.playlistBarMode,
       pinnedPlaylistIds: patch.pinnedPlaylistIds ?? cur.pinnedPlaylistIds,
       playlistBadges: patch.playlistBadges ?? cur.playlistBadges,
@@ -340,6 +354,7 @@ export const useUiPreferencesStore = create<UiPreferencesState>((set, get) => {
     setRenderQuality: (renderQuality) => commit({ renderQuality }),
     setWorkspaceDensity: (workspaceDensity) => commit({ workspaceDensity }),
     setSideSplitRatio: (ratio, save = true) => commit({ sideSplitRatio: clampSplit(ratio) }, save),
+    setStageSplitRatio: (ratio, save = true) => commit({ stageSplitRatio: clampStageSplit(ratio) }, save),
     setPlaylistBarMode: (playlistBarMode) => commit({ playlistBarMode }),
     togglePinPlaylist: (playlistId) => {
       const cur = get().pinnedPlaylistIds;
