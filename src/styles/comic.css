@@ -436,8 +436,9 @@ body {
 }
 
 :root:root:root .comic-press:focus-visible {
-  outline: 3px solid var(--c-cyan);
+  outline: 3px solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -528,7 +529,7 @@ svg.lucide[class*='size-3'] {
   display: inline-block;
   font-family: var(--font-ui);
   font-weight: 800;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-transform: none;
   color: var(--ink);

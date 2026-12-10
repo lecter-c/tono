@@ -110,7 +110,7 @@ export function DesignTab({ searchQuery }: { searchQuery: string }) {
               }`}
             >
               <span>{f.label}</span>
-              <span className="text-[11px] text-[var(--color-muted)]">Aa Bb 01</span>
+              <span className="text-[12px] text-[var(--color-muted)]">Aa Bb 01</span>
             </button>
           ))}
         </div>

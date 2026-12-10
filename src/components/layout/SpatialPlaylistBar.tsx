@@ -246,7 +246,7 @@ export function SpatialPlaylistBar({ layout }: { layout?: PlaylistBarMode } = {}
       </div>
       {isRing && count > 1 && <div className="tono-playlist-navigation">
         <button type="button" aria-label="Önceki çalma listesi" className="tono-stage-tool" onClick={() => step(-1)}><ChevronLeft className="h-3.5 w-3.5" /></button>
-        <span className="min-w-0 truncate text-[10px] text-[var(--color-muted)]">{focusedIndex + 1} / {count} · {focused?.name}</span>
+        <span className="min-w-0 truncate text-[12px] text-[var(--color-muted)]">{focusedIndex + 1} / {count} · {focused?.name}</span>
         <button type="button" aria-label="Sonraki çalma listesi" className="tono-stage-tool" onClick={() => step(1)}><ChevronRight className="h-3.5 w-3.5" /></button>
         {focused && <button type="button" aria-label={`${focused.name} kapağını değiştir`} title="Kapağı değiştir" className="tono-stage-tool" onClick={() => setCoverTarget(toCoverTarget(focused))}><ImagePlus className="h-3.5 w-3.5" /></button>}
       </div>}

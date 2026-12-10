@@ -1553,8 +1553,9 @@
 
 /* Satır eylemleri: ortak çip (2px kontur, --sh-2, basınca gömülür) */
 :root:root .cl-act:focus-visible {
-  outline: 3px solid var(--c-cyan);
+  outline: 3px solid var(--c-yellow, #ffcc1a);
   outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 :root:root .cl-act:hover:not(:disabled),
@@ -1717,7 +1718,7 @@
   }
 
   :root:root .cl-head .cl-count {
-    font-size: 0.68rem;
+    font-size: 0.8rem;
     flex: 0 0 auto;
   }
 

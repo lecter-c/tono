@@ -137,7 +137,9 @@ export interface PlayerStoreState {
   disconnectSpotify: (reasonToast?: { message: string; tone: ToastItem['tone'] }, markReconnect?: boolean) => void;
   resetToDemo: () => void;
   setSleepTimer: (minutes: number | null) => void;
-  pushToast: (message: string, tone?: ToastItem['tone']) => void;
+  pushToast: (message: string, tone?: ToastItem['tone'], opts?: { duration?: number }) => void;
+  pauseToast: (id: string) => void;
+  resumeToast: (id: string) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -147,6 +149,8 @@ export type PlayerGet = StoreApi<PlayerStoreState>['getState'];
 export type UiSlice = Pick<
   PlayerStoreState,
   | 'pushToast'
+  | 'pauseToast'
+  | 'resumeToast'
   | 'dismissToast'
   | 'setActiveView'
 >;

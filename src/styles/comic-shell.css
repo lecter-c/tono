@@ -1054,8 +1054,9 @@
 }
 
 :root .tono-context-swatch:focus-visible {
-  outline: 3px solid var(--c-cyan);
+  outline: 3px solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 /* Masthead: sayı etiketi >= 10px, durum etiketi */
@@ -1069,7 +1070,7 @@
   color: var(--ink);
   background: var(--c-yellow);
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -1082,7 +1083,7 @@
 /* Mobil: durum etiketi mini boy (DEMO / BAĞLI ...) */
 @media (max-width: 639px) {
   .comic-status { gap: 4px; padding: 0 3px; min-width: 0; }
-  .comic-status__label { padding: 0 3px 1px; font-size: 8px; letter-spacing: 0.04em; }
+  .comic-status__label { padding: 0 3px 1px; font-size: 12px; letter-spacing: 0.04em; }
 }
 
 /* Başlık bandı: dar ekranda kısa metin */

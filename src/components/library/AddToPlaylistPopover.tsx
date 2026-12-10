@@ -7,11 +7,12 @@ import type { Track } from '../../types/spotify';
 interface AddToPlaylistPopoverProps {
   track: Track;
   revealOnRowHover?: boolean;
+  triggerTabIndex?: number;
 }
 
 const EMPTY_TRACKS: Track[] = [];
 
-export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToPlaylistPopoverProps) {
+export function AddToPlaylistPopover({ track, revealOnRowHover = false, triggerTabIndex }: AddToPlaylistPopoverProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,6 +93,7 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
         <button
           type="button"
           aria-label="Listeye ekle"
+          tabIndex={triggerTabIndex}
           aria-expanded={open}
           title="Listeye ekle"
           onClick={(e) => e.stopPropagation()}
@@ -176,7 +178,7 @@ export function AddToPlaylistPopover({ track, revealOnRowHover = false }: AddToP
                   className="cl-menu-item flex w-full items-center justify-between px-2 py-1.5 text-left text-xs"
                 >
                   <span className="truncate">{pl.name}</span>
-                  <span className="cl-menu-count tabular-nums text-[10px]">
+                  <span className="cl-menu-count tabular-nums text-[12px]">
                     {pl.trackCount}
                   </span>
                 </button>

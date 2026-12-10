@@ -70,7 +70,7 @@ export function ZenScaleControl({
         >
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[var(--color-text)]">Animasyon boyutu</span>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--color-accent)]">
+            <span className="font-mono text-[12px] tabular-nums text-[var(--color-accent)]">
               %{pct}
             </span>
           </div>
@@ -122,7 +122,7 @@ export function ZenScaleControl({
           </div>
 
           <div className="flex items-center justify-between pt-0.5">
-            <span className="text-[10px] text-[var(--color-muted)]">
+            <span className="text-[12px] text-[var(--color-muted)]">
               {atScreenLimit ? 'Ekran sınırında' : 'Bu düzen için hatırlanır'}
             </span>
             <button

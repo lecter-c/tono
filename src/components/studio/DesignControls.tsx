@@ -40,7 +40,7 @@ const ACCENT_SWATCHES: Array<{ value: string; label: string }> = [
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-[10px] uppercase tracking-[0.12em] text-[var(--color-muted)]">{label}</div>
+      <div className="text-[12px] uppercase tracking-[0.12em] text-[var(--color-muted)]">{label}</div>
       {children}
     </div>
   );
@@ -102,7 +102,7 @@ export function DesignControls() {
               }`}
             />
           ))}
-          <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
+          <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--color-muted)]">
             <input
               type="color"
               aria-label="Özel vurgu rengi"
@@ -128,7 +128,7 @@ export function DesignControls() {
             <span style={{ fontFamily: `"${FONT_PAIRS[opt.value].display}", sans-serif` }} className="text-base">
               Aa{opt.value === 'comic' ? ' ★' : ''}
             </span>
-            <span className="max-w-[52px] text-center text-[10px] leading-[1.05] whitespace-normal">{opt.label}</span>
+            <span className="max-w-[52px] text-center text-[12px] leading-[1.05] whitespace-normal">{opt.label}</span>
             {opt.value === 'comic' && <span className="sr-only">Önerilen</span>}
           </span>
         )}

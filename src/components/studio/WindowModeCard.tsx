@@ -35,13 +35,13 @@ export function WindowModeCard({ searchQuery }: { searchQuery: string }) {
   return (
     <StudioCard title="Pencere" defaultOpen={false} searchQuery={searchQuery} keywords="pencere webview chrome tarayıcı medya simge">
       {loaded && !info ? (
-        <p className="text-[11px] text-[var(--color-muted)]">Bu özellik Tono.exe ile açıldığında kullanılabilir.</p>
+        <p className="text-[12px] text-[var(--color-muted)]">Bu özellik Tono.exe ile açıldığında kullanılabilir.</p>
       ) : (
         <>
           <p className="text-xs font-medium text-[var(--color-text)]">
             {inWebView ? 'Şu an: Tono penceresi' : 'Şu an: Chrome penceresi'}
           </p>
-          <p className="text-[11px] text-[var(--color-muted)]">
+          <p className="text-[12px] text-[var(--color-muted)]">
             Tono penceresi, Windows medya penceresinde ve görev çubuğunda Chrome yerine Tono olarak görünür. Ayarların ve Spotify girişin yeni pencereye taşınır. Spotify'ın DRM gereksinimi nedeniyle bu pencerede Spotify çalışmazsa Chrome'a geri dönebilirsin.
           </p>
           {info && (
@@ -49,7 +49,7 @@ export function WindowModeCard({ searchQuery }: { searchQuery: string }) {
               <Button size="sm" className="w-full" disabled={unavailable || busy} onClick={() => void handleSwitch()}>
                 {inWebView ? 'Chrome penceresine dön' : 'Tono penceresine geç'}
               </Button>
-              {unavailable && <p className="text-[11px] text-[var(--color-muted)]">WebView2 bulunamadı</p>}
+              {unavailable && <p className="text-[12px] text-[var(--color-muted)]">WebView2 bulunamadı</p>}
             </>
           )}
         </>

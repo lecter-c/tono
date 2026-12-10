@@ -117,6 +117,26 @@ describe('TrackList keyboard access', () => {
     expect(rowAt(4).tabIndex).toBe(0);
   });
 
+  it('eylem düğmeleri tab durağı değil; ArrowRight eylemlere, ←/→/Home/End eylemler arasında gezer', () => {
+    render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" />);
+    const rowAt = (i: number) => screen.getByText(`Parça ${i}`).closest('[role="row"]') as HTMLElement;
+    const acts = (i: number) => Array.from(rowAt(i).querySelectorAll<HTMLElement>('.cl-actions button'));
+    expect(acts(0).length).toBeGreaterThanOrEqual(3);
+    expect(acts(0).every((b) => b.tabIndex === -1)).toBe(true);
+    rowAt(0).focus();
+    fireEvent.keyDown(rowAt(0), { key: 'ArrowDown' });
+    fireEvent.keyDown(rowAt(1), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(acts(1)[0]);
+    fireEvent.keyDown(acts(1)[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(acts(1)[1]);
+    fireEvent.keyDown(acts(1)[1], { key: 'End' });
+    expect(document.activeElement).toBe(acts(1)[acts(1).length - 1]);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Home' });
+    expect(document.activeElement).toBe(acts(1)[0]);
+    fireEvent.keyDown(acts(1)[0], { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(rowAt(1));
+  });
+
   it('opens the context menu with the ContextMenu key and closes it on Escape, restoring focus', async () => {
     render(<TrackList tracks={tracks} contextUri={null} emptyText="boş" />);
     const row = screen.getByText('Parça 1').closest('[role="row"]') as HTMLElement;

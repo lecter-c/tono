@@ -14,14 +14,46 @@ import {
   runtime,
 } from './runtime';
 import type { PlayerSet, PlayerGet } from './types';
+import { defaultToastDuration } from '../../lib/toastPolicy';
+
+interface ToastTimer {
+  remaining: number;
+  startedAt: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  fire?: () => void;
+}
+const toastTimers = new Map<string, ToastTimer>();
 
 export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
-  const pushToast = (message: string, tone: ToastItem['tone'] = 'info') => {
+  const pushToast = (message: string, tone: ToastItem['tone'] = 'info', opts?: { duration?: number }) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, message, tone }] }));
-    setTimeout(() => {
+    const duration = opts?.duration ?? defaultToastDuration(message, tone);
+    const entry: ToastTimer = { remaining: duration, startedAt: Date.now(), timer: null };
+    const fire = () => {
+      toastTimers.delete(id);
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-    }, 3600);
+    };
+    entry.timer = setTimeout(fire, duration);
+    entry.fire = fire;
+    toastTimers.set(id, entry);
+  };
+
+  /** Fare/odak toast üzerindeyken geri sayımı durdurur. */
+  const pauseToast = (id: string) => {
+    const e = toastTimers.get(id);
+    if (!e || e.timer === null) return;
+    clearTimeout(e.timer);
+    e.timer = null;
+    e.remaining = Math.max(0, e.remaining - (Date.now() - e.startedAt));
+  };
+
+  /** Geri sayımı kalan süreyle sürdürür. */
+  const resumeToast = (id: string) => {
+    const e = toastTimers.get(id);
+    if (!e || e.timer !== null || !e.fire) return;
+    e.startedAt = Date.now();
+    e.timer = setTimeout(e.fire, e.remaining);
   };
 
   const handleApiError = (err: unknown, fallbackMessage: string) => {
@@ -206,6 +238,8 @@ export function createStoreHelpers(set: PlayerSet, get: PlayerGet) {
 
   return {
     pushToast,
+    pauseToast,
+    resumeToast,
     handleApiError,
     persistLocalCatalog,
     markCatalogLoadFailed,

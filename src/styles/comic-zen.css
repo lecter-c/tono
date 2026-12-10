@@ -75,8 +75,9 @@
   color: var(--ink);
 }
 .zs-seg__item:focus-visible {
-  outline: 3px solid var(--c-cyan);
+  outline: 3px solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 /* ---------- Panel tabanı ---------- */

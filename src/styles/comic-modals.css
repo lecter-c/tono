@@ -179,7 +179,7 @@
   height: 24px;
   padding: 0 6px 2px;
   font-family: var(--tm-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   color: var(--ink);
@@ -511,7 +511,7 @@
   margin-bottom: 4px;
   padding: 7px 10px 6px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -617,7 +617,7 @@
     margin-bottom: 4px;
     padding: 5px 2px 4px;
     gap: 2px;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.02em;
     border-radius: 4px 4px 0 0;
   }
@@ -714,7 +714,7 @@
 .tm-card__badge {
   flex: none;
   padding: 1px 8px 2px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--ink);
   background: var(--c-yellow);
@@ -994,7 +994,7 @@
 .tm-chosen .comic-sticker,
 .tg-card__chosen .comic-sticker {
   padding: 1px 7px 2px;
-  font-size: 10px;
+  font-size: 12px;
   clip-path: none;
   box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink);
 }
@@ -1057,7 +1057,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--tm-fg);
   background: var(--tm-bg);
@@ -1271,7 +1271,7 @@
 }
 
 .tg-card__tagline {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
   color: var(--tm-fg);

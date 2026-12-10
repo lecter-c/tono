@@ -18,7 +18,7 @@
 /* --- Kart: panel; başlık kapağın altında --- */
 .tono-pcard { background: transparent; border: 0; border-radius: 0; }
 .tono-pcard:hover, .tono-pcard[data-opened='true'] { background: transparent; border: 0; }
-.tono-pcard:focus-visible { outline: 3px solid var(--c-cyan, #1b98d5); outline-offset: 1px; }
+.tono-pcard:focus-visible { outline: 3px solid var(--c-yellow, #ffcc1a); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
 .tono-pcard .tono-pcard-name { font-family: var(--font-ui); font-weight: 800; font-size: 13px; line-height: 1.15; height: auto; white-space: normal;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-overflow: ellipsis; overflow-wrap: break-word; hyphens: auto; }
 .tono-pcard[data-opened='true'] .tono-pcard-name { background: var(--c-yellow, #ffcc1a); color: var(--ink); padding: 0 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -26,7 +26,7 @@
 .tono-pcard[data-opened='true'] .tcv .comic-cover-frame { box-shadow: var(--sh-5) var(--sh-5) 0 var(--c-yellow, #ffcc1a), var(--sh-5) var(--sh-5) 0 3px var(--line, var(--ink)); }
 .tono-pcard-meta { height: auto; line-height: 1; gap: 6px; overflow: visible; flex-wrap: wrap; }
 .tono-pcard-meta > span + span::before { content: none; margin: 0; }
-.tono-pcard .tcv-count { font-size: 9px; padding: 1px 7px 2px; box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); border-width: 2px; clip-path: none; letter-spacing: .03em; }
+.tono-pcard .tcv-count { font-size: 12px; padding: 1px 7px 2px; box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); border-width: 2px; clip-path: none; letter-spacing: .03em; }
 .tono-pcard .tcv-count .comic-sticker__peel { display: none; }
 
 /* Çalıyor: kapak köşesinde mürekkep dengeleyici */
@@ -65,7 +65,7 @@
 .tcv-edit svg { width: 15px; height: 15px; }
 .tono-pcard-slot:hover .tcv-edit, .tono-pcard-slot:focus-within .tcv-edit { opacity: 1; pointer-events: auto; }
 .tcv-edit:hover { background: var(--c-yellow, #ffcc1a); }
-.tcv-edit:focus-visible { outline: 3px solid var(--c-cyan, #1b98d5); outline-offset: 1px; }
+.tcv-edit:focus-visible { outline: 3px solid var(--c-yellow, #ffcc1a); outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
 @media (hover: none) { .tcv-edit { opacity: 1; pointer-events: auto; } }
 .tono-pcard-slot[data-variant='small'] .tcv-edit { top: 4px; right: 4px; width: 22px; height: 22px; }
 .tono-pcard-slot[data-variant='small'] .tcv-edit svg { width: 12px; height: 12px; }
@@ -89,7 +89,7 @@
 .cvp__sub { margin: -4px 0 0; font-weight: 700; font-size: 12px; color: var(--ink-soft, #4a4238); overflow-wrap: anywhere; }
 .cvp__close { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: var(--c-yellow, #ffcc1a); color: var(--ink); border: 3px solid var(--line, var(--ink)); box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); }
 .cvp__close svg { width: 16px; height: 16px; }
-.cvp__close:focus-visible, .cvp__tab:focus-visible, .cvp__cell:focus-visible { outline: 3px solid var(--c-cyan, #1b98d5); outline-offset: 2px; }
+.cvp__close:focus-visible, .cvp__tab:focus-visible, .cvp__cell:focus-visible { outline: 3px solid var(--c-yellow, #ffcc1a); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
 .cvp__body { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: start; }
 .cvp__preview { width: 150px; transform: rotate(1deg); }
 .cvp__preview .comic-cover-frame { width: 100%; transform: none !important; }
@@ -110,7 +110,7 @@
 .cvp__cell .comic-cover-frame > svg { display: block; width: 100%; height: 100%; }
 .cvp__cell[aria-pressed='true'] .comic-cover-frame { border-color: var(--line, var(--ink)); outline: 5px solid var(--c-yellow, #ffcc1a); outline-offset: -1px; }
 .cvp__own { position: absolute; left: -4px; bottom: -6px; z-index: 1; pointer-events: none; }
-.cvp__own .comic-sticker { font-size: 8px; padding: 1px 5px 2px; border-width: 2px; box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); clip-path: none; }
+.cvp__own .comic-sticker { font-size: 11px; padding: 1px 5px 2px; border-width: 2px; box-shadow: var(--sh-2) var(--sh-2) 0 var(--ink); clip-path: none; }
 .cvp__own .comic-sticker__peel { display: none; }
 .cvp__chosen { position: absolute; top: -14px; right: -14px; z-index: 2; pointer-events: none; }
 .cvp__chosen .comic-burst__label { font-family: var(--font-comic); font-size: 11px; line-height: 1; color: var(--ink); }
@@ -146,7 +146,7 @@
 :root .tono-shelf-showcase .tono-pcard-shelf[data-opened='true'] { width: calc(var(--shelf-cover) + 14px); padding: 3px 4px 4px; gap: 4px; transition: none; }
 :root .tono-pcard-shelf .tono-pcard-name { min-height: 0; height: auto; font-size: 13px; line-height: 14px; max-height: 28px; }
 :root .tono-pcard-shelf .tono-pcard-meta { position: absolute; left: 0; top: calc(3px + var(--shelf-cover) - 13px); height: auto; line-height: 1; z-index: 2; pointer-events: none; }
-:root .tono-pcard-shelf .tcv-count { font-size: 10px; padding: 1px 7px 2px; }
+:root .tono-pcard-shelf .tcv-count { font-size: 12px; padding: 1px 7px 2px; }
 :root .tono-pcard-slot[data-variant='shelf'] .tcv-edit { top: 8px; right: 10px; }
 
 /* Raf ritmi (masaüstü): sola yaslı, eğik ve basamaklı kapaklar; çalan liste büyür; sağdaki boşlukta ipucu balonu. */
@@ -256,7 +256,7 @@
     overflow: hidden;
     height: auto;
     max-height: 2.3em;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.15;
     text-align: center;
     overflow-wrap: anywhere;
@@ -273,7 +273,7 @@
   }
 
   :root:root:root .tono-pcard-small .tcv-count {
-    font-size: 10px;
+    font-size: 12px;
     padding: 0 5px 1px;
   }
 

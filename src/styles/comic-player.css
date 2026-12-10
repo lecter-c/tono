@@ -124,7 +124,7 @@
 }
 
 :root .cp-readout .cp-status .comic-sticker {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   padding: 2px 18px 3px 9px;
 }
 
@@ -146,7 +146,7 @@
 :root .cp-readout .cp-meta {
   font-family: var(--font-ui);
   font-weight: 700;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -210,8 +210,9 @@
 }
 
 :root .cp-bar:focus-visible {
-  outline: var(--ink-w) solid var(--c-cyan);
+  outline: var(--ink-w) solid var(--c-yellow, #ffcc1a);
   outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 :root .cp-bar__inner {
@@ -463,8 +464,9 @@
 }
 
 :root:root button.cp-cell:focus-visible {
-  outline: var(--ink-w) solid var(--c-cyan);
+  outline: var(--ink-w) solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 :root:root .cp-cell svg {
@@ -791,8 +793,9 @@
 }
 
 :root .cp-input:focus-visible {
-  outline: var(--ink-w) solid var(--c-cyan);
+  outline: var(--ink-w) solid var(--c-yellow, #ffcc1a);
   outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 :root .cp-note {
@@ -946,8 +949,9 @@
 }
 
 :root input.cp-vslider:focus-visible {
-  outline: var(--ink-w) solid var(--c-cyan);
+  outline: var(--ink-w) solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 /* Yatay sürgü (crossfade) */
@@ -997,8 +1001,9 @@
 }
 
 :root input.cp-hslider:focus-visible {
-  outline: var(--ink-w) solid var(--c-cyan);
+  outline: var(--ink-w) solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 :root .cp-wave {
@@ -1613,7 +1618,7 @@
   }
 
   :root:root:root .cp-dock .cp-readout .cp-artist {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   :root:root:root .cp-dock .cp-dock__progress {

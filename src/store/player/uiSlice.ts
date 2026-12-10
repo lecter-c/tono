@@ -6,9 +6,11 @@ export function createUiSlice(
   get: PlayerGet,
   helpers: StoreHelpers
 ): UiSlice {
-  const { pushToast } = helpers;
+  const { pushToast, pauseToast, resumeToast } = helpers;
   return {
     pushToast,
+    pauseToast,
+    resumeToast,
     dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
     setActiveView: (view) => set({ activeView: view }),

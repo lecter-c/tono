@@ -1,4 +1,5 @@
 import { VISUALIZER_CATALOG } from '../../data/visualizerCatalog';
+import { displayTone } from '../../lib/designSystem';
 import { useThemeStore } from '../../store/themeStore';
 import { VisualizerGallery } from '../ui/VisualizerGallery';
 import { OptionGrid, SliderRow, StudioCard, ToggleRow } from './StudioPrimitives';
@@ -18,6 +19,7 @@ const visible = <T extends { value: string }>(opts: T[], hidden: ReadonlySet<str
 export function VisualTab({ searchQuery }: { searchQuery: string }) {
   const layout = useThemeStore((s) => s.theme.layout);
   const surface = useThemeStore((s) => s.theme.surface);
+  const tone = useThemeStore((s) => s.theme.design.tone);
   const setLayout = useThemeStore((s) => s.setLayout);
   const setSurface = useThemeStore((s) => s.setSurface);
 
@@ -27,7 +29,7 @@ export function VisualTab({ searchQuery }: { searchQuery: string }) {
         <OptionGrid options={SHELL_OPTIONS} value={layout.shellDesign} onChange={(shellDesign) => setLayout({ shellDesign })} />
       </StudioCard>
 
-      <StudioCard title="Kâğıt Arka Planları" searchQuery={searchQuery} keywords="arka plan kâğıt kraft karton gazete tram yırtık mürekkep leke hız çizgisi konfeti">
+      <StudioCard title={displayTone(tone) === 'dark' ? 'Zemin Dokuları' : 'Kâğıt Arka Planları'} searchQuery={searchQuery} keywords="zemin doku arka plan kâğıt kraft karton gazete tram yırtık mürekkep leke hız çizgisi konfeti">
         <OptionGrid cols={3} options={BG_PAPER_OPTIONS} value={surface.backgroundMode} onChange={(backgroundMode) => setSurface({ backgroundMode })} />
       </StudioCard>
 
@@ -60,11 +62,11 @@ export function VisualTab({ searchQuery }: { searchQuery: string }) {
       {SHOW_UIVERSE_CONTROLS && (
         <StudioCard title="Uiverse Arayüz Stilleri" defaultOpen={false} searchQuery={searchQuery} keywords="uiverse buton toggle input">
           <div className="space-y-2">
-            <div className="text-[11px] text-[var(--color-muted)]">Buton Stili</div>
+            <div className="text-[12px] text-[var(--color-muted)]">Buton Stili</div>
             <OptionGrid options={visible(UI_BTN_OPTIONS, HIDDEN_UI_BTN)} value={surface.uiButtonStyle} onChange={(uiButtonStyle) => setSurface({ uiButtonStyle })} />
-            <div className="pt-1 text-[11px] text-[var(--color-muted)]">Anahtar (Toggle)</div>
+            <div className="pt-1 text-[12px] text-[var(--color-muted)]">Anahtar (Toggle)</div>
             <OptionGrid options={visible(UI_TOGGLE_OPTIONS, HIDDEN_UI_TOGGLE)} value={surface.uiToggleStyle} onChange={(uiToggleStyle) => setSurface({ uiToggleStyle })} />
-            <div className="pt-1 text-[11px] text-[var(--color-muted)]">Arama / Giriş</div>
+            <div className="pt-1 text-[12px] text-[var(--color-muted)]">Arama / Giriş</div>
             <OptionGrid cols={3} options={visible(UI_INPUT_OPTIONS, HIDDEN_UI_INPUT)} value={surface.uiInputStyle} onChange={(uiInputStyle) => setSurface({ uiInputStyle })} />
           </div>
         </StudioCard>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { usePlayerStore } from '../../store/playerStore';
 import type { ToastItem } from '../../types/spotify';
+import { isAuthErrorMessage } from '../../lib/toastPolicy';
 import '../../styles/comic-shell.css';
 import '../../styles/comic-feedback.css';
 
@@ -20,10 +21,8 @@ export function isHeadlineToast(t: Pick<ToastItem, 'message'>): boolean {
   return HEADLINE_PATTERNS.some((p) => m.includes(p));
 }
 
-const AUTH_ERROR_RE = /oturum|yetkilendirme|token|yeniden bağlan|client id/i;
-
 export function isAuthErrorToast(t: Pick<ToastItem, 'message' | 'tone'>): boolean {
-  return t.tone === 'error' && AUTH_ERROR_RE.test(t.message);
+  return isAuthErrorMessage(t.message, t.tone);
 }
 
 /** Tarayıcının çevrimiçi durumunu `online`/`offline` olaylarıyla izler. */
@@ -91,6 +90,8 @@ export function ToastStack({
 }: { onOpenQueue?: () => void; onReconnect?: () => void } = {}) {
   const allToasts = usePlayerStore((s) => s.toasts);
   const dismissToast = usePlayerStore((s) => s.dismissToast);
+  const pauseToast = usePlayerStore((s) => s.pauseToast);
+  const resumeToast = usePlayerStore((s) => s.resumeToast);
   const online = useOnlineStatus();
   const toasts = allToasts.filter((t) => !isHeadlineToast(t));
   const bands = allToasts.filter(isHeadlineToast).length > 0 ? 1 : 0;
@@ -115,6 +116,10 @@ export function ToastStack({
             role={tone === 'error' ? 'alert' : undefined}
             className="comic-caption"
             data-tone={tone}
+            onMouseEnter={() => pauseToast(t.id)}
+            onMouseLeave={() => resumeToast(t.id)}
+            onFocus={() => pauseToast(t.id)}
+            onBlur={() => resumeToast(t.id)}
             style={{ ['--tilt' as string]: `${TILTS[i % TILTS.length]}deg` }}
           >
             <span className="comic-caption__label" aria-hidden="true">

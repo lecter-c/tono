@@ -82,28 +82,28 @@ export function DisplayComfortControls() {
 
   return (
     <>
-      <div className="mt-3 mb-2 text-[11px] text-[var(--color-muted)]">Çizim Kalitesi</div>
+      <div className="mt-3 mb-2 text-[12px] text-[var(--color-muted)]">Çizim Kalitesi</div>
       <OptionGrid cols={3} options={[{ value: 'auto' as const, label: 'Otomatik' }, { value: 'sharp' as const, label: 'Net' }, { value: 'performance' as const, label: 'Performans' }]} value={renderQuality} onChange={setRenderQuality} />
-      <div className="mt-3 mb-2 text-[11px] text-[var(--color-muted)]">Hareket</div>
+      <div className="mt-3 mb-2 text-[12px] text-[var(--color-muted)]">Hareket</div>
       <OptionGrid cols={3} options={[{ value: 'system' as const, label: 'Sistem' }, { value: 'reduced' as const, label: 'Azaltılmış' }, { value: 'full' as const, label: 'Tam' }]} value={motionPreference} onChange={setMotionPreference} />
       <div className="mt-3">
         <ToggleRow label="Otomatik performans koruması" checked={performanceGuardEnabled} onChange={setPerformanceGuardEnabled} />
-        <p className="mt-1 text-[11px] text-[var(--color-muted)]">Akıcılık düşerse veya pil azalırsa efektleri kendiliğinden azaltır.</p>
+        <p className="mt-1 text-[12px] text-[var(--color-muted)]">Akıcılık düşerse veya pil azalırsa efektleri kendiliğinden azaltır.</p>
       </div>
       {typeof Notification !== 'undefined' && (
         <div className="mt-3">
           <ToggleRow label="Şimdi çalıyor bildirimi" checked={trackNotifications} onChange={onToggleNotifications} />
-          <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono arka plandayken parça değişince Windows bildirimi gösterir.</p>
+          <p className="mt-1 text-[12px] text-[var(--color-muted)]">Tono arka plandayken parça değişince Windows bildirimi gösterir.</p>
         </div>
       )}
       {autostartAvailable && (
         <div className="mt-3">
           <ToggleRow label="Windows ile başlat" checked={autostart} onChange={onToggleAutostart} busy={autostartPending} />
-          <p className="mt-1 text-[11px] text-[var(--color-muted)]">Tono oturum açınca tepside sessizce başlar.</p>
+          <p className="mt-1 text-[12px] text-[var(--color-muted)]">Tono oturum açınca tepside sessizce başlar.</p>
         </div>
       )}
       {performanceGuardActive && (
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--color-muted)]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[var(--color-muted)]">
           <span>{`Koruma şu an etkin (${performanceGuardReason === 'battery' ? 'düşük pil' : 'takılma'})`}</span>
           <button
             type="button"

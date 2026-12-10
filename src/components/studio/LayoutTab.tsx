@@ -24,17 +24,17 @@ export function LayoutTab({ searchQuery }: { searchQuery: string }) {
       <LayoutPresetsCard searchQuery={searchQuery} />
       <StudioCard title="Yerleşim & Çark Animasyonu" searchQuery={searchQuery} keywords="konum dock kenar çubuğu karusel ilerleme">
         <div className="space-y-2">
-          <div className="text-[11px] text-[var(--color-muted)]">Oynatıcı Konumu</div>
+          <div className="text-[12px] text-[var(--color-muted)]">Oynatıcı Konumu</div>
           <OptionGrid options={DOCK_POS_OPTIONS} value={theme.layout.listDockPosition} onChange={(listDockPosition) => setLayout({ listDockPosition })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Kenar Çubuğu</div>
+          <div className="pt-1 text-[12px] text-[var(--color-muted)]">Kenar Çubuğu</div>
           <OptionGrid cols={3} options={SIDEBAR_OPTIONS} value={theme.layout.sidebarPosition} onChange={(sidebarPosition) => setLayout({ sidebarPosition })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Sahne Animasyonu (Çalma listesi · Sahne modu)</div>
+          <div className="pt-1 text-[12px] text-[var(--color-muted)]">Sahne Animasyonu (Çalma listesi · Sahne modu)</div>
           <OptionGrid options={CAROUSEL_OPTIONS} value={theme.layout.carouselAnimation} onChange={(carouselAnimation) => setLayout({ carouselAnimation })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">İlerleme Çubuğu</div>
+          <div className="pt-1 text-[12px] text-[var(--color-muted)]">İlerleme Çubuğu</div>
           <OptionGrid options={PROGRESS_OPTIONS.filter((o) => o.value !== 'neon')} value={theme.layout.progressStyle} onChange={(progressStyle) => setLayout({ progressStyle })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Zen Sahne Ölçeği</div>
+          <div className="pt-1 text-[12px] text-[var(--color-muted)]">Zen Sahne Ölçeği</div>
           <OptionGrid cols={3} options={ZEN_SCALE_OPTIONS} value={theme.layout.zenScale} onChange={(zenScale) => setLayout({ zenScale })} />
-          <div className="pt-1 text-[11px] text-[var(--color-muted)]">Dock VU Göstergesi (Simülasyon)</div>
+          <div className="pt-1 text-[12px] text-[var(--color-muted)]">Dock VU Göstergesi (Simülasyon)</div>
           <OptionGrid cols={3} options={VU_METER_OPTIONS} value={theme.layout.vuMeterStyle} onChange={(vuMeterStyle) => setLayout({ vuMeterStyle })} />
         </div>
       </StudioCard>
@@ -42,7 +42,7 @@ export function LayoutTab({ searchQuery }: { searchQuery: string }) {
       <StudioCard title="Liste Sahnesi & Ekran Netliği" searchQuery={searchQuery} keywords="yerel spotify halka sol sağ akış dpi çözünürlük kalite performans hareket animasyon azalt koruma pil">
         <OptionGrid options={PLAYLIST_LAYOUT_OPTIONS} value={playlistBarMode} onChange={setPlaylistBarMode} />
         <DisplayComfortControls />
-        <p className="mt-2 text-[11px] text-[var(--color-muted)]">DPI ve monitör değişimleri otomatik izlenir. Dar alanlarda liste kompakt rafa dönüşür; seçimin korunur.</p>
+        <p className="mt-2 text-[12px] text-[var(--color-muted)]">DPI ve monitör değişimleri otomatik izlenir. Dar alanlarda liste kompakt rafa dönüşür; seçimin korunur.</p>
       </StudioCard>
       <StudioCard title="Çalışma Alanı Yoğunluğu" searchQuery={searchQuery} keywords="çalışma alanı dengeli geniş yoğunluk genişlik">
         <Segmented ariaLabel="Çalışma alanı yoğunluğu" value={workspaceDensity} options={DENSITY_OPTIONS} onChange={setWorkspaceDensity} />

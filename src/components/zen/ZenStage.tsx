@@ -258,7 +258,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
                 <div className="mt-2 flex items-start justify-between gap-3 text-xs">
                   <div className="min-w-0">
                     <span className="text-[var(--color-text)]">Şarkı sözleri</span>
-                    <p className="mt-0.5 text-[10px] leading-snug text-[var(--color-muted)]">
+                    <p className="mt-0.5 text-[12px] leading-snug text-[var(--color-muted)]">
                       Açıkken parça adı ve sanatçı, sözleri bulmak için lrclib.net'e gönderilir.
                     </p>
                   </div>
@@ -287,7 +287,7 @@ export function ZenStage({ onExitZen, onOpenStudio }: ZenStageProps) {
             icon={<Minimize2 className="h-3.5 w-3.5" />}
           >
             <span>Çık</span>
-            <kbd className="font-mono text-[10px] text-[var(--color-muted)]">Z</kbd>
+            <kbd className="font-mono text-[12px] text-[var(--color-muted)]">Z</kbd>
           </Button>
         </div>
       </div>

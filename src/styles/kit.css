@@ -114,7 +114,7 @@
   --tk-h: 26px;
   --tk-pad: 8px;
   --tk-radius: var(--radius-sm, 6px);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tk-btn[data-size='lg'],
@@ -246,8 +246,9 @@
 .tk-btn:focus-visible,
 .tk-icon:focus-visible,
 .tk-seg-item:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--c-yellow, #ffcc1a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 /* Hareketi azalt */

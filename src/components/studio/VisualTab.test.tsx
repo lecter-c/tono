@@ -13,6 +13,21 @@ beforeEach(() => {
 });
 
 describe('Görsel sekmesi', () => {
+  it('başlık tona göre: Gece/OLED "Zemin Dokuları", açık "Kâğıt Arka Planları"', () => {
+    act(() => useThemeStore.getState().setDesign({ tone: 'dark' }));
+    const { unmount } = render(<VisualTab searchQuery="" />);
+    expect(screen.getByText('Zemin Dokuları')).toBeTruthy();
+    expect(screen.queryByText('Kâğıt Arka Planları')).toBeNull();
+    unmount();
+    act(() => useThemeStore.getState().setDesign({ tone: 'oled' }));
+    const second = render(<VisualTab searchQuery="" />);
+    expect(screen.getByText('Zemin Dokuları')).toBeTruthy();
+    second.unmount();
+    act(() => useThemeStore.getState().setDesign({ tone: 'light' }));
+    render(<VisualTab searchQuery="" />);
+    expect(screen.getByText('Kâğıt Arka Planları')).toBeTruthy();
+  });
+
   it('Arka Plan yalnızca kâğıt modlarını listeler ve her biri durumu yazar', async () => {
     const user = userEvent.setup();
     render(<VisualTab searchQuery="" />);

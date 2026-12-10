@@ -317,9 +317,34 @@ export function TrackList({
                   if (e.target === e.currentTarget) setActiveIndex(vRow.index);
                 }}
                 onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
+                  const rowEl = e.currentTarget;
+                  const targetEl = e.target as HTMLElement;
+                  const actions = Array.from(rowEl.querySelectorAll<HTMLElement>('.cl-actions button'));
+                  const actionIdx = targetEl === rowEl ? -1 : actions.indexOf(targetEl);
+                  if (targetEl !== rowEl && actionIdx < 0) return;
+                  if (actionIdx >= 0) {
+                    // Satır eylemleri: roving tabindex — ←/→/Home/End eylemler arasında gezer.
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (e.key === 'ArrowLeft' && actionIdx === 0) rowEl.focus();
+                      else if (e.key === 'ArrowLeft') actions[actionIdx - 1].focus();
+                      else if (e.key === 'ArrowRight') actions[Math.min(actions.length - 1, actionIdx + 1)].focus();
+                      else if (e.key === 'Home') actions[0].focus();
+                      else actions[actions.length - 1].focus();
+                      return;
+                    }
+                    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                  } else if (e.key === 'ArrowRight' && actions.length > 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    actions[0].focus();
+                    return;
+                  }
                   const hasMod = e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
-                  if (e.key === 'Enter') {
+                  if (actionIdx >= 0) {
+                    // yalnız ↑/↓ buraya düşer
+                  } else if (e.key === 'Enter') {
                     e.preventDefault();
                     void playTrack(track, playbackTracks ?? tracks, contextUri);
                   } else if (
@@ -444,7 +469,7 @@ export function TrackList({
                     )}
                   </div>
                   {showArtist && (
-                    <div className="tono-row-artist-inline cl-sub truncate text-[11px]">
+                    <div className="tono-row-artist-inline cl-sub truncate text-[12px]">
                       {track.artist}
                     </div>
                   )}
@@ -458,6 +483,7 @@ export function TrackList({
                   <button
                     type="button"
                     aria-label={saved ? 'Beğenmekten vazgeç' : 'Beğen'}
+                    tabIndex={-1}
                     title={saved ? 'Beğenmekten vazgeç' : 'Beğen'}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -470,6 +496,7 @@ export function TrackList({
                   <button
                     type="button"
                     aria-label="Sıraya ekle"
+                    tabIndex={-1}
                     title="Sıraya ekle"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -479,11 +506,12 @@ export function TrackList({
                   >
                     <ListPlus className="h-4 w-4" />
                   </button>
-                  <AddToPlaylistPopover track={track} revealOnRowHover />
+                  <AddToPlaylistPopover track={track} revealOnRowHover triggerTabIndex={-1} />
                   {canRemoveFromActivePlaylist && (onRemoveTrack || selectedPlaylistId) && (
                     <button
                       type="button"
                       aria-label="Listeden çıkar"
+                      tabIndex={-1}
                       title="Listeden çıkar"
                       onClick={(e) => {
                         e.stopPropagation();
