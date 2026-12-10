@@ -1103,6 +1103,9 @@
     position: relative;
     z-index: 2;
     margin-left: -10px;
+    /* görsel nokta hedefin sağına yaslı: logodan >= 6px açık, dokunma alanı 44px */
+    justify-content: flex-end;
+    padding-right: 8px;
   }
 
   :root:root .comic-masthead .comic-brand {

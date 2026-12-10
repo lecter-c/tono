@@ -64,17 +64,24 @@
 }
 
 :root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true']) {
+  position: relative;
   align-self: stretch;
-  border-left: 2px solid var(--line, var(--ink));
 }
 
-:root:root[data-shell='editorial'] .tono-col-artist + .cl-actions {
-  padding-left: 8px;
+/* Sütun çizgisi eylemlerin 8px soluna (düğme gliflerine >= 10px boşluk), bilerek 2px */
+:root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true'])::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--line, var(--ink));
+  pointer-events: none;
 }
 
 @container library (max-width: 520px) {
-  :root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true']) {
-    border-left-width: 0;
+  :root:root[data-shell='editorial'] :is(.tono-col-artist + .cl-actions, .cl-head-row > .tono-col-artist + span[aria-hidden='true'])::before {
+    display: none;
   }
 }
 

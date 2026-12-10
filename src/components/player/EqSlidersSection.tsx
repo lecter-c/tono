@@ -19,16 +19,24 @@ export function EqSlidersSection() {
   return (
     <>
       <div className="cp-curve">
-        <svg viewBox="-22 -4 312 72" className="cp-curve__svg h-20 w-full overflow-visible" aria-hidden="true" focusable="false">
+        <div className="cp-curve__axis" aria-hidden="true">
+          <span className="cp-curve__label" style={{ top: `${((8 + 4) / 72) * 100}%` }}>+12</span>
+          <span className="cp-curve__label" style={{ top: `${((32 + 4) / 72) * 100}%` }}>0 dB</span>
+          <span className="cp-curve__label" style={{ top: `${((56 + 4) / 72) * 100}%` }}>-12</span>
+        </div>
+        <svg
+          viewBox="0 -4 280 72"
+          preserveAspectRatio="none"
+          className="cp-curve__svg h-20 min-w-0 flex-1 overflow-visible"
+          aria-hidden="true"
+          focusable="false"
+        >
           {EQ_FREQUENCIES.map((f, i) => (
             <line key={f} className="cp-curve__tick" x1={(i / 9) * 280} y1="0" x2={(i / 9) * 280} y2="64" />
           ))}
           <line className="cp-curve__grid" x1="0" y1="8" x2="280" y2="8" strokeDasharray="2 5" />
           <line className="cp-curve__grid" x1="0" y1="56" x2="280" y2="56" strokeDasharray="2 5" />
           <line className="cp-curve__zero" x1="0" y1="32" x2="280" y2="32" />
-          <text className="cp-curve__label" x="-20" y="35">0 dB</text>
-          <text className="cp-curve__label" x="-20" y="11">+12</text>
-          <text className="cp-curve__label" x="-20" y="59">-12</text>
           <path className="cp-curve__line" d={curve} />
           <path className="cp-curve__line cp-curve__line--top" d={curve} />
         </svg>

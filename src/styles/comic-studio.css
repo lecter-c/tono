@@ -130,6 +130,9 @@
   background-image: radial-gradient(circle at 50% 50%, var(--ink-soft, #4a4339) 1px, transparent 1.4px);
   background-size: 6px 6px;
   padding: 10px 10px 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 :root:root .cp-curve .cp-curve__tick {
   stroke: var(--ink, #15120f);
@@ -146,13 +149,23 @@
   stroke-width: 2.5;
 }
 :root:root .cp-curve .cp-curve__label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
   font-family: var(--font-ui, 'Archivo', sans-serif);
   font-size: 9px;
+  line-height: 1;
   font-weight: 900;
-  fill: var(--ink, #15120f);
-  paint-order: stroke;
-  stroke: var(--paper-white, #fffbf0);
-  stroke-width: 3px;
+  color: var(--ink, #15120f);
+  white-space: nowrap;
+}
+:root:root .cp-curve .cp-curve__axis {
+  position: relative;
+  flex: 0 0 34px;
+  height: 80px;
+}
+:root:root .cp-curve .cp-curve__svg :is(line, path) {
+  vector-effect: non-scaling-stroke;
 }
 
 /* Dar ekran: PRE kendi satırında, 10 bant 5+5. */
