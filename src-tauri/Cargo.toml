@@ -1,6 +1,6 @@
 [package]
 name = "tono"
-version = "1.5.1"
+version = "1.6.0"
 edition = "2021"
 description = "Tono desktop app (Tauri 2 shell around the embedded localhost server)"
 
