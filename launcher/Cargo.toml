@@ -1,6 +1,6 @@
 [package]
 name = "tono-launcher"
-version = "1.6.0"
+version = "1.6.1"
 license = "MIT"
 edition = "2021"
 description = "Tono lightweight native desktop launcher with embedded localhost server and GitHub Releases auto-updater"
