@@ -106,7 +106,7 @@ export function ZenScaleControl({
               <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--color-surface-elevated)]">
                 <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
               </Slider.Track>
-              <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--color-bg)] bg-[var(--color-accent)] shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]" />
+              <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--color-bg)] bg-[var(--color-accent)] shadow focus:outline-none" />
             </Slider.Root>
 
             <button

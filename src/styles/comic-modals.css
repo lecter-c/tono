@@ -2182,3 +2182,11 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath d='M-1 1L1 -1M0 10L10 0M9 11L11 9' stroke='%2315120f' stroke-opacity='0.22' stroke-width='2'/%3E%3C/svg%3E");
   border: var(--ink-w-thin, 2px) dashed var(--ink);
 }
+
+/* Yazı seçici: 5 kart dar ekranda etiketi sığdırsın */
+@media (max-width: 480px) {
+  .tk-seg.tm-seg-fonts {
+    grid-auto-flow: row !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

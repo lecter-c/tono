@@ -52,17 +52,20 @@ function SegmentedRadio<T extends string>({
   value,
   onChange,
   renderOption,
+  className,
 }: {
   label: string;
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (v: T) => void;
   renderOption?: (opt: { value: T; label: string }) => ReactNode;
+  className?: string;
 }) {
   return (
     <Row label={label}>
       <Segmented<T>
         ariaLabel={label}
+        className={className}
         value={value}
         onChange={onChange}
         options={options.map((opt) => ({
@@ -120,6 +123,7 @@ export function DesignControls() {
       <SegmentedRadio label="Gölge" options={COMIC_SHADOW_OPTIONS} value={shadow} onChange={setShadow} />
       <SegmentedRadio<FontPairId>
         label="Yazı"
+        className="tm-seg-fonts"
         options={fontOptions}
         value={design.fontPair}
         onChange={(fontPair) => setDesign({ fontPair })}
@@ -128,7 +132,7 @@ export function DesignControls() {
             <span style={{ fontFamily: `"${FONT_PAIRS[opt.value].display}", sans-serif` }} className="text-base">
               Aa{opt.value === 'comic' ? ' ★' : ''}
             </span>
-            <span className="max-w-[52px] text-center text-[12px] leading-[1.05] whitespace-normal">{opt.label}</span>
+            <span className="-mx-1.5 max-w-[54px] text-center text-[12px] leading-[1.05] tracking-[-0.02em] whitespace-normal">{opt.label}</span>
             {opt.value === 'comic' && <span className="sr-only">Önerilen</span>}
           </span>
         )}
