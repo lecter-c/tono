@@ -72,3 +72,7 @@ Tono connects directly with your own free Spotify Developer Client ID (tokens st
 | `Ctrl + K` | Command Palette |
 | `?` | Toggle shortcut guide |
 | `Esc` | Close Zen / panels |
+
+## Lisans
+
+[MIT](LICENSE)
