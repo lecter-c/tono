@@ -106,31 +106,69 @@
   filter: drop-shadow(var(--sh-4) var(--sh-4) 0 var(--line, var(--ink)));
 }
 
+/* Yalnız ekran kenarlarında ince şeritler (en çok ~76px derinlik); içerik alanına girmez. */
 .pb-sheet--a {
-  top: 8%;
-  left: -2%;
-  width: 13%;
-  height: 34%;
+  --pb-d: 76px;
+  top: -14px;
+  left: -14px;
+  width: calc(var(--pb-d) + 14px);
+  height: calc(100% + 28px);
   fill: var(--pb-sheet-1);
-  transform: rotate(-1.1deg);
+  transform: rotate(-0.7deg);
 }
 
 .pb-sheet--b {
-  top: 21%;
-  left: 46%;
-  width: 40%;
-  height: 12%;
+  --pb-d: 60px;
+  left: -14px;
+  bottom: -12px;
+  width: calc(100% + 28px);
+  height: calc(var(--pb-d) + 12px);
   fill: var(--pb-sheet-2);
-  transform: rotate(0.7deg);
+  transform: rotate(0.5deg);
 }
 
 .pb-sheet--c {
-  top: -2%;
-  right: -2%;
-  width: 22%;
-  height: 30%;
+  top: -10px;
+  right: -10px;
+  width: 128px;
+  height: 84px;
   fill: var(--pb-sheet-3);
-  transform: rotate(1.4deg);
+  transform: rotate(1.2deg);
+}
+
+.pb-sheet--d {
+  --pb-d: 48px;
+  top: 90px;
+  right: -12px;
+  width: calc(var(--pb-d) + 12px);
+  height: calc(100% - 150px);
+  fill: var(--pb-sheet-2);
+  transform: rotate(0.6deg);
+}
+
+@media (max-width: 640px) {
+  .pb-sheet {
+    stroke-width: 2px;
+  }
+
+  .pb-sheet--a {
+    --pb-d: 34px;
+  }
+
+  .pb-sheet--b {
+    --pb-d: 30px;
+  }
+
+  .pb-sheet--c {
+    width: 78px;
+    height: 54px;
+  }
+
+  .pb-sheet--d {
+    --pb-d: 24px;
+    top: 56px;
+    height: calc(100% - 90px);
+  }
 }
 
 /* ---- mürekkep lekesi ---- */

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME, ZINE_PRESET_IDS } from '../data/presets';
+import { BUILT_IN_PRESETS, COMIC_CONVERTED_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME, ZINE_PRESET_IDS } from '../data/presets';
 import { normalizeThemeConfig } from '../lib/theme-css';
 import type { ThemeConfig, ThemePreset } from '../types/theme';
 
@@ -11,8 +11,13 @@ async function freshStore() {
 }
 
 function legacyTheme(): ThemeConfig {
+  // Eski (neon/cam) Hyprland Void görünümü: dönüşümden önceki renkler ve parıltı.
   const hv = BUILT_IN_PRESETS.find((p) => p.id === 'hyprland-void')!;
-  return structuredClone(hv.theme);
+  const t = structuredClone(hv.theme);
+  t.colors.bg = '#06080e';
+  t.colors.accent = '#38bdf8';
+  t.glow.enabled = true;
+  return t;
 }
 
 describe('çizgi roman tasarım çağı geçişi', () => {
@@ -98,7 +103,7 @@ describe('çizgi roman tasarım çağı geçişi', () => {
     expect(useThemeStore.getState().theme.colors.bg).toBe(old.colors.bg);
   });
 
-  it('geçiş tek seferliktir: designEra varsa kullanıcının teması bozulmaz', async () => {
+  it('geçiş tek seferliktir: güncel designEra varsa kullanıcının teması bozulmaz', async () => {
     const old = legacyTheme();
     localStorage.setItem(
       KEY,
@@ -111,7 +116,7 @@ describe('çizgi roman tasarım çağı geçişi', () => {
         recentPresetIds: [],
         preserveLayoutOnPreset: true,
         lastAutoSlot: null,
-        designEra: 'comic-1',
+        designEra: 'comic-2',
       })
     );
     const { useThemeStore } = await freshStore();
@@ -119,6 +124,134 @@ describe('çizgi roman tasarım çağı geçişi', () => {
     expect(s.activePresetId).toBe('hyprland-void');
     expect(s.theme.colors.bg).toBe(old.colors.bg);
     expect(s.pastThemes).toHaveLength(0);
+  });
+
+  describe('comic-1 -> comic-2', () => {
+    function comic1State(over: Record<string, unknown>) {
+      const old = legacyTheme();
+      old.layout.showArtist = false;
+      return {
+        old,
+        raw: JSON.stringify({
+          theme: old,
+          activePresetId: 'hyprland-void',
+          customPresets: [],
+          autoTheme: { enabled: false, dayPresetId: 'alabaster-clean', nightPresetId: 'hyprland-void', dayStartHour: 7, nightStartHour: 19 },
+          favoritePresetIds: [],
+          recentPresetIds: [],
+          preserveLayoutOnPreset: true,
+          lastAutoSlot: null,
+          designEra: 'comic-1',
+          ...over,
+        }),
+      };
+    }
+
+    it('eski kimlikli aktif tema bir kez çevrilmiş karşılığıyla yeniden uygulanır; yerleşim ve geri alma korunur', async () => {
+      const { old, raw } = comic1State({});
+      localStorage.setItem(KEY, raw);
+      const { useThemeStore, CURRENT_DESIGN_ERA } = await freshStore();
+      expect(CURRENT_DESIGN_ERA).toBe('comic-2');
+      const s = useThemeStore.getState();
+      const converted = COMIC_CONVERTED_PRESETS.find((p) => p.id === 'hyprland-void')!;
+      expect(s.activePresetId).toBe('hyprland-void');
+      expect(s.designEra).toBe('comic-2');
+      expect(s.theme.colors.bg).toBe(converted.theme.colors.bg);
+      expect(s.theme.colors.bg).not.toBe(old.colors.bg);
+      expect(s.theme.glow.enabled).toBe(false);
+      expect(s.theme.design.fontPair).toBe('comic');
+      expect(s.theme.layout.showArtist).toBe(false);
+      expect(s.pastThemes).toHaveLength(1);
+      expect(s.pastThemes[0].colors.bg).toBe(old.colors.bg);
+      const saved = JSON.parse(localStorage.getItem(KEY)!) as { designEra: string; theme: ThemeConfig };
+      expect(saved.designEra).toBe('comic-2');
+      expect(saved.theme.colors.bg).toBe(converted.theme.colors.bg);
+    });
+
+    it('ikinci yükleme temayı yeniden ezmez (tek seferlik)', async () => {
+      const { raw } = comic1State({});
+      localStorage.setItem(KEY, raw);
+      const first = await freshStore();
+      first.useThemeStore.getState().setColor('accent', '#123456');
+      const second = await freshStore();
+      expect(second.useThemeStore.getState().theme.colors.accent).toBe('#123456');
+      expect(second.useThemeStore.getState().pastThemes).toHaveLength(0);
+    });
+
+    it('elle özelleştirilmiş tema (aktif hazır tema yok) ve zine teması korunur, yalnız çağ yükselir', async () => {
+      const { old, raw } = comic1State({ activePresetId: null });
+      localStorage.setItem(KEY, raw);
+      const s = (await freshStore()).useThemeStore.getState();
+      expect(s.designEra).toBe('comic-2');
+      expect(s.activePresetId).toBeNull();
+      expect(s.theme.colors.bg).toBe(old.colors.bg);
+      expect(s.pastThemes).toHaveLength(0);
+
+      localStorage.clear();
+      localStorage.setItem(KEY, comic1State({ activePresetId: 'zine-gece' }).raw);
+      const z = (await freshStore()).useThemeStore.getState();
+      expect(z.activePresetId).toBe('zine-gece');
+      expect(z.designEra).toBe('comic-2');
+      expect(z.theme.colors.bg).toBe(old.colors.bg);
+    });
+
+    it('özel tema kullanan kullanıcıya dokunulmaz', async () => {
+      const { old } = comic1State({});
+      const custom: ThemePreset = { id: 'custom-9', name: 'Benim', builtIn: false, theme: legacyTheme() };
+      localStorage.setItem(KEY, comic1State({ activePresetId: 'custom-9', customPresets: [custom] }).raw);
+      const s = (await freshStore()).useThemeStore.getState();
+      expect(s.activePresetId).toBe('custom-9');
+      expect(s.theme.colors.bg).toBe(old.colors.bg);
+      expect(s.designEra).toBe('comic-2');
+    });
+  });
+
+  describe('ölü kimlik temizliği', () => {
+    it('favoriler, son kullanılanlar ve otomatik tema bilinmeyen kimliklerden arınır; geçerliler kalır', async () => {
+      const old = legacyTheme();
+      const custom: ThemePreset = { id: 'custom-1', name: 'Benim', builtIn: false, theme: legacyTheme() };
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          theme: old,
+          activePresetId: 'custom-1',
+          customPresets: [custom],
+          autoTheme: { enabled: true, dayPresetId: 'olu-gun', nightPresetId: 'zine-gece', dayStartHour: 7, nightStartHour: 19 },
+          favoritePresetIds: ['olu-1', 'petrol-copper', 'custom-1', 'olu-2'],
+          recentPresetIds: ['olu-3', 'zine-sari', 'hyprland-void'],
+          preserveLayoutOnPreset: true,
+          lastAutoSlot: null,
+          designEra: 'comic-2',
+        })
+      );
+      const s = (await freshStore()).useThemeStore.getState();
+      expect(s.favoritePresetIds).toEqual(['petrol-copper', 'custom-1']);
+      expect(s.recentPresetIds).toEqual(['zine-sari', 'hyprland-void']);
+      expect(s.autoTheme.dayPresetId).toBe('zine-gazete');
+      expect(s.autoTheme.nightPresetId).toBe('zine-gece');
+      const saved = JSON.parse(localStorage.getItem(KEY)!) as { favoritePresetIds: string[] };
+      expect(saved.favoritePresetIds).toEqual(['petrol-copper', 'custom-1']);
+    });
+
+    it('bilinmeyen activePresetId geçerli varsayılana düşer (tema da varsayılan olur)', async () => {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          theme: legacyTheme(),
+          activePresetId: 'silinmis-tema',
+          customPresets: [],
+          autoTheme: { enabled: false, dayPresetId: 'zine-gazete', nightPresetId: 'zine-gece', dayStartHour: 7, nightStartHour: 19 },
+          favoritePresetIds: [],
+          recentPresetIds: [],
+          preserveLayoutOnPreset: true,
+          lastAutoSlot: null,
+          designEra: 'comic-2',
+        })
+      );
+      const s = (await freshStore()).useThemeStore.getState();
+      expect(s.activePresetId).toBe(DEFAULT_PRESET_ID);
+      expect(s.theme.colors.bg).toBe(DEFAULT_THEME.colors.bg);
+    });
   });
 
   it('bozuk kayıt: varsayılan zine temasına düşer', async () => {

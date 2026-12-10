@@ -11,9 +11,9 @@ describe('themeStore & theme-css', () => {
 
   it('provides 30 valid built-in presets with unique IDs and ', () => {
     expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(30);
-    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Hyprland Void');
-    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Petrol Copper');
-    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Opal Nocturne');
+    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Hyprland Void Zine');
+    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Petrol Copper Baskı');
+    expect(BUILT_IN_PRESETS.map((p) => p.name)).toContain('Opal Nocturne Baskı');
     const ids = new Set(BUILT_IN_PRESETS.map((p) => p.id));
     expect(ids.size).toBe(BUILT_IN_PRESETS.length);
     for (const preset of BUILT_IN_PRESETS) {

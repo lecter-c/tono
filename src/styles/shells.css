@@ -118,6 +118,27 @@
   color: #fff;
 }
 
+/* Manga: etkin/çalan kütüphane satırı tek kırmızı vurguyu alır (kalın sol şerit + kırmızı numara/ikon);
+   zemin gri ekran tonunda kalır. */
+:root:root:root[data-shell='tactical'] .cl-row--active {
+  background-color: transparent;
+  color: var(--ink);
+}
+
+:root:root:root[data-shell='tactical'] .cl-row--active::after {
+  width: 10px;
+  background: var(--c-red);
+}
+
+:root:root:root[data-shell='tactical'] .cl-row--active .cl-num,
+:root:root:root[data-shell='tactical'] .cl-row--active .cl-num svg {
+  color: var(--c-red);
+}
+
+:root:root:root[data-shell='tactical'] .cl-row--active .deck-eq-bar {
+  background: var(--c-red);
+}
+
 /* ---------- 4. KOLAJ ---------- */
 :root:root[data-shell='spatial'] :is(.deck-panel, .deck-library-panel, .deck-transport-panel) {
   position: relative;

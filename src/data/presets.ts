@@ -1,4 +1,6 @@
 import { applyDesign, inferDesign } from '../lib/designSystem';
+import { COMIC_PRESET_COPY } from './comicPresetCopy';
+import { toComicPreset, type ComicPreset } from './comicPresetConvert';
 import type {
   DesignConfig,
   LayoutConfig,
@@ -1382,8 +1384,33 @@ const TONO_PRESETS: ThemePreset[] = [
   ),
 ];
 
-export const BUILT_IN_PRESETS: ThemePreset[] = [
-  ...ZINE_PRESETS,
+/** Eski (neon/cam) kaynak temalar: yalnızca `toComicPreset` girdisi; galeriye doğrudan girmez. */
+const LEGACY_SOURCE_PRESETS: ThemePreset[] = [
   ...TONO_PRESETS,
   ...CLASSIC_PRESETS.map((p) => ({ ...p, theme: withDesign(p.theme) })),
 ];
+
+/** "Baskı Atölyesi": eski 35 hazır tema, aynı kimliklerle çizgi roman diline çevrilmiş hâli. */
+export const COMIC_CONVERTED_PRESETS: ComicPreset[] = LEGACY_SOURCE_PRESETS.map((source) => {
+  const copy = COMIC_PRESET_COPY[source.id];
+  return toComicPreset(source, {
+    name: copy?.name,
+    shell: copy?.shell ?? 'hardware',
+    tagline: copy?.tagline ?? 'Eski sayfa, yeni baskı.',
+  });
+});
+
+/** Çevrilmiş (eski kimlikli) hazır temaların kimlikleri; geçiş ve galeri gruplaması bunları kullanır. */
+export const COMIC_CONVERTED_PRESET_IDS: readonly string[] = COMIC_CONVERTED_PRESETS.map((p) => p.id);
+
+/** Kimlik -> Türkçe kısa açıklama (zine + çevrilmiş temalar). */
+export const PRESET_TAGLINES: Readonly<Record<string, string>> = {
+  'zine-gazete': 'Gazete kâğıdı, kırmızı mürekkep: varsayılan sayfa.',
+  'zine-sari': 'Sarı kapak, mavi baskı; gürültülü bir sayı.',
+  'zine-mavi': 'Mavi baskı kâğıdı, sarı vurgu.',
+  'zine-pembe': 'Pembe fanzin; elde kesilmiş, elde yapıştırılmış.',
+  'zine-gece': 'Gece baskısı: koyu sayfa, krem çizgi, sarı mürekkep.',
+  ...Object.fromEntries(COMIC_CONVERTED_PRESETS.map((p) => [p.id, p.tagline])),
+};
+
+export const BUILT_IN_PRESETS: ThemePreset[] = [...ZINE_PRESETS, ...COMIC_CONVERTED_PRESETS];

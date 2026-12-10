@@ -33,7 +33,7 @@ export function matchesThemeQuery(preset: ThemePreset, rawQuery: string): boolea
     t.layout.shellDesign,
     t.surface.backgroundMode,
     t.typography.fontFamily,
-    isLightTheme(t) ? 'açık light' : 'koyu dark',
+    isLightTheme(t) ? 'açık light kağıt' : 'koyu dark gece',
     t.colors.accent,
   ]
     .join(' ')

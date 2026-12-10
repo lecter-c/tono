@@ -8,8 +8,10 @@ interface ThemeGalleryCardProps {
   preset: ThemePreset;
   active: boolean;
   isFav: boolean;
+  /** Kısa Türkçe açıklama (büyük kartta görünür, küçükte ipucu). */
+  tagline?: string;
   allowDeleteCustom?: boolean;
-  /** big: zine presetleri (büyük panel, palet önizlemeli). small: arşiv / özel (kompakt). */
+  /** big: zine presetleri (büyük panel, palet önizlemeli). small: Baskı Atölyesi / özel (kompakt). */
   size?: 'big' | 'small';
   onPick: (id: string) => void;
   onToggleFavorite: (id: string) => void;
@@ -20,6 +22,7 @@ export function ThemeGalleryCard({
   preset,
   active,
   isFav,
+  tagline,
   allowDeleteCustom = false,
   size = 'small',
   onPick,
@@ -30,7 +33,7 @@ export function ThemeGalleryCard({
   const big = size === 'big';
   return (
     <div className="tg-card" data-size={size} data-active={active || undefined}>
-      <button type="button" aria-pressed={active} onClick={() => onPick(preset.id)} className="tg-card__btn">
+      <button type="button" aria-pressed={active} onClick={() => onPick(preset.id)} className="tg-card__btn" title={tagline}>
         {big ? (
           <>
             <ThemeDeckPreview theme={preset.theme} size="md" />
@@ -43,6 +46,7 @@ export function ThemeGalleryCard({
             <span className="tg-card__text">
               <span className="tg-card__name tg-card__name--big">{preset.name}</span>
               <span className="tg-card__sub">{getThemeSubtitle(preset.theme)}</span>
+              {tagline && <span className="tg-card__tagline">{tagline}</span>}
             </span>
           </>
         ) : (
@@ -51,6 +55,12 @@ export function ThemeGalleryCard({
             <span className="tg-card__text">
               <span className="tg-card__name">{preset.name}</span>
               <span className="tg-card__sub">{getThemeSubtitle(preset.theme)}</span>
+              <span className="tg-card__swatch" aria-hidden="true">
+                <span className="tg-card__dot tg-card__dot--paper" style={{ backgroundColor: colors.bg }} />
+                <span className="tg-card__dot" style={{ backgroundColor: colors.surface }} />
+                <span className="tg-card__dot" style={{ backgroundColor: colors.accent }} />
+                <span className="tg-card__dot" style={{ backgroundColor: colors.accentSecondary }} />
+              </span>
             </span>
           </>
         )}

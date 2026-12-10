@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_THEME } from '../data/presets';
+import { BUILT_IN_PRESETS, COMIC_CONVERTED_PRESET_IDS, DEFAULT_PRESET_ID, DEFAULT_THEME } from '../data/presets';
 import { applyDesign } from '../lib/designSystem';
 import { applyThemeToDocument, normalizeThemeConfig, parseThemeJson, sanitizeCustomCss } from '../lib/theme-css';
 import type {
@@ -17,8 +17,11 @@ import type {
 const STORAGE_KEY = 'deck.theme.v2';
 const LEGACY_STORAGE_KEY = 'deck.theme.v1';
 
-/** Tasarım çağı: bu değer kayıtlı durumda yoksa aktif tema bir kez 'zine-gazete' hazır temasına geçirilir. */
-export const CURRENT_DESIGN_ERA = 'comic-1';
+/**
+ * Tasarım çağı. Kayıtlı durumda hiç yoksa aktif tema bir kez 'zine-gazete' hazır temasına geçirilir;
+ * 'comic-1' ise eski kimlikli aktif hazır tema çizgi roman karşılığıyla bir kez yeniden uygulanır.
+ */
+export const CURRENT_DESIGN_ERA = 'comic-2';
 
 export type AutoThemeSlot = 'day' | 'night';
 
@@ -73,18 +76,73 @@ interface PersistedThemeState {
   designEra: string;
 }
 
-/** Eski tasarım çağından gelen kullanıcıyı varsayılan zine temasına geçirir; özel temalar korunur. */
-function migrateToComicEra(state: PersistedThemeState): { state: PersistedThemeState; previousTheme: ThemeConfig | null } {
-  if (state.designEra === CURRENT_DESIGN_ERA) return { state, previousTheme: null };
-  const preset = BUILT_IN_PRESETS.find((p) => p.id === DEFAULT_PRESET_ID);
+function applyBuiltInTheme(
+  state: PersistedThemeState,
+  presetId: string
+): { state: PersistedThemeState; previousTheme: ThemeConfig } {
+  const preset = BUILT_IN_PRESETS.find((p) => p.id === presetId);
   const next = structuredClone(preset?.theme ?? DEFAULT_THEME);
   if (state.preserveLayoutOnPreset) {
     next.layout = { ...next.layout, ...pickPreservedLayout(state.theme.layout) };
   }
   return {
-    state: { ...state, theme: next, activePresetId: DEFAULT_PRESET_ID, designEra: CURRENT_DESIGN_ERA },
+    state: { ...state, theme: next, activePresetId: preset ? preset.id : DEFAULT_PRESET_ID, designEra: CURRENT_DESIGN_ERA },
     previousTheme: state.theme,
   };
+}
+
+/**
+ * Tasarım çağı geçişleri (tek seferlik):
+ * - çağ yok: varsayılan zine temasına geçer (özel temalar korunur);
+ * - 'comic-1': aktif hazır tema eski kimlikliyse çizgi roman karşılığıyla yeniden uygulanır;
+ *   elle özelleştirilmiş (aktif hazır tema yok) ya da özel tema kullanan kullanıcıya dokunulmaz.
+ * Her durumda bilinmeyen aktif kimlik varsayılan zine temasına düşer.
+ */
+function migrateToComicEra(state: PersistedThemeState): {
+  state: PersistedThemeState;
+  previousTheme: ThemeConfig | null;
+  changed: boolean;
+} {
+  const knownBuiltIn = new Set(BUILT_IN_PRESETS.map((p) => p.id));
+  const knownCustom = new Set(state.customPresets.map((p) => p.id));
+  const active = state.activePresetId;
+  const unknownActive = Boolean(active) && !knownBuiltIn.has(active as string) && !knownCustom.has(active as string);
+
+  let result: { state: PersistedThemeState; previousTheme: ThemeConfig | null } = { state, previousTheme: null };
+  if (state.designEra === '') {
+    result = applyBuiltInTheme(state, DEFAULT_PRESET_ID);
+  } else if (state.designEra !== CURRENT_DESIGN_ERA) {
+    if (active && COMIC_CONVERTED_PRESET_IDS.includes(active)) {
+      result = applyBuiltInTheme(state, active);
+    } else if (unknownActive) {
+      result = applyBuiltInTheme(state, DEFAULT_PRESET_ID);
+    } else {
+      result = { state: { ...state, designEra: CURRENT_DESIGN_ERA }, previousTheme: null };
+    }
+  } else if (unknownActive) {
+    // Güncel çağda bile bilinmeyen kimlik: geçerli varsayılana düş.
+    result = applyBuiltInTheme(state, DEFAULT_PRESET_ID);
+  }
+
+  // Ölü kimlik temizliği: favoriler, son kullanılanlar ve otomatik tema.
+  const valid = (id: string) => knownBuiltIn.has(id) || knownCustom.has(id);
+  const cleaned: PersistedThemeState = {
+    ...result.state,
+    favoritePresetIds: result.state.favoritePresetIds.filter(valid),
+    recentPresetIds: result.state.recentPresetIds.filter(valid),
+    autoTheme: {
+      ...result.state.autoTheme,
+      dayPresetId: valid(result.state.autoTheme.dayPresetId) ? result.state.autoTheme.dayPresetId : DEFAULT_AUTO_THEME.dayPresetId,
+      nightPresetId: valid(result.state.autoTheme.nightPresetId) ? result.state.autoTheme.nightPresetId : DEFAULT_AUTO_THEME.nightPresetId,
+    },
+  };
+  const changed =
+    result.state !== state ||
+    cleaned.favoritePresetIds.length !== state.favoritePresetIds.length ||
+    cleaned.recentPresetIds.length !== state.recentPresetIds.length ||
+    cleaned.autoTheme.dayPresetId !== state.autoTheme.dayPresetId ||
+    cleaned.autoTheme.nightPresetId !== state.autoTheme.nightPresetId;
+  return { state: cleaned, previousTheme: result.previousTheme, changed };
 }
 
 function pickPreservedLayout(l: LayoutConfig): Partial<LayoutConfig> {
@@ -213,6 +271,7 @@ function readPersisted(rawOverride?: string): PersistedThemeState {
 function loadPersistedWithMigration(rawOverride?: string): {
   state: PersistedThemeState;
   previousTheme: ThemeConfig | null;
+  changed: boolean;
 } {
   return migrateToComicEra(readPersisted(rawOverride));
 }
@@ -265,10 +324,10 @@ export interface ThemeStoreState {
   resetTheme: () => void;
 }
 
-const { state: initial, previousTheme: migratedFromTheme } = loadPersistedWithMigration();
+const { state: initial, previousTheme: migratedFromTheme, changed: migrationChanged } = loadPersistedWithMigration();
 applyThemeToDocument(initial.theme);
-// Geçiş yapıldıysa yeni durumu kalıcılaştır ve eski temayı geri alma geçmişine koy.
-if (migratedFromTheme) persistState(initial);
+// Geçiş yapıldıysa yeni durumu kalıcılaştır (eski tema geri alma geçmişine girer).
+if (migrationChanged) persistState(initial);
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => {
   let lastHistoryPushAt = 0;

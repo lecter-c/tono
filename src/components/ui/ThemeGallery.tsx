@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
-import { ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { InkRule } from '../comic';
-import { BUILT_IN_PRESETS, ZINE_PRESET_IDS } from '../../data/presets';
+import { BUILT_IN_PRESETS, COMIC_CONVERTED_PRESET_IDS, PRESET_TAGLINES, ZINE_PRESET_IDS } from '../../data/presets';
 import { isLightTheme, matchesThemeQuery } from '../../data/themeCatalogMeta';
 import { useThemeStore } from '../../store/themeStore';
 import type { ThemePreset } from '../../types/theme';
@@ -13,8 +13,8 @@ type ThemeFilter = 'all' | 'favorites' | 'dark' | 'light' | 'custom';
 const FILTER_TABS: Array<{ id: ThemeFilter; label: string }> = [
   { id: 'all', label: 'Tümü' },
   { id: 'favorites', label: 'Favoriler' },
-  { id: 'dark', label: 'Koyu' },
-  { id: 'light', label: 'Açık' },
+  { id: 'dark', label: 'Gece' },
+  { id: 'light', label: 'Kağıt' },
   { id: 'custom', label: 'Özel' },
 ];
 
@@ -73,16 +73,13 @@ export function ThemeGallery({
     onSelect?.(id);
   };
 
-  // Gruplama: Çizgi Roman (en üstte), Özel, Arşiv (eski; katlanmış).
+  // Gruplama: Çizgi Roman (5 zine), Baskı Atölyesi (çevrilmiş 35 tema), Özel.
   const comicList = useMemo(() => filtered.filter((p) => ZINE_PRESET_IDS.includes(p.id)), [filtered]);
-  const customList = useMemo(() => filtered.filter((p) => !p.builtIn), [filtered]);
-  const archiveList = useMemo(
-    () => filtered.filter((p) => p.builtIn && !ZINE_PRESET_IDS.includes(p.id)),
+  const workshopList = useMemo(
+    () => filtered.filter((p) => COMIC_CONVERTED_PRESET_IDS.includes(p.id)),
     [filtered]
   );
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const archiveForcedOpen =
-    filter !== 'all' || Boolean(effectiveQuery) || archiveList.some((p) => p.id === activePresetId);
+  const customList = useMemo(() => filtered.filter((p) => !p.builtIn), [filtered]);
 
   const renderCards = (list: ThemePreset[], size: 'big' | 'small') => (
     <div className={size === 'big' ? 'tg-grid tg-grid--big' : 'tg-grid tg-grid--small'}>
@@ -90,6 +87,7 @@ export function ThemeGallery({
         <ThemeGalleryCard
           key={p.id}
           preset={p}
+          tagline={PRESET_TAGLINES[p.id]}
           active={activePresetId === p.id}
           isFav={favSet.has(p.id)}
           allowDeleteCustom={allowDeleteCustom}
@@ -182,24 +180,17 @@ export function ThemeGallery({
               {renderCards(comicList, 'big')}
             </section>
           )}
+          {workshopList.length > 0 && (
+            <section className="space-y-2" aria-label="Baskı Atölyesi temaları">
+              <div className={groupLabelClass}>Baskı Atölyesi · {workshopList.length}</div>
+              {renderCards(workshopList, 'small')}
+            </section>
+          )}
           {customList.length > 0 && (
             <section className="space-y-2" aria-label="Özel temalar">
               <div className={groupLabelClass}>Özel</div>
               {renderCards(customList, 'small')}
             </section>
-          )}
-          {archiveList.length > 0 && (
-            <details
-              className="tg-archive"
-              open={archiveOpen || archiveForcedOpen}
-              onToggle={(e) => setArchiveOpen(e.currentTarget.open)}
-            >
-              <summary className="tg-archive__sum">
-                {archiveOpen || archiveForcedOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                <span>Arşiv (eski) · {archiveList.length}</span>
-              </summary>
-              <div className="pt-2">{renderCards(archiveList, 'small')}</div>
-            </details>
           )}
         </div>
       )}

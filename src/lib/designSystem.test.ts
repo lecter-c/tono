@@ -63,6 +63,16 @@ describe('deriveColors kontrast garantileri', () => {
     expect(hexToOklch(deriveColors('#38bdf8', 'dark').bg).L).toBeCloseTo(0.16, 1);
   });
 
+  it('Gece/OLED tonunda çizgi (border) arka plana göre >= 4.5:1 krem mürekkeptir', () => {
+    for (const tone of ['dark', 'oled'] as const) {
+      for (const accent of Object.values(ACCENTS)) {
+        const c = deriveColors(accent, tone);
+        expect(contrastRatio(c.border, c.bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(c.border, c.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('yeterli kontrastlı vurguyu değiştirmez', () => {
     expect(deriveColors('#38bdf8', 'dark').accent).toBe('#38bdf8');
   });
@@ -160,7 +170,7 @@ describe('inferDesign', () => {
     }
   });
 
-  it('Tono hazır temaları tasarım ayarlarını taşır', () => {
+  it('Tono temaları çizgi roman diline çevrilmiş olarak kimliklerini korur', () => {
     const ids = ['tono-graphite', 'tono-oled', 'tono-paper', 'tono-contrast', 'tono-amber'];
     // Çizgi roman (zine) temaları listenin başındadır; Tono temaları hemen ardından gelir.
     expect(BUILT_IN_PRESETS.slice(0, 5).map((p) => p.id)).toEqual([
@@ -172,11 +182,12 @@ describe('inferDesign', () => {
     ]);
     expect(BUILT_IN_PRESETS.slice(5, 10).map((p) => p.id)).toEqual(ids);
     const paper = BUILT_IN_PRESETS.find((p) => p.id === 'tono-paper')!;
-    expect(paper.theme.design).toMatchObject({ tone: 'light', fontPair: 'editorial', density: 'comfortable' });
-    expect(paper.theme.layout.rowHeight).toBe(52);
+    expect(paper.theme.design).toMatchObject({ tone: 'light', fontPair: 'comic', corners: 'sharp' });
     for (const p of BUILT_IN_PRESETS.slice(5, 10)) {
       expect(contrastRatio(p.theme.colors.text, p.theme.colors.bg)).toBeGreaterThanOrEqual(7);
-      expect(['solid', 'grainGradient']).toContain(p.theme.surface.backgroundMode);
+      expect(['paper', 'kraft', 'newsprint', 'halftoneDrift', 'tornLayers', 'inkSplatter', 'speedLines', 'confetti', 'solid']).toContain(
+        p.theme.surface.backgroundMode
+      );
     }
   });
 
@@ -194,10 +205,8 @@ describe('inferDesign', () => {
     expect(withFont('Archivo Variable')).toBe('comic');
     expect(DEFAULT_THEME.typography.fontFamily).toBe('Archivo Variable');
     const font = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!.theme.typography.fontFamily;
-    expect(font('tono-graphite')).toBe('Outfit');
-    expect(font('tono-oled')).toBe('Space Grotesk');
-    expect(font('tono-paper')).toBe('Inter');
-    expect(font('tono-contrast')).toBe('Space Grotesk');
-    expect(font('tono-amber')).toBe('Outfit');
+    for (const id of ['tono-graphite', 'tono-oled', 'tono-paper', 'tono-contrast', 'tono-amber']) {
+      expect(font(id)).toBe('Archivo Variable');
+    }
   });
 });

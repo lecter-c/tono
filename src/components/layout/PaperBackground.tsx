@@ -27,17 +27,25 @@ function mulberry32(seed: number): () => number {
 
 const f = (n: number) => n.toFixed(2);
 
-/** Yırtık kenarlı levha: sol kenar düz, sağ kenar tırtıklı (viewBox 0 0 100 100). */
-function tornPath(seed: number, edge: 'right' | 'top' | 'diag'): string {
+/**
+ * Yırtık kenarlı şerit (viewBox 0 0 100 100): düz kenar ekran kenarına yaslanır, yalnız iç kenar tırtıklıdır.
+ * 'right' = sol ekran kenarındaki şerit (iç kenar sağda), 'left' = sağ ekran kenarındaki şerit,
+ * 'top' = alt ekran kenarındaki şerit (iç kenar üstte), 'diag' = sağ üst köşe parçası.
+ */
+function tornPath(seed: number, edge: 'right' | 'left' | 'top' | 'diag'): string {
   const rnd = mulberry32(seed);
   const pts: string[] = [];
   if (edge === 'right') {
     pts.push('0,0');
-    for (let y = 0; y <= 100; y += 4) pts.push(`${f(72 + rnd() * 28)},${y}`);
+    for (let y = 0; y <= 100; y += 3) pts.push(`${f(58 + rnd() * 42)},${y}`);
     pts.push('0,100');
+  } else if (edge === 'left') {
+    pts.push('100,0');
+    for (let y = 0; y <= 100; y += 3) pts.push(`${f(rnd() * 42)},${y}`);
+    pts.push('100,100');
   } else if (edge === 'top') {
     pts.push('0,100');
-    for (let x = 0; x <= 100; x += 3) pts.push(`${x},${f(rnd() * 34)}`);
+    for (let x = 0; x <= 100; x += 2) pts.push(`${x},${f(rnd() * 42)}`);
     pts.push('100,100');
   } else {
     pts.push('100,0');
@@ -55,6 +63,7 @@ function TornLayers() {
           ['a', 'right', 11],
           ['b', 'top', 23],
           ['c', 'diag', 37],
+          ['d', 'left', 53],
         ] as const
       ).map(([id, edge, seed]) => (
         <svg key={id} className={`pb-sheet pb-sheet--${id}`} viewBox="0 0 100 100" preserveAspectRatio="none">

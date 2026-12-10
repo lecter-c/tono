@@ -184,8 +184,9 @@ interface ToneSpec {
 }
 
 const TONE_SPECS: Record<DesignTone, ToneSpec> = {
-  dark: { bg: 0.16, surface: 0.2, elevated: 0.24, border: 0.32, text: 0.95, muted: 0.72, chroma: 0.012 },
-  oled: { bg: 0, surface: 0.13, elevated: 0.17, border: 0.26, text: 0.95, muted: 0.72, chroma: 0.008 },
+  // Baskı dili: koyu tonlarda çizgi (--line = border) krem mürekkep olur ("Gece Baskısı" ile aynı kontrast).
+  dark: { bg: 0.16, surface: 0.2, elevated: 0.24, border: 0.93, text: 0.95, muted: 0.72, chroma: 0.012 },
+  oled: { bg: 0, surface: 0.13, elevated: 0.17, border: 0.93, text: 0.95, muted: 0.72, chroma: 0.008 },
   light: { bg: 0.97, surface: 0.995, elevated: 1, border: 0.88, text: 0.2, muted: 0.45, chroma: 0.008 },
 };
 
